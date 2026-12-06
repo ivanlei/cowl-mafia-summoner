@@ -49,6 +49,8 @@ record smsDrop {
 	item thing;
 	float rate;
 	string flag;
+	int price;        // Meat each, 0 when it has no Meat value at all
+	string priceFrom; // "mall", "autosell", or "" when there is no price
 };
 
 record smsMon {
@@ -162,12 +164,85 @@ string smsDropWords(string flag) {
 	case "p":  return "pickpocket only";
 	case "n":  return "no pickpocket";
 	case "c":  return "conditional";
-	case "f":  return "always";
+	// NOT "always": mafia prints "(no modifiers)" for this one, and almost every f drop on the
+	// page is a 0.33% boss gear drop. The flag says the rate ignores +item, not that the item
+	// falls every time -- and "always" beside a Value column that correctly leaves +item out of
+	// it would read as the page contradicting itself.
+	case "f":  return "fixed rate, no +item";
 	case "a":  return "stealable accordion";
 	case "m":  return "multiple";
 	case "0":  return "rate unknown";
 	}
 	return "";
+}
+
+// --- what a drop is worth ---------------------------------------------------------------------
+
+// One item's price in Meat, and where that price came from.
+//
+// The mall price is KoLmafia's own stored one (historical_price), NOT a mall
+// search: a search is a request to the game, and the Value column asks after
+// 3,861 items every time the page is drawn. Measured at 13ms for all of them
+// against several minutes of requests, and the stored prices here are a day
+// old, so the trade is not even a trade.
+//
+// Mall first, then autosell. An untradeable item has no mall price by
+// definition and its autosell is the only Meat anybody can get for it; a
+// tradeable one's autosell is a small fraction of its mall price and would
+// understate the row badly, which is why the order is this way round and not
+// "whichever is larger". 299 drops have neither and are worth nothing in Meat,
+// which is a true answer rather than a missing one.
+record smsPrice {
+	int price;
+	string from;
+};
+
+smsPrice smsPriceOf(item thing) {
+	int mall = historical_price(thing);
+	if (mall > 0) return new smsPrice(mall, "mall");
+	int auto = autosell_price(thing);
+	if (auto > 0) return new smsPrice(auto, "autosell");
+	return new smsPrice(0, "");
+}
+
+// A row's drops as the Value column needs them, and nothing else: one record
+// per drop as flag:rate:price, joined by a pipe.
+//
+// The same drops are also in the page's big JSON block, which the detail panel
+// reads. This exists anyway because that block is parsed LAZILY -- it is two
+// megabytes and most readers never open a row -- and a column that is drawn for
+// every row at load would force the parse on everybody. Twenty characters a
+// drop in an attribute instead, which is 77KB over the whole page and needs no
+// parse at all.
+//
+// Both halves feed the same arithmetic in smsPure, so the column and the panel
+// cannot come to different answers about the same drop. The rate is written to
+// two decimals, which is exact: no drop in KoLmafia's data has a third.
+string smsDropPack(smsDrop [int] drops) {
+	buffer p;
+	foreach i, d in drops {
+		if (i > 0) p.append("|");
+		p.append(d.flag + ":" + to_string(d.rate, "%.2f") + ":" + d.price);
+	}
+	return p.to_string();
+}
+
+// How old the oldest mall price behind the Value column is, in days.
+//
+// The column is only as good as KoLmafia's price file, and a reader has no
+// other way to tell whether that file was updated this morning or last spring.
+// Reported once for the whole page rather than per drop, because staleness is a
+// property of the file and not of an item.
+int smsOldestPrice(smsMon [int] all) {
+	float oldest;
+	foreach i, row in all {
+		foreach j, d in row.drops {
+			if (d.priceFrom != "mall") continue;
+			float age = historical_age(d.thing);
+			if (age > oldest) oldest = age;
+		}
+	}
+	return round(oldest);
 }
 
 // --- where a monster is found -----------------------------------------------------------------
@@ -385,7 +460,8 @@ smsMon [int] smsCatalogue() {
 		}
 
 		foreach i, d in item_drops_array(mon) {
-			row.drops[count(row.drops)] = new smsDrop(d.drop, d.rate, d.type);
+			smsPrice p = smsPriceOf(d.drop);
+			row.drops[count(row.drops)] = new smsDrop(d.drop, d.rate, d.type, p.price, p.from);
 		}
 
 		foreach i, b in bots {

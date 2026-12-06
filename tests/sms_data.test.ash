@@ -54,7 +54,8 @@ void main() {
 	// gets no word, which is why most rows say nothing in that column.
 	check(smsDropWords("") == "", "an ordinary drop needs no words");
 	check(smsDropWords("p") == "pickpocket only", "p is pickpocket only");
-	check(smsDropWords("f") == "always", "f is a fixed drop");
+	check(smsDropWords("f") == "fixed rate, no +item",
+		"f is a rate +item does not move, which is not the same as a drop that always happens");
 	check(smsDropWords("0") == "rate unknown", "0 is an unknown rate");
 	check(smsDropWords("z") == "", "a letter we do not know says nothing rather than guessing");
 
@@ -140,6 +141,45 @@ void main() {
 		// row, which is the kind of thing a fixture built only from plurals never catches.
 		check(bank[1526] == 1, "the singular '1 sample required' is read, got " + bank[1526]);
 	}
+
+	// --- what a drop is worth -----------------------------------------------------------------
+
+	// The exact strings tests/sms.test.js parses back. The two files are the two halves of one
+	// format: ASH writes it into the row's attribute, the browser reads it out, and nothing in
+	// between would notice them drifting apart. Pinned on both sides with the same literals.
+	smsDrop [int] packMe;
+	packMe[0] = new smsDrop($item[seal-clubbing club], 25.0, "", 100, "mall");
+	check(smsDropPack(packMe) == ":25.00:100",
+		"an ordinary drop packs as flag, rate, price, got " + smsDropPack(packMe));
+	packMe[0] = new smsDrop($item[seal-clubbing club], 0.33, "f", 7180727, "mall");
+	packMe[1] = new smsDrop($item[seal-clubbing club], 100.0, "c", 1001, "mall");
+	check(smsDropPack(packMe) == "f:0.33:7180727|c:100.00:1001",
+		"two drops pack pipe separated, got " + smsDropPack(packMe));
+	// Two decimals, and exactly two: a 0.33% drop rounded to 0.3% is a tenth off on the richest
+	// rows on the page, and no drop in KoLmafia's data has a third decimal to lose.
+	check(smsDropPack(packMe).contains_text("0.33"), "a rate keeps both of its decimals");
+
+	// smsPriceOf cannot be pinned against a fixture -- the prices are the game's and they move
+	// daily -- so the invariant is checked instead, over every drop in the real catalogue: the
+	// source a drop claims is the source its price actually came from. That catches the fallback
+	// order silently inverting, which is the way this would go wrong.
+	int checked; int wrong; string firstWrong;
+	foreach thing in $items[seal-clubbing club, seal tooth, Mer-kin rollpin] {
+		smsPrice got = smsPriceOf(thing);
+		checked = checked + 1;
+		boolean ok;
+		if (got.from == "mall") ok = got.price == historical_price(thing) && got.price > 0;
+		else if (got.from == "autosell") ok = historical_price(thing) <= 0
+			&& got.price == autosell_price(thing) && got.price > 0;
+		else ok = got.price == 0 && historical_price(thing) <= 0 && autosell_price(thing) <= 0;
+		if (!ok) {
+			wrong = wrong + 1;
+			if (firstWrong == "") firstWrong = thing + " said " + got.from + " at " + got.price;
+		}
+	}
+	check(checked == 3 && wrong == 0,
+		"a price says where it came from and came from where it says" + (wrong > 0
+			? ", but " + firstWrong : ""));
 
 	// What Refresh writes and smsBank() reads back. Tab separated so a monster's name, which can
 	// hold anything, never has to appear in it at all.

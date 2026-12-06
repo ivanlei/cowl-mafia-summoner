@@ -75,6 +75,23 @@ body {
 	border: 1px solid var(--sms-edge);
 	border-radius: 3px;
 }
+/* The Value column's two numbers and its tick, in the same row as the find box. A number field
+ * sized to its content rather than to the browser's default, which is wide enough for a postcode
+ * and makes three small settings look like a form. */
+.sms-set { white-space: nowrap; color: var(--sms-note); }
+.sms-set input[type=number] {
+	font: inherit;
+	width: 5em;
+	padding: 3px 4px;
+	margin: 0 2px;
+	text-align: right;
+	color: var(--sms-ink);
+	background: var(--sms-page);
+	border: 1px solid var(--sms-edge);
+	border-radius: 3px;
+}
+.sms-set-tick { cursor: pointer; }
+
 .sms-btn {
 	font: inherit;
 	padding: 3px 9px;
@@ -148,7 +165,12 @@ body {
 .sms-th { cursor: pointer; }
 .sms-th:hover { color: var(--sms-big); }
 .sms-arrow { color: var(--sms-note); font-size: 10px; margin-left: 3px; }
-.sms-num { text-align: right; }
+/* Qualified by the table, because ".sms-table th, .sms-table td" above is a class AND a type
+ * and so outranks a bare ".sms-num": for as long as the Drops column has existed its figures
+ * have quietly been left-aligned, and nobody noticed on a single digit. A Meat column running
+ * from 0 to 25,000,000 is where it shows -- figures you cannot line up are figures you cannot
+ * compare, which is the whole job of the column. */
+.sms-table th.sms-num, .sms-table td.sms-num { text-align: right; }
 /* Striped by a class the script sets, not by nth-child: nth-child counts rows the filter has
  * hidden, so as soon as anything is filtered the stripes come out in pairs and gaps. */
 .sms-row.sms-odd { background: var(--sms-row); }
@@ -162,6 +184,15 @@ body {
 .sms-zone { color: var(--sms-note); max-width: 22em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sms-more { font-size: 11px; }
 .sms-route { white-space: nowrap; }
+.sms-worth { white-space: nowrap; }
+/* The marker for "worth more than this". Help cursor, because the whole of what it means is in
+ * its title and there is no other way to find that out. */
+.sms-plus {
+	color: var(--sms-part);
+	-webkit-text-fill-color: var(--sms-part);
+	cursor: help;
+	font-weight: bold;
+}
 /* An element's name wrapping makes that one row taller than every other. */
 .sms-el { white-space: nowrap; }
 
@@ -219,7 +250,13 @@ body {
 .sms-stat { white-space: nowrap; }
 .sms-stat b { font-weight: normal; color: var(--sms-note); }
 .sms-drops { border-collapse: collapse; width: 100%; }
-.sms-drops td { padding: 1px 6px 1px 0; vertical-align: middle; }
+.sms-drops td, .sms-drops th { padding: 1px 6px 1px 0; vertical-align: middle; }
+.sms-drops th { text-align: left; font-weight: normal; color: var(--sms-note); }
+/* Stated again for the numeric headings: ".sms-drops th" is a class and a type, which outranks a
+ * bare ".sms-num", so the count and Meat headings would sit left over right-aligned figures. */
+.sms-drops th.sms-num { text-align: right; }
+.sms-drops tfoot td { border-top: 1px solid var(--sms-edge); padding-top: 3px; font-weight: bold; }
+.sms-drops tfoot td:first-child { font-weight: normal; color: var(--sms-note); }
 .sms-drops img { width: 24px; height: 24px; object-fit: contain; display: block; }
 .sms-drop-rate { text-align: right; white-space: nowrap; }
 .sms-drop-words { color: var(--sms-note); white-space: nowrap; }

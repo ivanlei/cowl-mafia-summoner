@@ -48,8 +48,8 @@ not fights.
 
 One row for every monster some route reaches and that has an id of its own —
 **1,461** — with its picture, its name linked to the wiki, its phylum, what it
-attacks with, where it lives, how many things it drops, and the three route
-columns. The ~900 monsters no route reaches get no row: three columns saying
+attacks with, where it lives, how many things it drops, what those drops are
+worth, and the three route columns. The ~900 monsters no route reaches get no row: three columns saying
 no explain nothing.
 
 A dozen more are left out for having no id at all: they are KoLmafia's name
@@ -57,6 +57,40 @@ for a monster that is really several — the four Elfbot variants, the Slime
 Tube's forms, the ancient protector spirit — and no route can name one of
 those, since a bot's command is an id and the bank's list is a dropdown of
 ids.
+
+**The Value column** answers "is this one worth summoning". Set **+item** to
+the item drop bonus you will be wearing for these fights and **kills** to how
+many you mean to get, and every row says what that is expected to drop, in
+Meat. Nothing is read off your character: +item is what you will be wearing
+*then*, which is rarely what you have on while reading this page, and a number
+of kills is a plan rather than a fact. Both are remembered across a reload.
+
+A drop's chance is KoLmafia's own formula — its rate raised by +item and
+capped at 100% — times the kills, times the item's price. Prices are
+KoLmafia's stored mall prices, not a mall search: a search is a request to the
+game and this asks after 3,861 items every time the page is drawn. Where there
+is no mall price, an untradeable item's autosell stands in; 299 drops have
+neither and are honestly worth nothing.
+
+Four things are *not* counted, and a **+** beside a number says so — hover it
+for which:
+
+- **conditional drops**, unless you tick *count conditional drops*. They only
+  fall while their quest is open. They are 602 of the 3,861 drops here but
+  **48% of all the Meat**, because they are quest items with mall prices, so
+  counting them by default would hang a few hundred thousand Meat on monsters
+  that today drop nothing of the sort.
+- **pickpocket-only drops** and **accordion steals**, which you do not get by
+  killing the thing at all.
+- **drops with no known rate**. A rate of 0 in KoLmafia's data means nobody has
+  measured it, which is not the same as a rate of nothing — folding those in as
+  zero would print "worthless" where the truth is "unmeasured".
+- the count on a **multidrop**, which gives several of the item per kill;
+  KoLmafia tells a script the rate but not how many, so it is counted as one.
+
+A drop flagged `f` is counted at its own rate and **+item is not applied** —
+mafia prints "(no modifiers)" beside those, and they are the 0.33% boss gear
+drops, which are most of the richest rows on this page.
 
 **The Wish column** is KoLmafia's `NOWISH` flag, which is how the game states
 it too: the wiki keeps a list of the monsters you *cannot* wish for rather than
@@ -68,8 +102,11 @@ donated samples away from being unlocked for everybody; *no* means the bank
 does not carry it; and **?** means this page has not read the bank yet, which
 is not the same as a no.
 
-**Click a row** for the rest: every drop with its icon, its rate and how it
-behaves (pickpocket only, conditional, always); the monster's attack, defence,
+**Click a row** for the rest: every drop with its icon, its rate, how it
+behaves (pickpocket only, conditional, a fixed rate), how many of it those
+kills should yield and what that is worth, totalled — the row's Value is a sum
+nobody can check from the outside, so the panel shows the working, through the
+same code; the monster's attack, defence,
 HP and meat — computed at your level, so a scaling monster's numbers are the
 ones you would actually face; every zone it appears in; its Book of Facts
 fact; and each route it has with what that route costs.
@@ -129,11 +166,26 @@ monsters — the bank's, and the contents of your own egg. The test reads the
 bank's and checks that the other is ignored, because that is the one mistake
 here that would put your own state on the page.
 
+It also pins the drop pack the Value column reads — the exact strings
+`tests/sms.test.js` parses back, so the two halves of that format cannot drift
+apart — and checks over the real catalogue that a price saying it came from
+the mall came from the mall and one saying autosell came from autosell, which
+is how the fallback order would go wrong if it ever did.
+
 `tests/sms.test.js` runs under `node` with no browser, and pins the filter
 rule — any within a group, all across groups — along with the agreement
 between the page and its script about what a filter token is called. The two
 files have to spell a prefix the same way, and a tick whose prefix the script
 does not know filters nothing while looking perfectly fine.
+
+It pins the Value arithmetic in the same way: the +item formula and its 100%
+cap, a fixed-rate drop refusing to scale, every flag that cannot be counted
+and the marker each one raises, and the two number formats — because a 0.1%
+drop over one kill printed as "0" next to 44,444 Meat is the panel
+contradicting itself. And because a column was inserted in the middle of the
+table, it checks that the headings the page writes and the column map the
+script sorts by are the *same list*: out of step, sorting silently sorts a
+different column and nothing anywhere says so.
 
 ## Licence
 

@@ -50,6 +50,129 @@ var smsPure = (function () {
 		return Number(text.replace(/[^0-9]/g, '')) || 0;
 	}
 
+	/* --- what a kill is worth -------------------------------------------------------------- */
+
+	/* A row's drops, as the Value column reads them out of its data-d attribute: flag:rate:price
+	 * per drop, pipe between. See smsDropPack for why the column has its own copy rather than
+	 * waiting on the big JSON block. */
+	function unpack(packed) {
+		if (!packed) return [];
+		return packed.split('|').map(function (one) {
+			var bits = one.split(':');
+			return { flag: bits[0], rate: Number(bits[1]) || 0, price: Number(bits[2]) || 0 };
+		});
+	}
+
+	/* The chance of one drop landing on one kill at a given +item%, exactly as KoLmafia's own
+	 * AreaCombatData works it out for the zone display: rate x (100 + item) / 100, capped at
+	 * 100%, and never below 0 however far +item goes negative.
+	 *
+	 * null means "you do not get this by killing it, or nobody knows how often", and each flag
+	 * that returns null is a different reason:
+	 *   p   pickpocket only -- it never falls off the corpse. +pickpocket moves it, not +item.
+	 *   a   an Accordion Thief steals it mid-fight; it is not a drop at all.
+	 *   0   KoLmafia has no rate for it. That is not the same as a rate of nothing, which is why
+	 *       it cannot be counted as zero and quietly folded in.
+	 * A rate of 0 means the same thing whatever the flag is -- mafia prints "unknown drop rate"
+	 * for a conditional one too -- so it is caught here rather than per flag.
+	 *
+	 * `f` is countable but takes NO modifier: mafia prints "(no modifiers)" beside it, and these
+	 * are the 0.33% boss gear drops, where scaling them by +item would overstate the richest
+	 * rows on the page by whatever +item is set to. */
+	function dropChance(flag, rate, itemPct) {
+		if (flag === 'p' || flag === 'a' || flag === '0') return null;
+		if (!(rate > 0)) return null;
+		if (flag === 'f') return Math.min(rate, 100) / 100;
+		return Math.min(rate * Math.max(0, 100 + itemPct) / 100, 100) / 100;
+	}
+
+	function skipReason(flag) {
+		if (flag === 'p') return 'pickpocket';
+		if (flag === 'a') return 'accordion';
+		return 'rate';
+	}
+
+	/* What a given number of kills is worth in Meat, and what the number leaves out.
+	 *
+	 * `opt` is {item, kills, conditional}. Conditional drops are left out unless asked for: they
+	 * are 602 of the 3,861 drops here but 48% of all the Meat, because they are quest items with
+	 * mall prices, and they only fall at all while their quest is open. Counting them by default
+	 * would put a few hundred thousand Meat against monsters that, today, drop nothing of the
+	 * sort. The tick is there because the other half of the time -- the quest IS open -- they are
+	 * exactly what you faxed the thing for. */
+	function killValue(drops, opt) {
+		var meat = 0;
+		var skipped = {};
+		drops.forEach(function (d) {
+			if (d.flag === 'c' && !opt.conditional) {
+				skipped.conditional = true;
+				return;
+			}
+			var chance = dropChance(d.flag, d.rate, opt.item);
+			if (chance === null) {
+				skipped[skipReason(d.flag)] = true;
+				return;
+			}
+			/* Counted as one, and marked: a multidrop gives several of the item per kill and
+			 * KoLmafia tells a script the rate but not the count. One is the floor, not the
+			 * answer. */
+			if (d.flag === 'm') skipped.multi = true;
+			meat += chance * d.price;
+		});
+		return { meat: meat * opt.kills, skipped: Object.keys(skipped).sort() };
+	}
+
+	var SKIP_WORDS = {
+		conditional: 'conditional drops are left out',
+		pickpocket: 'a pickpocket-only drop is left out',
+		accordion: 'an accordion steal is left out',
+		rate: 'a drop whose rate KoLmafia does not know is left out',
+		multi: 'a multidrop is counted as one, and it gives several'
+	};
+
+	/* Why a row is worth more than its number says, in words, for the marker's own tooltip.
+	 * Empty when the number is the whole answer. */
+	function skippedWords(skipped) {
+		if (!skipped.length) return '';
+		return 'Worth more than this: ' + skipped.map(function (k) {
+			return SKIP_WORDS[k] || k;
+		}).join('; ') + '.';
+	}
+
+	/* Meat with thousand separators, grouped by hand rather than by toLocaleString so the page
+	 * reads the same whatever locale the browser is set to and the tests can pin it. */
+	function meatText(n) {
+		var whole = String(Math.round(n));
+		var out = '';
+		while (whole.length > 3) {
+			out = ',' + whole.slice(-3) + out;
+			whole = whole.slice(0, -3);
+		}
+		return whole + out;
+	}
+
+	/* How many of a thing a plan expects, written so it cannot contradict the Meat beside it.
+	 *
+	 * Two decimals is right in the middle of the range and wrong at both ends. A 0.1% drop over
+	 * one kill is 0.001 of an item, which to two decimals is "0" -- printed next to 44,444 Meat
+	 * of expected value, which is the panel disagreeing with itself about the single richest
+	 * drop on the page. Below one, two significant figures instead; above a hundred, no
+	 * decimals, because there the fraction is noise. */
+	function countText(n) {
+		if (n >= 100) return meatText(n);
+		if (n === 0) return '0';
+		if (n >= 1) return String(Number(n.toFixed(2)));
+		return String(Number(n.toPrecision(2)));
+	}
+
+	/* A rate as the data has it, with the trailing zeros off: 25.00 reads "25" and 0.33 reads
+	 * "0.33". Both halves of the page carry the rate to two decimals, which is exact -- no drop
+	 * in KoLmafia's data has a third -- and printing it to one would show 0.3% beside a number
+	 * worked out from 0.33%, which is the page disagreeing with itself in public. */
+	function rateText(rate) {
+		return rate.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+	}
+
 	function esc(text) {
 		return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 	}
@@ -62,6 +185,13 @@ var smsPure = (function () {
 		groupOf: groupOf,
 		matches: matches,
 		mimicOrder: mimicOrder,
+		unpack: unpack,
+		dropChance: dropChance,
+		killValue: killValue,
+		skippedWords: skippedWords,
+		meatText: meatText,
+		countText: countText,
+		rateText: rateText,
 		esc: esc,
 		wikiHref: wikiHref
 	};
@@ -100,10 +230,19 @@ if (typeof document !== 'undefined') (function () {
 		return facts[Number(tr.getAttribute('data-i'))] || null;
 	}
 
-	/* The facet tokens a row carries, read once and padded at both ends: see smsPure.matches. */
+	/* Which cell is which, by name. Declared up here rather than beside the sorting, because the
+	 * Value column is written into its cell as well as sorted on. */
+	var COLUMN = {
+		name: 1, phylum: 2, element: 3, zone: 4, drops: 5, value: 6, fax: 7, wish: 8, mimic: 9
+	};
+
+	/* The facet tokens a row carries, read once and padded at both ends: see smsPure.matches.
+	 * data-d is the drops the Value column works from, unpacked once for the same reason. */
 	rows.forEach(function (tr) {
 		tr._f = ' ' + (tr.getAttribute('data-f') || '') + ' ';
 		tr._s = tr.getAttribute('data-s') || '';
+		tr._d = smsPure.unpack(tr.getAttribute('data-d') || '');
+		tr._v = 0;
 	});
 
 	/* --- filtering ------------------------------------------------------------------------- */
@@ -188,6 +327,75 @@ if (typeof document !== 'undefined') (function () {
 		apply();
 	});
 
+	/* --- the Value column ------------------------------------------------------------------ */
+
+	/* Two numbers the reader sets -- how much +item they will be wearing, and how many kills they
+	 * mean to get out of the monster -- and the column says what that is worth in Meat. Worked
+	 * out here on every change rather than server-side, so changing either number is instant and
+	 * costs no request; the prices and rates behind it came with the page. */
+	var itemIn = document.getElementById('sms-item');
+	var killsIn = document.getElementById('sms-kills');
+	var condIn = document.getElementById('sms-cond');
+
+	var STORE = 'sms-worth';
+
+	/* Remembered across reloads, because Refresh reloads the page and retyping both numbers
+	 * afterwards is the kind of small annoyance that stops a page being used. Wrapped because
+	 * localStorage throws rather than returning null in a private window. */
+	function loadSettings() {
+		var was = null;
+		try {
+			was = JSON.parse(window.localStorage.getItem(STORE));
+		} catch (err) {
+			return;
+		}
+		if (!was) return;
+		if (typeof was.item === 'number') itemIn.value = String(was.item);
+		if (typeof was.kills === 'number') killsIn.value = String(was.kills);
+		condIn.checked = !!was.conditional;
+	}
+
+	function saveSettings(opt) {
+		try {
+			window.localStorage.setItem(STORE, JSON.stringify(opt));
+		} catch (err) {
+			/* A full or forbidden store costs the memory, not the column. */
+		}
+	}
+
+	function options() {
+		var item = Number(itemIn.value);
+		var kills = Number(killsIn.value);
+		return {
+			item: isFinite(item) ? item : 0,
+			kills: isFinite(kills) && kills > 0 ? Math.floor(kills) : 0,
+			conditional: condIn.checked
+		};
+	}
+
+	function value() {
+		var opt = options();
+		saveSettings(opt);
+		for (var i = 0; i < rows.length; i += 1) {
+			var tr = rows[i];
+			if (!tr._d.length) continue;
+			var got = smsPure.killValue(tr._d, opt);
+			tr._v = got.meat;
+			var words = smsPure.skippedWords(got.skipped);
+			/* The marker is the honest half of this column: a row whose only drop has no known
+			 * rate would otherwise read a flat 0, which says "worthless" when the truth is
+			 * "nobody has measured it". */
+			tr.cells[COLUMN.value].innerHTML = smsPure.meatText(got.meat) + (words
+				? ' <span class="sms-plus" title="' + smsPure.esc(words) + '">+</span>'
+				: '');
+		}
+	}
+
+	[itemIn, killsIn, condIn].forEach(function (el) {
+		el.addEventListener('input', value);
+		el.addEventListener('change', value);
+	});
+
 	/* --- sorting --------------------------------------------------------------------------- */
 
 	/* Sorted by moving the existing rows, never by rebuilding them: a row holds its parsed JSON
@@ -200,10 +408,11 @@ if (typeof document !== 'undefined') (function () {
 		return td ? td.textContent.trim().toLowerCase() : '';
 	}
 
-	var COLUMN = { name: 1, phylum: 2, element: 3, zone: 4, drops: 5, fax: 6, wish: 7, mimic: 8 };
-
 	function valueOf(tr, key) {
 		if (key === 'drops') return Number(cellText(tr, COLUMN.drops)) || 0;
+		/* Off the row, not off the cell: the cell says "1,000,000 +" and the number behind it is
+		 * already to hand. */
+		if (key === 'value') return tr._v;
 		/* The samples count is in the row's JSON, but the cell already says it, so the cell
 		 * is read and nothing is parsed. */
 		if (key === 'mimic') return smsPure.mimicOrder(cellText(tr, COLUMN.mimic));
@@ -217,7 +426,9 @@ if (typeof document !== 'undefined') (function () {
 			sortDown = !sortDown;
 		} else {
 			sortKey = key;
-			sortDown = false;
+			/* Value opens richest-first. Ascending would answer "which of these is worth
+			 * nothing", which is nobody's first question about a column of Meat. */
+			sortDown = key === 'value';
 		}
 		var sorted = rows.slice().sort(function (a, b) {
 			var x = valueOf(a, key);
@@ -304,20 +515,59 @@ if (typeof document !== 'undefined') (function () {
 		return !tally || tally.textContent.indexOf('has not been read') < 0;
 	}
 
-	function dropTable(drops) {
+	/* The same drops as the row's Value cell, itemised: what each one is worth at the settings
+	 * showing in the toolbar, and what the total is made of. The row's number is a sum nobody
+	 * can check from the outside, so the panel shows the working -- and it goes through the same
+	 * smsPure.dropChance, so the two cannot disagree. */
+	function dropTable(drops, opt) {
 		if (!drops.length) return '<p class="sms-none">It drops nothing.</p>';
 		var out = ['<table class="sms-drops">'];
+		out.push('<thead><tr><th></th><th>Item</th><th class="sms-num">Rate</th><th></th>' +
+			'<th class="sms-num">Per ' + (opt.kills === 1 ? 'kill' : opt.kills + ' kills') +
+			'</th><th class="sms-num">Meat</th></tr></thead><tbody>');
+		var total = 0;
+		var skipped = {};
 		drops.forEach(function (d) {
+			var left = '';
+			var chance = null;
+			if (d.fg === 'c' && !opt.conditional) {
+				left = 'conditional';
+			} else {
+				chance = smsPure.dropChance(d.fg, d.r, opt.item);
+				if (chance === null) left = d.fg === 'p' ? 'pickpocket'
+					: (d.fg === 'a' ? 'accordion' : 'rate');
+				else if (d.fg === 'm') left = 'multi';
+			}
+			if (left) skipped[left] = true;
+			var got = chance === null ? 0 : chance * opt.kills;
+			var meat = got * d.p;
+			total += meat;
+
 			out.push('<tr><td><img src="/images/itemimages/' + esc(d.img) + '" alt=""></td>');
 			out.push('<td><a class="sms-wiki" target="_blank" rel="noreferrer" href="' +
 				wikiHref(d.n) + '">' + esc(d.n) + '</a>' +
 				(d.q ? ' <span class="sms-quest">quest item</span>' : '') + '</td>');
 			/* A rate of 0 is not a rate of nothing: it is KoLmafia saying it does not know one,
 			 * which the words beside it then say in full. */
-			out.push('<td class="sms-drop-rate">' + (d.r > 0 ? d.r + '%' : '') + '</td>');
-			out.push('<td class="sms-drop-words">' + esc(d.w) + '</td></tr>');
+			out.push('<td class="sms-drop-rate">' +
+				(d.r > 0 ? smsPure.rateText(d.r) + '%' : '') + '</td>');
+			out.push('<td class="sms-drop-words">' + esc(d.w) + '</td>');
+			out.push('<td class="sms-num">' + (chance === null
+				? '<span class="sms-none">&mdash;</span>' : smsPure.countText(got)) + '</td>');
+			/* No price is not a missing answer: an untradeable item nobody can autosell is
+			 * genuinely worth no Meat, and 299 of the drops here are that. */
+			out.push('<td class="sms-num"' + (d.p > 0
+				? ' title="' + esc(smsPure.meatText(d.p) + ' Meat each, ' + d.pf + ' price')
+					+ '"' : '') + '>' +
+				(chance === null || d.p === 0
+					? '<span class="sms-none">&mdash;</span>' : smsPure.meatText(meat)) +
+				'</td></tr>');
 		});
-		out.push('</table>');
+		out.push('</tbody><tfoot><tr><td colspan="5">Worth, at +' + esc(opt.item) +
+			'% item drop</td><td class="sms-num">' + smsPure.meatText(total) + '</td></tr>');
+		out.push('</tfoot></table>');
+		var words = smsPure.skippedWords(Object.keys(skipped).sort());
+		if (words) out.push('<p class="sms-none">' + esc(words) + '</p>');
 		return out.join('');
 	}
 
@@ -365,7 +615,7 @@ if (typeof document !== 'undefined') (function () {
 			out.push('</p>');
 		}
 
-		out.push('<h3>Drops</h3>' + dropTable(e.d));
+		out.push('<h3>Drops</h3>' + dropTable(e.d, options()));
 
 		out.push('<h3>Where It Lives</h3>');
 		if (e.z.length) {
@@ -443,5 +693,7 @@ if (typeof document !== 'undefined') (function () {
 		});
 	});
 
+	loadSettings();
+	value();
 	stripe();
 }());

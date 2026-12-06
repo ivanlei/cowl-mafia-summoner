@@ -137,8 +137,15 @@ string smsRowJson(smsMon row) {
 		string dn = smsPlain(d.thing.to_string());
 		j.append("{\"n\":\"" + smsJson(dn) + "\"");
 		j.append(",\"img\":\"" + smsJson(d.thing.image) + "\"");
-		j.append(",\"r\":" + to_string(d.rate, "%.1f"));
+		// To two decimals, not one: a 0.33% boss drop printed as 0.3% beside a Value worked
+		// out from 0.33% is the page disagreeing with itself, and the script trims the
+		// trailing zeros so an ordinary 25.00 still reads "25".
+		j.append(",\"r\":" + to_string(d.rate, "%.2f"));
 		j.append(",\"w\":\"" + smsJson(smsDropWords(d.flag)) + "\"");
+		// The flag letter as well as its words: the words are for reading, the letter is what
+		// decides whether the drop can be counted and whether +item moves it.
+		j.append(",\"fg\":\"" + smsJson(d.flag) + "\"");
+		j.append(",\"p\":" + d.price + ",\"pf\":\"" + smsJson(d.priceFrom) + "\"");
 		j.append(",\"q\":" + (d.thing.quest ? "1" : "0") + "}");
 	}
 	j.append("]}");
@@ -186,7 +193,10 @@ string smsMimicCell(smsMon row) {
 // of that array is its own.
 void smsRow(buffer out, int at, smsMon row) {
 	out.append("<tr class='sms-row' data-i='" + at + "' data-f=\"" + smsFacets(row) + "\"");
-	out.append(" data-s=\"" + smsAttr(smsSearchable(row)) + "\" tabindex='0'>");
+	out.append(" data-s=\"" + smsAttr(smsSearchable(row)) + "\"");
+	// The arithmetic behind the Value column, and only that: see smsDropPack.
+	if (count(row.drops) > 0) out.append(" data-d='" + smsDropPack(row.drops) + "'");
+	out.append(" tabindex='0'>");
 
 	out.append("<td class='sms-pic'><img src='/images/adventureimages/" + smsAttr(row.image)
 		+ "' alt='' loading='lazy' class='sms-img'></td>");
@@ -199,6 +209,11 @@ void smsRow(buffer out, int at, smsMon row) {
 	out.append("<td class='sms-zone'>" + smsZoneCell(row) + "</td>");
 	out.append("<td class='sms-num'>" + (count(row.drops) == 0
 		? "<span class='sms-none'>&mdash;</span>" : to_string(count(row.drops))) + "</td>");
+	// Written empty and filled by the script before the first paint, because its two inputs are
+	// the reader's and the server has no idea what they will be. A row with no drops is an em
+	// dash the script never touches.
+	out.append("<td class='sms-num sms-worth'>" + (count(row.drops) == 0
+		? "<span class='sms-none'>&mdash;</span>" : "") + "</td>");
 	out.append("<td class='sms-route'>" + (row.canFax
 		? "<span class='sms-yes'>yes</span>" : "<span class='sms-none'>no</span>") + "</td>");
 	out.append("<td class='sms-route'>" + smsWishCell(row) + "</td>");
@@ -357,8 +372,29 @@ void main() {
 		+ " <span class='sms-badge' id='sms-badge' hidden>0</span></button>\n");
 	out.append("<button type='button' class='sms-btn' id='sms-refresh'>Refresh the DNA Bank"
 		+ "</button>\n");
+	// The two numbers the Value column is worked out from. Both are the reader's own and neither
+	// is read off the character: +item is what they will be WEARING for these fights, which is
+	// usually not what they have on while looking at this page, and the number of kills is a
+	// plan rather than a fact. The script remembers both across a reload.
+	out.append("<label class='sms-set'>+item <input type='number' id='sms-item' value='0'"
+		+ " min='-100' max='10000' step='25' inputmode='numeric'>%</label>\n");
+	out.append("<label class='sms-set'>kills <input type='number' id='sms-kills' value='1'"
+		+ " min='0' max='9999' step='1' inputmode='numeric'></label>\n");
+	out.append("<label class='sms-set sms-set-tick'><input type='checkbox' id='sms-cond'>"
+		+ " count conditional drops</label>\n");
 	out.append("</div>\n");
 	out.append("<div id='sms-said' class='sms-said'></div>\n");
+
+	// Said once, in the page, rather than left for the reader to work out from the numbers.
+	// Three things about the column are not obvious and all three change what it means.
+	int age = smsOldestPrice(all);
+	out.append("<p class='sms-note'><b>Value</b> is the Meat those kills should drop: each rate"
+		+ " raised by +item and capped at 100%, times the kills, times the item's price"
+		+ " &mdash; KoLmafia's own stored mall prices"
+		+ (age <= 1 ? " (refreshed today)" : " (oldest " + age + " days old)")
+		+ ", or an untradeable item's autosell. A <b>conditional</b> drop only falls while its"
+		+ " quest is open, so those are left out unless you tick them; they are half the Meat on"
+		+ " this page. A <b>+</b> means something could not be counted &mdash; hover it.</p>\n");
 
 	smsFilters(out, all);
 
@@ -370,6 +406,7 @@ void main() {
 	out.append(smsTh("Attacks", "element", false));
 	out.append(smsTh("Where", "zone", false));
 	out.append(smsTh("Drops", "drops", true));
+	out.append(smsTh("Value", "value", true));
 	out.append(smsTh("Fax", "fax", false));
 	out.append(smsTh("Wish", "wish", false));
 	out.append(smsTh("Mimic", "mimic", false));

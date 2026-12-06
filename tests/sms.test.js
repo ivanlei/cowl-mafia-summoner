@@ -94,6 +94,89 @@ check(sms.wikiHref('Camel’s Toe').indexOf('index.php?go=Go&search=') > 0,
 check(sms.wikiHref('a & b').indexOf('a%20%26%20b') > 0 || sms.wikiHref('a & b').indexOf('a+%26+b') > 0,
 	'an ampersand in a name is encoded, not left to end the query');
 
+// --- what a kill is worth ---------------------------------------------------------------------
+
+check(sms.unpack('').length === 0, 'a row with no drops unpacks to nothing');
+const one = sms.unpack(':25.00:100');
+check(one.length === 1 && one[0].flag === '' && one[0].rate === 25 && one[0].price === 100,
+	'an ordinary drop unpacks to flag, rate and price');
+const two = sms.unpack('f:0.33:7180727|c:100.00:1001');
+check(two.length === 2 && two[0].flag === 'f' && two[0].rate === 0.33 && two[1].flag === 'c',
+	'two drops unpack in order, with their flags');
+
+// The formula is KoLmafia's own: rate x (100 + item) / 100, capped at 100%.
+check(sms.dropChance('', 25, 0) === 0.25, 'at +0% a 25% drop is a quarter');
+check(sms.dropChance('', 25, 100) === 0.5, 'at +100% it is a half');
+check(sms.dropChance('', 60, 100) === 1, '+100% on a 60% drop caps at certain, not 120%');
+check(sms.dropChance('', 25, -200) === 0, 'a modifier past -100% floors at nothing, not below');
+// `f` is the 0.33% boss gear: mafia prints "(no modifiers)" and means it. These are the richest
+// drops on the page, so scaling them would overstate exactly the rows people came to look at.
+check(sms.dropChance('f', 0.33, 500) === 0.0033, 'a fixed drop ignores +item entirely');
+check(sms.dropChance('p', 50, 0) === null, 'a pickpocket-only drop is not had by killing');
+check(sms.dropChance('a', 50, 0) === null, 'an accordion steal is not a drop');
+check(sms.dropChance('0', 0, 0) === null, 'no rate means no answer, not an answer of nothing');
+check(sms.dropChance('c', 0, 0) === null, 'a rate of 0 is unknown whatever the flag says');
+check(sms.dropChance('n', 20, 50) === 0.3, 'a no-pickpocket drop scales like any other');
+
+const plain = { flag: '', rate: 25, price: 100 };
+const cond = { flag: 'c', rate: 100, price: 1000 };
+const fixed = { flag: 'f', rate: 0.33, price: 1000000 };
+const vague = { flag: '0', rate: 0, price: 500 };
+const multi = { flag: 'm', rate: 100, price: 70 };
+
+const base = sms.killValue([plain], { item: 0, kills: 1, conditional: false });
+check(base.meat === 25 && base.skipped.length === 0, 'one 25% drop of a 100 Meat item is 25');
+check(sms.killValue([plain], { item: 0, kills: 40, conditional: false }).meat === 1000,
+	'forty kills are forty times one');
+check(sms.killValue([plain], { item: 100, kills: 1, conditional: false }).meat === 50,
+	'+100% item doubles it');
+check(sms.killValue([plain], { item: 0, kills: 0, conditional: false }).meat === 0,
+	'no kills are worth nothing');
+
+// Conditional drops are 48% of all the Meat on this page and only fall while their quest is
+// open, which is why they are off by default rather than quietly folded in.
+const off = sms.killValue([plain, cond], { item: 0, kills: 1, conditional: false });
+check(off.meat === 25, 'a conditional drop is left out by default');
+check(off.skipped.indexOf('conditional') >= 0, 'and the row says it was left out');
+const on = sms.killValue([plain, cond], { item: 0, kills: 1, conditional: true });
+check(on.meat === 1025, 'ticking it counts the conditional drop');
+check(on.skipped.length === 0, 'and then nothing is left out');
+
+check(sms.killValue([fixed], { item: 300, kills: 1, conditional: false }).meat === 3300,
+	'a fixed drop is counted at its own rate however high +item goes');
+const un = sms.killValue([vague], { item: 0, kills: 1, conditional: false });
+check(un.meat === 0 && un.skipped.indexOf('rate') >= 0,
+	'a drop with no known rate adds nothing AND is marked, so 0 cannot read as worthless');
+const mu = sms.killValue([multi], { item: 0, kills: 1, conditional: false });
+check(mu.meat === 70 && mu.skipped.indexOf('multi') >= 0,
+	'a multidrop counts as one and says it gives more');
+
+check(sms.skippedWords([]) === '', 'nothing left out says nothing');
+check(sms.skippedWords(['conditional']).indexOf('conditional drops are left out') > 0,
+	'one reason is spelt out');
+check(sms.skippedWords(['conditional', 'rate']).indexOf(';') > 0, 'two reasons are both given');
+
+check(sms.meatText(0) === '0', 'nought is nought');
+check(sms.meatText(999) === '999', 'under a thousand is ungrouped');
+check(sms.meatText(1000) === '1,000', 'a thousand is grouped');
+check(sms.meatText(44444444) === '44,444,444', 'millions group every three');
+check(sms.meatText(24.6) === '25', 'Meat is rounded, not printed to the fraction');
+
+// The panel prints an expected count beside the Meat it is worth, and the two have to agree.
+check(sms.countText(0) === '0', 'none is none');
+check(sms.countText(0.25) === '0.25', 'a quarter of an item reads as a quarter');
+check(sms.countText(0.001) === '0.001',
+	'a 0.1% drop over one kill is not "0" -- that read as nothing beside 44,444 Meat');
+check(sms.countText(1.5) === '1.5', 'over one, two decimals');
+check(sms.countText(12.345) === '12.35', 'and rounded to them');
+check(sms.countText(4500) === '4,500', 'a big count is grouped and loses its fraction');
+
+check(sms.rateText(25) === '25', 'a whole rate loses its decimals');
+check(sms.rateText(0.33) === '0.33', 'a third of a percent keeps both');
+check(sms.rateText(0.3) === '0.3', 'one decimal keeps one');
+check(sms.rateText(30) === '30', 'a trailing zero before the dot is not eaten');
+check(sms.rateText(100) === '100', 'and neither are two');
+
 // --- the two files have to agree ---------------------------------------------------------------
 
 // The page writes the tokens; the script groups them. A token the page writes whose prefix the
@@ -114,6 +197,29 @@ const strays = Array.from(written).filter((g) => !known.has(g));
 check(strays.length === 0, 'every filter prefix the page writes is one of ours'
 	+ (strays.length ? ' -- stray: ' + strays.join(', ') : ''));
 check(written.has('rt'), 'and the route prefix is among them, so the group really exists');
+
+// The script sorts and writes cells BY INDEX, so the order of the table's headings in the page
+// and the COLUMN map in the script have to be the same list. Get them out of step -- which
+// inserting a column in one file and not the other does -- and sorting silently sorts a
+// different column, with no error anywhere.
+const script = read('relay/sms.js');
+const heads = (page.match(/smsTh\("[^"]*",\s*"([a-z]+)"/g) || [])
+	.map((m) => m.replace(/.*"([a-z]+)"$/, '$1'));
+const literal = (script.match(/var COLUMN = \{([^}]*)\}/) || [])[1] || '';
+const map = {};
+(literal.match(/([a-z]+):\s*(\d+)/g) || []).forEach(function (pair) {
+	const bits = pair.split(':');
+	map[bits[0].trim()] = Number(bits[1]);
+});
+check(heads.length > 0 && heads.length === Object.keys(map).length,
+	'the page writes as many sortable headings as the script has columns, got '
+	+ heads.length + ' and ' + Object.keys(map).length);
+// The first cell is the monster's picture, which has no heading of its own, so heading n is cell
+// n + 1.
+const outOfStep = heads.filter((key, i) => map[key] !== i + 1);
+check(outOfStep.length === 0, 'every heading is at the index the script reads it from'
+	+ (outOfStep.length ? ' -- out of step: ' + outOfStep.join(', ') : ''));
+check(map.value === 6, 'and Value is the sixth cell, right after Drops');
 
 // Each prefix the script is told about is one the stylesheet or the page actually uses, so a
 // prefix cannot be renamed in one file and left behind in the other.
