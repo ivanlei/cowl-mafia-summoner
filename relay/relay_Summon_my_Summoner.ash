@@ -32,9 +32,10 @@ string smsFacets(smsMon row) {
 	// "a bot can fax it" and "neither" asked for monsters that were both and
 	// showed an empty table.
 	if (row.canFax) f.append(" rt-fax");
+	if (row.wishable) f.append(" rt-wish");
 	if (row.samples == 0) f.append(" rt-mimic");
 	if (row.samples > 0) f.append(" rt-locked");
-	if (!row.canFax && row.samples != 0) f.append(" rt-none");
+	if (!row.canFax && !row.wishable && row.samples != 0) f.append(" rt-none");
 
 	f.append(" ph-" + smsSlug(row.phylum));
 	f.append(" el-" + smsSlug(row.element));
@@ -45,7 +46,6 @@ string smsFacets(smsMon row) {
 		f.append(" bc-" + smsSlug(c));
 	}
 	if (row.boss) f.append(" fl-boss");
-	if (!row.wishable) f.append(" fl-unwishable");
 	if (row.instakill) f.append(" fl-instakill");
 	if (row.fact != "") f.append(" fl-fact");
 	if (count(row.zones) == 0) f.append(" fl-nozone");
@@ -103,6 +103,7 @@ string smsRowJson(smsMon row) {
 	j.append(",\"fact\":\"" + smsJson(smsPlain(row.fact)) + "\"");
 	j.append(",\"fk\":\"" + smsJson(row.factKind) + "\"");
 	j.append(",\"fax\":" + (row.canFax ? "1" : "0"));
+	j.append(",\"copy\":" + (row.copyable ? "1" : "0"));
 	j.append(",\"s\":" + row.samples);
 
 	j.append(",\"st\":[");
@@ -155,6 +156,14 @@ string smsZoneCell(smsMon row) {
 	return smsAttr(first) + " <span class='sms-more'>+" + (count(row.zones) - 1) + "</span>";
 }
 
+// A wish names a monster rather than copying one, which is why it is a column of
+// its own and not a footnote on the other two: 24 monsters here can be reached
+// by nothing else, and 209 copyable ones cannot be reached this way at all.
+string smsWishCell(smsMon row) {
+	if (row.wishable) return "<span class='sms-yes'>yes</span>";
+	return "<span class='sms-none'>no</span>";
+}
+
 // The mimic column has four answers, not two, and they are not the same answer:
 // "yes", "locked and this far off", "no" (the bank does not carry it), and "the
 // bank has never been read, so this page does not know". Showing the last as a
@@ -192,6 +201,7 @@ void smsRow(buffer out, int at, smsMon row) {
 		? "<span class='sms-none'>&mdash;</span>" : to_string(count(row.drops))) + "</td>");
 	out.append("<td class='sms-route'>" + (row.canFax
 		? "<span class='sms-yes'>yes</span>" : "<span class='sms-none'>no</span>") + "</td>");
+	out.append("<td class='sms-route'>" + smsWishCell(row) + "</td>");
 	out.append("<td class='sms-route'>" + smsMimicCell(row) + "</td>");
 	out.append("</tr>\n");
 }
@@ -227,6 +237,7 @@ void smsFilters(buffer out, smsMon [int] all) {
 	int [string] cats;
 	int [string] flags;
 	int withFax = 0;
+	int withWish = 0;
 	int withMimic = 0;
 	int locked = 0;
 	int neither = 0;
@@ -241,15 +252,15 @@ void smsFilters(buffer out, smsMon [int] all) {
 			cats[c] = cats[c] + 1;
 		}
 		if (row.boss) flags["a boss"] = flags["a boss"] + 1;
-		if (!row.wishable) flags["cannot be wished for"] = flags["cannot be wished for"] + 1;
 		if (row.instakill) flags["can be instakilled"] = flags["can be instakilled"] + 1;
 		if (row.fact != "") flags["has a Book of Facts fact"] = flags["has a Book of Facts fact"] + 1;
 		if (count(row.zones) == 0) flags["lives nowhere"] = flags["lives nowhere"] + 1;
 		if (count(row.drops) > 0) flags["drops something"] = flags["drops something"] + 1;
 		if (row.canFax) withFax = withFax + 1;
+		if (row.wishable) withWish = withWish + 1;
 		if (row.samples == 0) withMimic = withMimic + 1;
 		if (row.samples > 0) locked = locked + 1;
-		if (!row.canFax && row.samples != 0) neither = neither + 1;
+		if (!row.canFax && !row.wishable && row.samples != 0) neither = neither + 1;
 	}
 
 	out.append("<div id='sms-panel' class='sms-panel' hidden>\n");
@@ -260,6 +271,8 @@ void smsFilters(buffer out, smsMon [int] all) {
 	out.append("<div class='sms-ticks'>\n");
 	out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-fax'>"
 		+ " A bot can fax it <span class='sms-count'>" + withFax + "</span></label>\n");
+	out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-wish'>"
+		+ " A wish can name it <span class='sms-count'>" + withWish + "</span></label>\n");
 	// Before the bank has been read every one of its counts is zero, and a tick
 	// offering nought monsters reads as "the bank holds nothing" rather than as
 	// "this page has not looked". Say which it is instead of offering the tick.
@@ -272,7 +285,7 @@ void smsFilters(buffer out, smsMon [int] all) {
 				+ "</span></label>\n");
 		}
 		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-none'>"
-			+ " Neither <span class='sms-count'>" + neither + "</span></label>\n");
+			+ " None of the three <span class='sms-count'>" + neither + "</span></label>\n");
 	} else {
 		out.append("<span class='sms-none'>Refresh the DNA Bank to filter on it too.</span>\n");
 	}
@@ -298,9 +311,11 @@ void main() {
 	smsMon [int] all = smsCatalogue();
 
 	int faxable = 0;
+	int wishable = 0;
 	int extractable = 0;
 	foreach i, row in all {
 		if (row.canFax) faxable = faxable + 1;
+		if (row.wishable) wishable = wishable + 1;
 		if (row.samples == 0) extractable = extractable + 1;
 	}
 
@@ -317,14 +332,14 @@ void main() {
 	out.append("</head>\n<body>\n<div id='sms'>\n");
 
 	out.append("<div class='sms-head'>\n<h1>Summon my Summoner</h1>\n");
-	out.append("<p class='sms-lede'>Every monster that can be copied, and whether either route"
-		+ " can put it in front of you: a <b>fax</b> from one of the bots KoLmafia knows, or an"
+	out.append("<p class='sms-lede'>Every monster one of three routes can put in front of you:"
+		+ " a <b>fax</b> from one of the bots KoLmafia knows, a <b>wish</b> naming it, or an"
 		+ " <b>extraction</b> from the Mimic DNA Bank. Click a row for its drops, its numbers and"
 		+ " what each route costs.</p>\n");
 	out.append("</div>\n");
 
-	out.append("<p class='sms-note' id='sms-tally'>" + count(all) + " copyable monsters &mdash; "
-		+ faxable + " a bot can fax");
+	out.append("<p class='sms-note' id='sms-tally'>" + count(all) + " monsters some route reaches"
+		+ " &mdash; " + faxable + " a bot can fax, " + wishable + " a wish can name");
 	if (smsBankRead()) {
 		out.append(", " + extractable + " the bank can extract");
 	} else {
@@ -356,6 +371,7 @@ void main() {
 	out.append(smsTh("Where", "zone", false));
 	out.append(smsTh("Drops", "drops", true));
 	out.append(smsTh("Fax", "fax", false));
+	out.append(smsTh("Wish", "wish", false));
 	out.append(smsTh("Mimic", "mimic", false));
 	out.append("</tr></thead>\n<tbody id='sms-body'>\n");
 	foreach i, row in all {

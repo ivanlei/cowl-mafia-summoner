@@ -1,13 +1,13 @@
 # cowl-mafia-summoner
 
-**Summon my Summoner** — a KoLmafia relay page listing every copyable monster
-in the game beside the ways you could put one in front of you: what it drops,
-where it lives, whether a fax bot carries it, and whether the Mimic DNA Bank
-will hand you an egg of it.
+**Summon my Summoner** — a KoLmafia relay page listing every monster you could
+put in front of you on purpose, beside the three ways of doing it: what it
+drops, where it lives, whether a fax bot carries it, whether a wish can name
+it, and whether the Mimic DNA Bank will hand you an egg of it.
 
-It is read-only. Nothing on the page sends a fax, spends familiar experience or
-uses an egg. The single exception is the Refresh button described below, which
-reads the bank and puts your familiar back.
+It is read-only. Nothing on the page sends a fax, makes a wish, spends familiar
+experience or uses an egg. The single exception is the Refresh button described
+below, which reads the bank and puts your familiar back.
 
 ## Install
 
@@ -22,28 +22,45 @@ no other script, no shared stylesheet, no build step and no CDN.
 
 The DNA Bank has no relay page at all, and KoLmafia stores nothing about it. As
 measured on 2026-12-06, its extract list runs to **1,443** monsters, **1,434**
-of them already unlocked, against **612** the fax bots carry between them. So
-availability is nearly always "yes" and the real question is what a summon
-costs you:
+of them already unlocked, against **612** the fax bots carry between them and
+**1,252** a wish can name. So availability is nearly always "yes" and the real
+question is what a summon costs you:
 
 | route | cost |
 |---|---|
 | fax | your clan's one fax for the day |
+| wish | one of three monster summons a day, from a genie bottle or a pocket wish |
 | DNA Bank extract | 100 familiar experience and one of 11 daily egg slots |
 
 The row says whether each route reaches the monster; the panel behind a click
 says what it would cost.
 
+**The three routes do not reach the same monsters.** A fax and an extraction
+both need a *copyable* monster; a wish does not, and 209 copyable monsters
+cannot be wished for at all (the Cyrpt's, barring the bugaboo). Going the other
+way, 24 are reachable by **nothing but a wish** — the old Sorceress' Tower
+stairs monsters, retired from the game, which KoLmafia marks `NOCOPY WISH`.
+They have rows here for that reason, and the panel says plainly that KoLmafia
+has no usable numbers for them: those were puzzles beaten with the right item,
+not fights.
+
 ## What is on the page
 
-One row for every copyable monster that has an id of its own — 1,437 of the
-1,449 — with its picture, its name linked to the wiki, its phylum, what it attacks with, where it lives,
-how many things it drops, and the two route columns.
+One row for every monster some route reaches and that has an id of its own —
+**1,461** — with its picture, its name linked to the wiki, its phylum, what it
+attacks with, where it lives, how many things it drops, and the three route
+columns. The ~900 monsters no route reaches get no row: three columns saying
+no explain nothing.
 
-The twelve left out are KoLmafia's names for a monster that is really several
-— the four Elfbot variants, the Slime Tube's forms, the ancient protector
-spirit — and neither route can name one of those: a bot's command is an id,
-and the bank's list is a dropdown of ids.
+A dozen more are left out for having no id at all: they are KoLmafia's name
+for a monster that is really several — the four Elfbot variants, the Slime
+Tube's forms, the ancient protector spirit — and no route can name one of
+those, since a bot's command is an id and the bank's list is a dropdown of
+ids.
+
+**The Wish column** is KoLmafia's `NOWISH` flag, which is how the game states
+it too: the wiki keeps a list of the monsters you *cannot* wish for rather than
+a list of the ones you can.
 
 **The Mimic column has four answers, not two.** *yes* means the bank can
 extract it now; *N short* means the bank carries it but it is that many
@@ -60,9 +77,9 @@ fact; and each route it has with what that route costs.
 **Find** matches a monster's name, anything it drops, any zone or area it is
 in, and any category a bot files it under.
 
-**Filters** group by how it can be summoned, phylum, what it attacks with,
-where it lives, a handful of flags (a boss, cannot be wished for, can be
-instakilled, has a fact), and the bots' own categories, which are kept beside
+**Filters** group by how it can be summoned — the three routes are one group,
+so ticking two shows rows with *either* — then phylum, what it attacks with,
+where it lives, a handful of flags (a boss, can be instakilled, has a fact), and the bots' own categories, which are kept beside
 ours rather than instead of them: a bot's grouping says something no game
 datum does, and the bots do not agree with each other about it. Ticks within
 a group are *any*; across groups, *all*.

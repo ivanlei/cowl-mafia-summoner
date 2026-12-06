@@ -55,12 +55,23 @@ check(sms.matches(beanbat, picked('ph-beast', 'rt-fax')),
 check(!sms.matches(beanbat, picked('ph-beast', 'rt-mimic')),
 	'AND across groups really excludes: beast, but no extraction');
 
-// The whole reason the route tokens were renamed. Spelt as four unrelated words they were four
-// groups, so these two together asked for a monster that could be faxed AND could not.
+// The whole reason the route tokens were renamed. Spelt as unrelated words they were a group
+// each, so two together asked for a monster that could be faxed AND could not.
 const onlyBank = row('rt-mimic ph-dude el-none');
 check(sms.matches(beanbat, picked('rt-fax', 'rt-mimic'))
 	&& sms.matches(onlyBank, picked('rt-fax', 'rt-mimic')),
 	'ticking two routes shows rows with either, not rows with both');
+
+// A wish is the third route and shares that group, so it ORs with the other two rather than
+// narrowing them. The row below is one of the two dozen a wish alone reaches.
+const wishOnly = row('rt-wish ph-construct el-none');
+check(sms.matches(wishOnly, picked('rt-wish')), 'a wish-only row matches the wish tick');
+check(!sms.matches(wishOnly, picked('rt-fax')), 'and not the fax tick');
+check(sms.matches(wishOnly, picked('rt-fax', 'rt-wish'))
+	&& sms.matches(beanbat, picked('rt-fax', 'rt-wish')),
+	'fax OR wish shows both kinds, which is the point of one group for three routes');
+check(!sms.matches(wishOnly, picked('rt-wish', 'ph-beast')),
+	'and a phylum still narrows it, because that is a different group');
 
 // A token must match whole. Without the padding, " ph-beast " would be found inside
 // " ph-beast-thing " and a filter would quietly show rows it was never asked for.

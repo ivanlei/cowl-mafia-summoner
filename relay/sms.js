@@ -200,7 +200,7 @@ if (typeof document !== 'undefined') (function () {
 		return td ? td.textContent.trim().toLowerCase() : '';
 	}
 
-	var COLUMN = { name: 1, phylum: 2, element: 3, zone: 4, drops: 5, fax: 6, mimic: 7 };
+	var COLUMN = { name: 1, phylum: 2, element: 3, zone: 4, drops: 5, fax: 6, wish: 7, mimic: 8 };
 
 	function valueOf(tr, key) {
 		if (key === 'drops') return Number(cellText(tr, COLUMN.drops)) || 0;
@@ -208,6 +208,7 @@ if (typeof document !== 'undefined') (function () {
 		 * is read and nothing is parsed. */
 		if (key === 'mimic') return smsPure.mimicOrder(cellText(tr, COLUMN.mimic));
 		if (key === 'fax') return cellText(tr, COLUMN.fax) === 'yes' ? 0 : 1;
+		if (key === 'wish') return cellText(tr, COLUMN.wish) === 'yes' ? 0 : 1;
 		return cellText(tr, COLUMN[key] || 1);
 	}
 
@@ -268,6 +269,16 @@ if (typeof document !== 'undefined') (function () {
 				' &mdash; one fax a day for your whole clan, and it does not use the day\'s copy.' +
 				(e.cats.length ? ' Filed under ' + esc(e.cats.join(', ')) + '.' : '') + '</li>');
 		}
+		/* A wish names a monster instead of copying one, so it is the only route that reaches
+		 * the two dozen monsters here that are NOCOPY, and it misses 209 that the other two
+		 * reach. Three monster summons a day whichever way the wish is paid for: a genie
+		 * bottle's three wishes and a pocket wish draw on the same three fights. */
+		if (e.wish) {
+			out.push('<li><b>Wish</b> for it &mdash; "I wish to fight a ' + esc(e.n) + '"' +
+				' &mdash; one of three monster summons a day, from a genie bottle or a pocket' +
+				' wish.' + (e.copy ? '' : ' It cannot be copied, so this is its only route.') +
+				'</li>');
+		}
 		if (e.s === 0) {
 			out.push('<li><b>Extract</b> from the Mimic DNA Bank &mdash; 100 familiar experience' +
 				' from the Chest Mimic, and one of the 11 eggs it can hatch in a day.</li>');
@@ -279,9 +290,9 @@ if (typeof document !== 'undefined') (function () {
 		} else {
 			out.push('<li><b>The DNA Bank</b> does not carry it.</li>');
 		}
-		if (!e.fax && e.s !== 0) {
-			out.push('<li class="sms-chips">A wish names a monster too, if it can be wished for' +
-				' &mdash; this one ' + (e.wish ? 'can' : 'cannot') + '.</li>');
+		if (!e.fax && !e.wish && e.s !== 0) {
+			out.push('<li class="sms-chips">Nothing here reaches it. It is on the page because' +
+				' one of the three nearly does.</li>');
 		}
 		return '<ul class="sms-routes">' + out.join('') + '</ul>';
 	}
@@ -322,7 +333,6 @@ if (typeof document !== 'undefined') (function () {
 		if (e.el !== 'none') sub.push('attacks ' + e.el);
 		if (e.boss) sub.push('a boss');
 		if (e.ik) sub.push('can be instakilled');
-		if (!e.wish) sub.push('cannot be wished for');
 		e.st.forEach(function (t) { sub.push(t); });
 		out.push('<p class="sms-modal-sub">' + esc(sub.join(' · ')) + '</p>');
 		if (e.fact) {
@@ -331,15 +341,29 @@ if (typeof document !== 'undefined') (function () {
 		}
 		out.push('</div></div>');
 
-		out.push('<h3>Numbers</h3><p class="sms-stats">');
-		/* These are what the monster is worth at YOUR level, not the flat numbers in the data
-		 * file: a scaling monster's attack is computed for the character reading the page, which
-		 * is the number that decides whether the fight is worth starting. */
-		out.push(statLine('Attack', e.atk));
-		out.push(statLine('Defence', e.def));
-		out.push(statLine('HP', e.hp));
-		out.push(statLine('Meat', e.mh > 0 ? (e.ml === e.mh ? e.ml : e.ml + '–' + e.mh) : 'none'));
-		out.push('</p>');
+		out.push('<h3>Numbers</h3>');
+		/* 99999 is not a number, it is KoLmafia saying it has none. On this page that is exactly
+		 * the two dozen rows a wish alone reaches: every one of them is an old Sorceress' Tower
+		 * stairs monster, retired from the game and beaten with the right item rather than
+		 * fought, which is why the data has no attack worth printing. Checked against the wiki,
+		 * all 24 of them. Printing 100080 for those says the opposite of what is true. */
+		if (e.atk >= 99999 || e.hp >= 99999) {
+			out.push('<p class="sms-none">KoLmafia has no real numbers for this one. It is one of'
+				+ ' the old Sorceress\' Tower stairs monsters, retired from the game, which a wish'
+				+ ' still reaches — those were beaten with the right item rather than in a'
+				+ ' straight fight.</p>');
+		} else {
+			out.push('<p class="sms-stats">');
+			/* These are what the monster is worth at YOUR level, not the flat numbers in the
+			 * data file: a scaling monster's attack is computed for the character reading the
+			 * page, which is the number that decides whether a fight is worth starting. */
+			out.push(statLine('Attack', e.atk));
+			out.push(statLine('Defence', e.def));
+			out.push(statLine('HP', e.hp));
+			out.push(statLine('Meat',
+				e.mh > 0 ? (e.ml === e.mh ? e.ml : e.ml + '–' + e.mh) : 'none'));
+			out.push('</p>');
+		}
 
 		out.push('<h3>Drops</h3>' + dropTable(e.d));
 

@@ -59,6 +59,7 @@ record smsMon {
 	string phylum;
 	string element;
 	boolean boss;
+	boolean copyable;
 	boolean wishable;
 	boolean instakill;
 	int atk;
@@ -306,12 +307,17 @@ boolean smsBankRead() {
 
 // --- the catalogue ----------------------------------------------------------------------------
 
-// Every copyable monster, with everything the page shows about it.
+// Every monster some route can reach, with everything the page shows about it.
 //
-// Copyable is the gate because an uncopyable monster can be reached by no route
-// this page knows: a fax of one is refused and the bank lists some of them but
-// will not extract them. Including them would be a thousand rows that say "no"
-// twice.
+// The gate is copyable OR wishable, because those are not the same set. A fax
+// and the bank both need a copyable monster; a wish does not. Twenty-four
+// monsters carry mafia's explicit WISH attribute while being NOCOPY -- the Deck
+// of Every Card's lot, Vicious Easel, Beer Batter and the rest -- and gating on
+// copyable alone left every one of them off a page about summoning, which is
+// the one place somebody would look for them.
+//
+// The ~900 that are neither still get no row: no route here reaches them, and a
+// row that says no three times explains nothing.
 smsMon [int] smsCatalogue() {
 	smsMon [int] all;
 
@@ -331,7 +337,7 @@ smsMon [int] smsCatalogue() {
 	boolean haveBank = smsBankRead();
 
 	foreach mon in $monsters[] {
-		if (!mon.copyable) continue;
+		if (!mon.copyable && !mon.wishable) continue;
 		// Twelve of the 1,449 copyable monsters have no id of their own -- the four
 		// Elfbot variants, the Slime Tube's five forms, the ancient protector
 		// spirit, the intelligent alien, the darkness while you cannot see. They are
@@ -348,6 +354,9 @@ smsMon [int] smsCatalogue() {
 		row.phylum = mon.phylum.to_string();
 		row.element = mon.attack_element.to_string();
 		row.boss = mon.boss;
+		row.copyable = mon.copyable;
+		// mafia's answer is "not flagged NOWISH", which is how the game states it
+		// too: the wiki keeps a list of the exceptions, not a list of the allowed.
 		row.wishable = mon.wishable;
 		row.instakill = mon.instakillable;
 		row.atk = mon.base_attack;
