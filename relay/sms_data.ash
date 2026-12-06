@@ -17,6 +17,33 @@
 //      pretending the bank is empty.
 
 string SMS_BANK_FILE = "sms_bank.txt";
+string SMS_GIT_PROJECT = "cowl-mafia-summoner";
+
+// --- the page's own files ---------------------------------------------------------------------
+
+// A version for one of our files, so a browser fetches it again after an update.
+//
+// A browser will hold a .css or .js served by KoLmafia's relay across an update
+// and go on running the old one, which looks like a page that half-works. The
+// commit moves with every `git update`; the file's length catches a copy put in
+// place by hand, which is what tools/dev-install.sh does.
+string smsAssetVersion(string file) {
+	string commit = git_info(SMS_GIT_PROJECT).commit;
+	string at = commit.length() > 12 ? commit.substring(0, 12) : commit;
+	return (at == "" ? "n" : at + "-") + file_to_buffer(file).length();
+}
+
+string smsAsset(string file) {
+	return "/" + file + "?v=" + smsAssetVersion(file);
+}
+
+string smsStyleLink(string file) {
+	return "<link rel='stylesheet' type='text/css' href='" + smsAsset(file) + "'>";
+}
+
+string smsScriptTag(string file) {
+	return "<script type='text/javascript' src='" + smsAsset(file) + "'></script>";
+}
 
 record smsDrop {
 	item thing;
@@ -70,6 +97,50 @@ string smsPlain(string raw) {
 		guard = guard + 1;
 	}
 	return now;
+}
+
+// Safe inside a double-quoted JSON string, which then goes inside an HTML
+// attribute via smsAttr(). Both passes are needed and in this order: a monster
+// name holds a backslash nowhere, but an item name holds a double quote
+// ("""Dr."" Gordon Stuart..."), and a drop's own words hold anything.
+//
+// The control characters are escaped by their number rather than skipped,
+// because a raw newline inside a JSON string is a parse error in the browser
+// and would silently empty the whole table.
+string smsJson(string raw) {
+	// Chained, not walked character by character: this runs on every name, every
+	// item name and every drop's words on the page, and a per-character loop over
+	// all of that is a second of nothing happening. to_string() at the end because
+	// replace_string answers a buffer.
+	return raw.replace_string("\\", "\\\\")
+		.replace_string("\"", "\\\"")
+		.replace_string("\n", "\\n")
+		.replace_string("\r", "\\r")
+		.replace_string("\t", "\\t")
+		// The catalogue's JSON is written inside a <script> element, where the only
+		// sequence that can end it early is a literal "</". No name holds one today;
+		// escaping every "<" by its number costs nothing, is still valid JSON, and
+		// means no future name can end the block and empty the whole table.
+		.replace_string("<", "\\u003c")
+		.to_string();
+}
+
+// A name fit for a CSS class or a filter's value: lower case, with everything
+// that is not a letter or a digit collapsed to a dash.
+//
+// Called on the handful of distinct phyla, elements, zone groups and bot
+// categories rather than per row, so the matcher cost is paid a few dozen
+// times. The real text is carried beside the slug everywhere it is shown, so
+// two names slugging the same would merge two filters rather than lose a row.
+string smsSlug(string raw) {
+	matcher m = create_matcher("[^a-z0-9]+", raw.to_lower_case());
+	string out = m.replace_all("-");
+	// A leading or trailing dash reads badly in an attribute and means nothing.
+	while (out.starts_with("-")) out = out.substring(1, out.length());
+	while (out.length() > 0 && out.char_at(out.length() - 1) == "-") {
+		out = out.substring(0, out.length() - 1);
+	}
+	return out == "" ? "none" : out;
 }
 
 // Safe inside a double-quoted HTML attribute.
@@ -328,6 +399,18 @@ smsMon [int] smsCatalogue() {
 // no note at all. Uncopyable monsters appear in the list and can never be
 // extracted, but they are filtered by the catalogue rather than here, so that
 // this function answers only "what does the page say".
+// Is this actually the bank's page?
+//
+// Lives here, beside the parser, because the first version of it lived in the
+// Refresh and was never tested: it compared against "whichchoice value=1517"
+// while the game writes name="whichchoice" value="1517", so it refused every
+// real page and passed a fixture that had been written the same wrong way.
+// A guard that has never seen the thing it guards against is not a guard.
+boolean smsIsBankPage(string page) {
+	matcher m = create_matcher("name=\"?whichchoice\"?\\s+value=\"?1517", page);
+	return m.find();
+}
+
 int [int] smsParseBank(string page) {
 	int [int] bank;
 

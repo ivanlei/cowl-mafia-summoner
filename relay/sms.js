@@ -1,0 +1,423 @@
+/* sms.js -- filtering, sorting, searching and the detail panel.
+ *
+ * Every fact is already in the page: each row carries its filter tokens in data-f and everything
+ * the find box looks through in data-s, and the whole catalogue's details sit in one JSON block
+ * at the end. So nothing here fetches anything except the one Refresh button, and opening a row
+ * is a lookup rather than a request.
+ *
+ * The rule worth stating: with ~1,450 rows, anything that touches every row on every keystroke
+ * has to be cheap. Filtering is a substring test over two short strings per row; it is not a
+ * re-render, and no row is ever rebuilt.
+ */
+/* The parts that need no document are out here and exported when something requires this file,
+ * so `node tests/sms.test.js` can check them without a browser. Everything below needs a
+ * document and only runs in one. */
+var smsPure = (function () {
+	'use strict';
+
+	/* A tick's group is the word before its first dash. Within a group any one tick is enough;
+	 * across groups all must hold. That is the whole filter rule, and it is why every tick in one
+	 * visual group has to share a prefix: the four route ticks spelt as four unrelated words --
+	 * fx1, mm1, route0 -- were four groups to this, so ticking two of them asked for a monster
+	 * that was both and showed an empty table. */
+	function groupOf(value) {
+		var dash = value.indexOf('-');
+		return dash < 0 ? value : value.substring(0, dash);
+	}
+
+	/* `facets` is the row's data-f, already padded with a space at each end, so a test for
+	 * " ph-beast " cannot match the middle of " ph-beast-thing ". */
+	function matches(facets, groups) {
+		var keys = Object.keys(groups);
+		for (var k = 0; k < keys.length; k += 1) {
+			var any = groups[keys[k]];
+			var hit = false;
+			for (var j = 0; !hit && j < any.length; j += 1) {
+				hit = facets.indexOf(' ' + any[j] + ' ') >= 0;
+			}
+			if (!hit) return false;
+		}
+		return true;
+	}
+
+	/* The mimic column sorts by how useful its answer is, not alphabetically: ready first, then
+	 * how far off it is, then the ones the bank does not carry, then the ones this page has not
+	 * been told about. Alphabetically that order is "?", "no", "yes", which is no order at all. */
+	function mimicOrder(text) {
+		if (text === 'yes') return -1;
+		if (text === '?') return 1e9;
+		if (text === 'no') return 1e8;
+		return Number(text.replace(/[^0-9]/g, '')) || 0;
+	}
+
+	function esc(text) {
+		return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+	}
+
+	function wikiHref(name) {
+		return 'https://wiki.kingdomofloathing.com/index.php?go=Go&search=' + encodeURIComponent(name);
+	}
+
+	return {
+		groupOf: groupOf,
+		matches: matches,
+		mimicOrder: mimicOrder,
+		esc: esc,
+		wikiHref: wikiHref
+	};
+}());
+
+if (typeof module !== 'undefined' && module.exports) module.exports = smsPure;
+
+if (typeof document !== 'undefined') (function () {
+	'use strict';
+
+	var body = document.getElementById('sms-body');
+	var rows = Array.prototype.slice.call(body.querySelectorAll('.sms-row'));
+	var find = document.getElementById('sms-find');
+	var panel = document.getElementById('sms-panel');
+	var badge = document.getElementById('sms-badge');
+	var said = document.getElementById('sms-said');
+	var found = document.querySelector('.sms-found');
+	var empty = document.getElementById('sms-empty');
+	var modal = document.getElementById('sms-modal');
+	var modalBody = document.getElementById('sms-modal-body');
+
+	/* Every row's facts, in row order, parsed the first time a row is opened and not before: it
+	 * is half a megabyte of JSON and most readers never open a row at all. One parse for the
+	 * whole catalogue rather than one per row, which is why it is a script block and not 1,400
+	 * data- attributes. */
+	var facts = null;
+	function factsFor(tr) {
+		if (facts === null) {
+			var tag = document.getElementById('sms-rows');
+			try {
+				facts = JSON.parse(tag.textContent);
+			} catch (err) {
+				facts = [];
+			}
+		}
+		return facts[Number(tr.getAttribute('data-i'))] || null;
+	}
+
+	/* The facet tokens a row carries, read once and padded at both ends: see smsPure.matches. */
+	rows.forEach(function (tr) {
+		tr._f = ' ' + (tr.getAttribute('data-f') || '') + ' ';
+		tr._s = tr.getAttribute('data-s') || '';
+	});
+
+	/* --- filtering ------------------------------------------------------------------------- */
+
+	function wanted() {
+		var groups = {};
+		var n = 0;
+		Array.prototype.forEach.call(document.querySelectorAll('.sms-f'), function (box) {
+			if (!box.checked) return;
+			var g = smsPure.groupOf(box.value);
+			if (!groups[g]) groups[g] = [];
+			groups[g].push(box.value);
+			n += 1;
+		});
+		return { groups: groups, n: n };
+	}
+
+	function apply() {
+		var want = wanted();
+		var needle = find.value.trim().toLowerCase();
+		var shown = 0;
+
+		for (var i = 0; i < rows.length; i += 1) {
+			var tr = rows[i];
+			var ok = want.n === 0 || smsPure.matches(tr._f, want.groups);
+			if (ok && needle !== '') ok = tr._s.indexOf(needle) >= 0;
+			/* The hidden property, not a style attribute or a class: one assignment the browser
+			 * can skip entirely when the value has not changed, which is most rows on most
+			 * keystrokes. */
+			tr.hidden = !ok;
+			if (ok) shown += 1;
+		}
+
+		if (want.n > 0) {
+			badge.textContent = String(want.n);
+			badge.hidden = false;
+		} else {
+			badge.hidden = true;
+		}
+		if (want.n > 0 || needle !== '') {
+			found.textContent = shown + ' shown.';
+			found.hidden = false;
+		} else {
+			found.hidden = true;
+		}
+		empty.hidden = shown > 0;
+		stripe();
+	}
+
+	/* nth-child cannot see hidden rows, so the stripes would come out in pairs and gaps as soon
+	 * as anything is filtered. Painted by hand over the rows actually showing. */
+	function stripe() {
+		var n = 0;
+		for (var i = 0; i < rows.length; i += 1) {
+			if (rows[i].hidden) continue;
+			rows[i].classList.toggle('sms-odd', n % 2 === 1);
+			n += 1;
+		}
+	}
+
+	document.addEventListener('change', function (e) {
+		if (e.target && e.target.classList.contains('sms-f')) apply();
+	});
+
+	var typing = null;
+	find.addEventListener('input', function () {
+		/* Coalesced: a fast typist outruns 1,450 substring tests and the field goes sticky. */
+		if (typing) clearTimeout(typing);
+		typing = setTimeout(apply, 60);
+	});
+
+	document.getElementById('sms-filters').addEventListener('click', function () {
+		panel.hidden = !panel.hidden;
+		this.setAttribute('aria-pressed', panel.hidden ? 'false' : 'true');
+	});
+
+	document.getElementById('sms-clear').addEventListener('click', function () {
+		Array.prototype.forEach.call(document.querySelectorAll('.sms-f'), function (box) {
+			box.checked = false;
+		});
+		find.value = '';
+		apply();
+	});
+
+	/* --- sorting --------------------------------------------------------------------------- */
+
+	/* Sorted by moving the existing rows, never by rebuilding them: a row holds its parsed JSON
+	 * and its open/closed state, and a rebuild would throw both away. */
+	var sortKey = '';
+	var sortDown = false;
+
+	function cellText(tr, n) {
+		var td = tr.cells[n];
+		return td ? td.textContent.trim().toLowerCase() : '';
+	}
+
+	var COLUMN = { name: 1, phylum: 2, element: 3, zone: 4, drops: 5, fax: 6, mimic: 7 };
+
+	function valueOf(tr, key) {
+		if (key === 'drops') return Number(cellText(tr, COLUMN.drops)) || 0;
+		/* The samples count is in the row's JSON, but the cell already says it, so the cell
+		 * is read and nothing is parsed. */
+		if (key === 'mimic') return smsPure.mimicOrder(cellText(tr, COLUMN.mimic));
+		if (key === 'fax') return cellText(tr, COLUMN.fax) === 'yes' ? 0 : 1;
+		return cellText(tr, COLUMN[key] || 1);
+	}
+
+	function sortBy(key) {
+		if (sortKey === key) {
+			sortDown = !sortDown;
+		} else {
+			sortKey = key;
+			sortDown = false;
+		}
+		var sorted = rows.slice().sort(function (a, b) {
+			var x = valueOf(a, key);
+			var y = valueOf(b, key);
+			if (x < y) return sortDown ? 1 : -1;
+			if (x > y) return sortDown ? -1 : 1;
+			/* The name breaks every tie, so two runs of the same sort give the same order. */
+			return cellText(a, COLUMN.name) < cellText(b, COLUMN.name) ? -1 : 1;
+		});
+		var frag = document.createDocumentFragment();
+		sorted.forEach(function (tr) { frag.appendChild(tr); });
+		body.appendChild(frag);
+		rows = sorted;
+		Array.prototype.forEach.call(document.querySelectorAll('.sms-th'), function (th) {
+			var arrow = th.querySelector('.sms-arrow');
+			var mine = th.getAttribute('data-sort') === key;
+			if (arrow) arrow.textContent = mine ? (sortDown ? '▼' : '▲') : '';
+			th.setAttribute('aria-sort', mine ? (sortDown ? 'descending' : 'ascending') : 'none');
+		});
+		stripe();
+	}
+
+	Array.prototype.forEach.call(document.querySelectorAll('.sms-th'), function (th) {
+		th.addEventListener('click', function () { sortBy(th.getAttribute('data-sort')); });
+		th.addEventListener('keydown', function (e) {
+			if (e.key === 'Enter' || e.key === ' ') {
+				e.preventDefault();
+				sortBy(th.getAttribute('data-sort'));
+			}
+		});
+	});
+
+	/* --- the detail panel ------------------------------------------------------------------ */
+
+	var esc = smsPure.esc;
+	var wikiHref = smsPure.wikiHref;
+
+	function statLine(label, value) {
+		return '<span class="sms-stat"><b>' + label + '</b> ' + esc(value) + '</span>';
+	}
+
+	/* What each route actually costs. Availability is nearly always yes -- the bank holds all but
+	 * a handful of copyable monsters -- so the cost is the part worth reading, and it is the part
+	 * the row's two columns cannot say. */
+	function routes(e) {
+		var out = [];
+		if (e.fax) {
+			out.push('<li><b>Fax</b> from ' + esc(e.bots.join(', ')) +
+				' &mdash; one fax a day for your whole clan, and it does not use the day\'s copy.' +
+				(e.cats.length ? ' Filed under ' + esc(e.cats.join(', ')) + '.' : '') + '</li>');
+		}
+		if (e.s === 0) {
+			out.push('<li><b>Extract</b> from the Mimic DNA Bank &mdash; 100 familiar experience' +
+				' from the Chest Mimic, and one of the 11 eggs it can hatch in a day.</li>');
+		} else if (e.s > 0) {
+			out.push('<li><b>The DNA Bank</b> carries it, but it is ' + e.s + ' donated ' +
+				(e.s === 1 ? 'sample' : 'samples') + ' short of being unlocked for everybody.</li>');
+		} else if (e.s === -1 && !bankRead()) {
+			out.push('<li><b>The DNA Bank</b> has not been read yet &mdash; Refresh to find out.</li>');
+		} else {
+			out.push('<li><b>The DNA Bank</b> does not carry it.</li>');
+		}
+		if (!e.fax && e.s !== 0) {
+			out.push('<li class="sms-chips">A wish names a monster too, if it can be wished for' +
+				' &mdash; this one ' + (e.wish ? 'can' : 'cannot') + '.</li>');
+		}
+		return '<ul class="sms-routes">' + out.join('') + '</ul>';
+	}
+
+	function bankRead() {
+		/* The page says so in its own tally line rather than in a flag of its own, because that
+		 * is the sentence a reader is looking at when they wonder. */
+		var tally = document.getElementById('sms-tally');
+		return !tally || tally.textContent.indexOf('has not been read') < 0;
+	}
+
+	function dropTable(drops) {
+		if (!drops.length) return '<p class="sms-none">It drops nothing.</p>';
+		var out = ['<table class="sms-drops">'];
+		drops.forEach(function (d) {
+			out.push('<tr><td><img src="/images/itemimages/' + esc(d.img) + '" alt=""></td>');
+			out.push('<td><a class="sms-wiki" target="_blank" rel="noreferrer" href="' +
+				wikiHref(d.n) + '">' + esc(d.n) + '</a>' +
+				(d.q ? ' <span class="sms-quest">quest item</span>' : '') + '</td>');
+			/* A rate of 0 is not a rate of nothing: it is KoLmafia saying it does not know one,
+			 * which the words beside it then say in full. */
+			out.push('<td class="sms-drop-rate">' + (d.r > 0 ? d.r + '%' : '') + '</td>');
+			out.push('<td class="sms-drop-words">' + esc(d.w) + '</td></tr>');
+		});
+		out.push('</table>');
+		return out.join('');
+	}
+
+	function show(tr) {
+		var e = factsFor(tr);
+		if (!e) return;
+		var out = [];
+		out.push('<div class="sms-modal-head">');
+		out.push('<img src="/images/adventureimages/' + esc(e.img) + '" alt="">');
+		out.push('<div><h2 id="sms-modal-name"><a class="sms-wiki" target="_blank"' +
+			' rel="noreferrer" href="' + wikiHref(e.n) + '">' + esc(e.n) + '</a></h2>');
+		var sub = [e.ph];
+		if (e.el !== 'none') sub.push('attacks ' + e.el);
+		if (e.boss) sub.push('a boss');
+		if (e.ik) sub.push('can be instakilled');
+		if (!e.wish) sub.push('cannot be wished for');
+		e.st.forEach(function (t) { sub.push(t); });
+		out.push('<p class="sms-modal-sub">' + esc(sub.join(' · ')) + '</p>');
+		if (e.fact) {
+			out.push('<p class="sms-fact">' + esc(e.fact) +
+				(e.fk ? ' <span class="sms-chips">(' + esc(e.fk) + ')</span>' : '') + '</p>');
+		}
+		out.push('</div></div>');
+
+		out.push('<h3>Numbers</h3><p class="sms-stats">');
+		/* These are what the monster is worth at YOUR level, not the flat numbers in the data
+		 * file: a scaling monster's attack is computed for the character reading the page, which
+		 * is the number that decides whether the fight is worth starting. */
+		out.push(statLine('Attack', e.atk));
+		out.push(statLine('Defence', e.def));
+		out.push(statLine('HP', e.hp));
+		out.push(statLine('Meat', e.mh > 0 ? (e.ml === e.mh ? e.ml : e.ml + '–' + e.mh) : 'none'));
+		out.push('</p>');
+
+		out.push('<h3>Drops</h3>' + dropTable(e.d));
+
+		out.push('<h3>Where It Lives</h3>');
+		if (e.z.length) {
+			out.push('<p class="sms-chips">' + esc(e.z.join(' · ')) + '</p>');
+			if (e.g.length) out.push('<p class="sms-chips">in ' + esc(e.g.join(', ')) + '</p>');
+		} else {
+			out.push('<p class="sms-none">Nowhere you can walk to &mdash; a summon is the only' +
+				' way to meet it.</p>');
+		}
+
+		out.push('<h3>How To Summon It</h3>' + routes(e));
+
+		modalBody.innerHTML = out.join('');
+		modal.hidden = false;
+		document.getElementById('sms-close').focus();
+	}
+
+	function hide() {
+		modal.hidden = true;
+	}
+
+	body.addEventListener('click', function (e) {
+		/* The wiki link is the one thing in a row that is not "open this row". */
+		if (e.target.closest('a')) return;
+		var tr = e.target.closest('.sms-row');
+		if (tr) show(tr);
+	});
+	body.addEventListener('keydown', function (e) {
+		if (e.key !== 'Enter') return;
+		var tr = e.target.closest ? e.target.closest('.sms-row') : null;
+		if (tr) {
+			e.preventDefault();
+			show(tr);
+		}
+	});
+	document.getElementById('sms-close').addEventListener('click', hide);
+	document.getElementById('sms-modal-back').addEventListener('click', hide);
+	document.addEventListener('keydown', function (e) {
+		if (e.key === 'Escape' && !modal.hidden) hide();
+	});
+
+	/* --- reading the bank ------------------------------------------------------------------ */
+
+	function say(text, kind) {
+		said.textContent = text;
+		said.className = 'sms-said' + (kind ? ' sms-' + kind + '-said' : '');
+	}
+
+	var refresh = document.getElementById('sms-refresh');
+	refresh.addEventListener('click', function () {
+		/* Said before it happens, not after: this one button equips a familiar, and a reader who
+		 * did not expect that should see it coming. */
+		if (!window.confirm('This equips the Chest Mimic for a moment, reads the DNA Bank\'s own' +
+				' page, and puts your familiar back. It spends no turn and extracts nothing.')) {
+			return;
+		}
+		refresh.disabled = true;
+		say('Reading the bank…');
+		var url = '/sms_bank.ash?pwd=' + encodeURIComponent(smsPwd) + '&t=' + Date.now();
+		fetch(url, { credentials: 'same-origin' }).then(function (r) {
+			return r.text();
+		}).then(function (text) {
+			var answer;
+			try {
+				answer = JSON.parse(text);
+			} catch (err) {
+				throw new Error('KoLmafia answered with something that is not an answer.');
+			}
+			if (!answer.ok) throw new Error(answer.said || 'The bank could not be read.');
+			say(answer.said + ' Reloading…', 'ok');
+			window.location.reload();
+		}).catch(function (err) {
+			refresh.disabled = false;
+			say(err.message, 'bad');
+		});
+	});
+
+	stripe();
+}());

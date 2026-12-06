@@ -36,6 +36,20 @@ void main() {
 	check(smsAttr("a &amp; b") == "a &amp;amp; b",
 		"the ampersand is escaped first, so an entity already in the text is not left half-escaped");
 
+	// Both of these go into the page's markup, where getting them wrong is not a wrong number
+	// but a table that does not appear at all: the row's JSON is parsed in the browser, and one
+	// unescaped quote in one item name ends it.
+	check(smsJson("a \"quoted\" name") == "a \\\"quoted\\\" name",
+		"a double quote is escaped for JSON, got " + smsJson("a \"quoted\" name"));
+	check(smsJson("two\nlines") == "two\\nlines", "a newline is escaped rather than left raw");
+	check(smsJson("beanbat") == "beanbat", "ordinary text is untouched");
+
+	check(smsSlug("The Haunted Billiards Room") == "the-haunted-billiards-room",
+		"a zone name slugs, got " + smsSlug("The Haunted Billiards Room"));
+	check(smsSlug("LT&T Office") == "lt-t-office", "punctuation collapses, got " + smsSlug("LT&T Office"));
+	check(smsSlug("  trailing  ") == "trailing", "no leading or trailing dash, got '" + smsSlug("  trailing  ") + "'");
+	check(smsSlug("!!!") == "none", "a name with nothing to slug says none, got " + smsSlug("!!!"));
+
 	// The letters are KoLmafia's, from MonsterDrop.DropFlag. An ordinary drop has no letter and
 	// gets no word, which is why most rows say nothing in that column.
 	check(smsDropWords("") == "", "an ordinary drop needs no words");
@@ -79,6 +93,19 @@ void main() {
 
 	string page = file_to_buffer("sms_bank_page.html").to_string();
 	check(page.length() > 500, "the bank fixture loaded");
+
+	// The guard the Refresh puts in front of the parser. It has to accept the page as the GAME
+	// spells it, which is quoted; the first version accepted only the unquoted spelling this
+	// fixture used to be written in, so it refused every real page and this test said nothing.
+	check(smsIsBankPage(page), "the fixture is recognised as the bank's page");
+	check(smsIsBankPage("<input type=\"hidden\" name=\"whichchoice\" value=\"1517\" />"),
+		"quoted, as the game writes it");
+	check(smsIsBankPage("<input type=hidden name=whichchoice value=1517>"),
+		"and unquoted, in case it ever is");
+	check(!smsIsBankPage("<html>You can't get there from here.</html>"),
+		"some other page is refused");
+	check(!smsIsBankPage("<input name=\"whichchoice\" value=\"1518\">"),
+		"another choice entirely is refused");
 
 	int [int] bank = smsParseBank(page);
 	// The page writes two <select name="mid"> lists of monsters: option 2 extracts from the bank,

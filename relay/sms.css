@@ -1,0 +1,230 @@
+/* sms.css -- the Summon my Summoner page.
+ *
+ * The look is our other relay pages': 13px Arial, the same muted-note grey, the same tab and
+ * button geometry. The tokens are this page's own (--sms-*) rather than a shared file's, because
+ * every relay script installs into one folder and a shared name is two projects overwriting one
+ * file.
+ *
+ * Every colour is a light-dark() pair, so the page follows the browser without a class or a
+ * script. That needs the color-scheme below: without it light-dark() has nothing to choose
+ * between, every pair quietly resolves to its light half, and the result is a page that looks
+ * finished and ignores dark mode.
+ */
+
+:root {
+	color-scheme: light dark;
+	--sms-page:   light-dark(#fff, #000);
+	--sms-ink:    light-dark(#000, #d6d9dd);
+	--sms-note:   light-dark(#666, #a3a9b1);
+	--sms-panel:  light-dark(#f4f4f4, #191c21);
+	--sms-edge:   light-dark(#ccc, #4a515b);
+	--sms-rule:   light-dark(#888, #7d8590);
+	--sms-row:    light-dark(#fafafa, #12151a);
+	--sms-hover:  light-dark(#eef3fb, #1c2533);
+	--sms-big:    light-dark(#1d4f91, #7aa2ff);
+	--sms-ok:     light-dark(green, #5fab5f);
+	--sms-part:   light-dark(#9a6700, #d4a72c);
+	--sms-bad:    light-dark(#a00, #f0756d);
+	--sms-shade:  light-dark(rgba(0,0,0,.45), rgba(0,0,0,.65));
+
+	/* KoL's own elemental colours, the values our other pages use, so an element reads the same
+	 * here as it does on a game page. */
+	--sms-el-hot:     light-dark(#d04020, #ff7a55);
+	--sms-el-cold:    light-dark(#4040c0, #7f9bff);
+	--sms-el-stench:  light-dark(#507000, #8aa832);
+	--sms-el-spooky:  light-dark(#604020, #b08a5e);
+	--sms-el-sleaze:  light-dark(#a000a0, #d46fd4);
+}
+
+/* The hidden attribute is how everything on this page shows and hides -- rows, the badge, the
+ * panel. A class of our own that sets display loses to it in a way that looks like the script
+ * not running: .sms-badge had display:inline-block and so stayed on screen saying "0" while
+ * hidden was set the whole time. Stated once here, it cannot happen to the next one. */
+[hidden] { display: none !important; }
+
+body {
+	background: var(--sms-page);
+	color: var(--sms-ink);
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 13px;
+	margin: 0;
+	padding: 8px;
+}
+
+#sms { max-width: 1100px; margin: 0 auto; }
+#sms h1 { font-size: 18px; margin: 4px 0 6px; }
+.sms-lede { color: var(--sms-note); margin: 0 0 10px; line-height: 1.4; max-width: 70em; }
+.sms-note { color: var(--sms-note); margin: 0 0 8px; }
+.sms-found { color: var(--sms-ink); }
+
+/* --- the controls ------------------------------------------------------------------------- */
+
+.sms-controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin: 0 0 8px;
+}
+.sms-find input {
+	font: inherit;
+	padding: 3px 6px;
+	min-width: 18em;
+	color: var(--sms-ink);
+	background: var(--sms-page);
+	border: 1px solid var(--sms-edge);
+	border-radius: 3px;
+}
+.sms-btn {
+	font: inherit;
+	padding: 3px 9px;
+	cursor: pointer;
+	color: var(--sms-ink);
+	background: var(--sms-panel);
+	border: 1px solid var(--sms-edge);
+	border-radius: 3px;
+}
+.sms-btn:hover { background: var(--sms-hover); }
+.sms-btn[aria-pressed="true"] { border-color: var(--sms-rule); font-weight: bold; }
+.sms-badge {
+	display: inline-block;
+	min-width: 1.1em;
+	padding: 0 4px;
+	margin-left: 3px;
+	text-align: center;
+	border-radius: 8px;
+	background: var(--sms-big);
+	color: #fff;
+	font-size: 11px;
+}
+.sms-said { color: var(--sms-note); margin: 0 0 8px; min-height: 1.2em; }
+.sms-said.sms-bad-said { color: var(--sms-bad); }
+.sms-said.sms-ok-said { color: var(--sms-ok); }
+
+/* --- the filter panel --------------------------------------------------------------------- */
+
+.sms-panel {
+	background: var(--sms-panel);
+	border: 1px solid var(--sms-edge);
+	border-radius: 4px;
+	padding: 8px 10px;
+	margin: 0 0 10px;
+}
+.sms-group + .sms-group { margin-top: 10px; border-top: 1px solid var(--sms-edge); padding-top: 8px; }
+.sms-group-head { font-weight: bold; margin-bottom: 4px; }
+.sms-ticks { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+/* A group with two dozen values gets a scrolling box of its own rather than pushing the table off
+ * the screen. Columns rather than rows, so an alphabetical list still reads downwards. */
+.sms-ticks-tall {
+	display: block;
+	columns: 16em auto;
+	max-height: 13em;
+	overflow-y: auto;
+	padding-right: 4px;
+}
+.sms-ticks-tall .sms-tick { display: block; }
+.sms-tick { cursor: pointer; white-space: nowrap; }
+.sms-count { color: var(--sms-note); font-size: 11px; }
+.sms-panel-foot { margin-top: 8px; }
+
+/* --- the table ---------------------------------------------------------------------------- */
+
+.sms-wrap { overflow-x: auto; }
+.sms-table { border-collapse: collapse; width: 100%; }
+.sms-table th, .sms-table td {
+	padding: 2px 6px;
+	text-align: left;
+	vertical-align: middle;
+	border-bottom: 1px solid var(--sms-edge);
+}
+.sms-th, .sms-th-plain {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	background: var(--sms-page);
+	border-bottom: 2px solid var(--sms-rule);
+	white-space: nowrap;
+}
+.sms-th { cursor: pointer; }
+.sms-th:hover { color: var(--sms-big); }
+.sms-arrow { color: var(--sms-note); font-size: 10px; margin-left: 3px; }
+.sms-num { text-align: right; }
+/* Striped by a class the script sets, not by nth-child: nth-child counts rows the filter has
+ * hidden, so as soon as anything is filtered the stripes come out in pairs and gaps. */
+.sms-row.sms-odd { background: var(--sms-row); }
+.sms-row:hover { background: var(--sms-hover); cursor: pointer; }
+.sms-row:focus-visible { outline: 2px solid var(--sms-big); outline-offset: -2px; }
+.sms-pic { width: 34px; padding: 1px 4px; }
+/* Nearly every monster picture is 100x100, and the handful that are not are much wider than they
+ * are tall. A fixed box with contain keeps the rows the same height either way. */
+.sms-img { width: 30px; height: 30px; object-fit: contain; display: block; }
+.sms-name { font-weight: bold; }
+.sms-zone { color: var(--sms-note); max-width: 22em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sms-more { font-size: 11px; }
+.sms-route { white-space: nowrap; }
+/* An element's name wrapping makes that one row taller than every other. */
+.sms-el { white-space: nowrap; }
+
+/* Every coloured piece of text states -webkit-text-fill-color beside color. Where a fill is set
+ * it paints the glyphs and color is only its default, so a name stating colour alone can come out
+ * plain while the cell beside it, same class, keeps its colour -- which is exactly what happened
+ * on an iPad reading a sibling page. */
+.sms-yes     { color: var(--sms-ok);   -webkit-text-fill-color: var(--sms-ok); font-weight: bold; }
+.sms-part    { color: var(--sms-part); -webkit-text-fill-color: var(--sms-part); }
+.sms-none    { color: var(--sms-note); -webkit-text-fill-color: var(--sms-note); }
+.sms-unknown { color: var(--sms-note); -webkit-text-fill-color: var(--sms-note); cursor: help; }
+.sms-wiki    { color: var(--sms-big);  -webkit-text-fill-color: var(--sms-big); text-decoration: none; }
+.sms-wiki:hover { text-decoration: underline; }
+
+.sms-el-hot    { color: var(--sms-el-hot);    -webkit-text-fill-color: var(--sms-el-hot); }
+.sms-el-cold   { color: var(--sms-el-cold);   -webkit-text-fill-color: var(--sms-el-cold); }
+.sms-el-stench { color: var(--sms-el-stench); -webkit-text-fill-color: var(--sms-el-stench); }
+.sms-el-spooky { color: var(--sms-el-spooky); -webkit-text-fill-color: var(--sms-el-spooky); }
+.sms-el-sleaze { color: var(--sms-el-sleaze); -webkit-text-fill-color: var(--sms-el-sleaze); }
+
+/* --- the detail panel --------------------------------------------------------------------- */
+
+.sms-modal { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; }
+.sms-modal-back { position: absolute; inset: 0; background: var(--sms-shade); }
+.sms-modal-box {
+	position: relative;
+	max-width: 44em;
+	max-height: 86vh;
+	overflow-y: auto;
+	padding: 14px 18px 16px;
+	background: var(--sms-page);
+	border: 1px solid var(--sms-rule);
+	border-radius: 5px;
+	box-shadow: 0 6px 24px var(--sms-shade);
+}
+.sms-close {
+	position: absolute;
+	top: 4px;
+	right: 6px;
+	font-size: 20px;
+	line-height: 1;
+	padding: 2px 6px;
+	cursor: pointer;
+	color: var(--sms-note);
+	background: none;
+	border: none;
+}
+.sms-close:hover { color: var(--sms-ink); }
+.sms-modal-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.sms-modal-head img { width: 100px; height: 100px; object-fit: contain; flex: none; }
+.sms-modal-box h2 { font-size: 16px; margin: 0 0 2px; }
+.sms-modal-sub { color: var(--sms-note); margin: 0; }
+.sms-modal-box h3 { font-size: 13px; margin: 12px 0 4px; border-bottom: 1px solid var(--sms-edge); }
+.sms-stats { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 0; }
+.sms-stat { white-space: nowrap; }
+.sms-stat b { font-weight: normal; color: var(--sms-note); }
+.sms-drops { border-collapse: collapse; width: 100%; }
+.sms-drops td { padding: 1px 6px 1px 0; vertical-align: middle; }
+.sms-drops img { width: 24px; height: 24px; object-fit: contain; display: block; }
+.sms-drop-rate { text-align: right; white-space: nowrap; }
+.sms-drop-words { color: var(--sms-note); white-space: nowrap; }
+.sms-quest { color: var(--sms-part); -webkit-text-fill-color: var(--sms-part); font-size: 11px; }
+.sms-routes { margin: 0; padding-left: 1.1em; }
+.sms-routes li { margin: 2px 0; }
+.sms-fact { color: var(--sms-note); margin: 4px 0 0; font-style: italic; }
+.sms-chips { color: var(--sms-note); }
