@@ -21,18 +21,71 @@ no other script, no shared stylesheet, no build step and no CDN.
 ## Why both routes on one page
 
 The DNA Bank has no relay page at all, and KoLmafia stores nothing about it. As
-measured on 2026-12-06, the bank offers **1,434** of the game's **1,449**
-copyable monsters, while the fax bots between them carry **613** — only **2**
-of which the bank lacks. So availability is nearly always "yes" and the real
-question is what a summon costs you:
+measured on 2026-12-06, its extract list runs to **1,443** monsters, **1,434**
+of them already unlocked, against **612** the fax bots carry between them. So
+availability is nearly always "yes" and the real question is what a summon
+costs you:
 
 | route | cost |
 |---|---|
 | fax | your clan's one fax for the day |
 | DNA Bank extract | 100 familiar experience and one of 11 daily egg slots |
 
-The row says whether each route reaches the monster; the popup says what it
-would cost.
+The row says whether each route reaches the monster; the panel behind a click
+says what it would cost.
+
+## What is on the page
+
+One row for every copyable monster that has an id of its own — 1,437 of the
+1,449 — with its picture, its name linked to the wiki, its phylum, what it attacks with, where it lives,
+how many things it drops, and the two route columns.
+
+The twelve left out are KoLmafia's names for a monster that is really several
+— the four Elfbot variants, the Slime Tube's forms, the ancient protector
+spirit — and neither route can name one of those: a bot's command is an id,
+and the bank's list is a dropdown of ids.
+
+**The Mimic column has four answers, not two.** *yes* means the bank can
+extract it now; *N short* means the bank carries it but it is that many
+donated samples away from being unlocked for everybody; *no* means the bank
+does not carry it; and **?** means this page has not read the bank yet, which
+is not the same as a no.
+
+**Click a row** for the rest: every drop with its icon, its rate and how it
+behaves (pickpocket only, conditional, always); the monster's attack, defence,
+HP and meat — computed at your level, so a scaling monster's numbers are the
+ones you would actually face; every zone it appears in; its Book of Facts
+fact; and each route it has with what that route costs.
+
+**Find** matches a monster's name, anything it drops, any zone or area it is
+in, and any category a bot files it under.
+
+**Filters** group by how it can be summoned, phylum, what it attacks with,
+where it lives, a handful of flags (a boss, cannot be wished for, can be
+instakilled, has a fact), and the bots' own categories, which are kept beside
+ours rather than instead of them: a bot's grouping says something no game
+datum does, and the bots do not agree with each other about it. Ticks within
+a group are *any*; across groups, *all*.
+
+## Refresh the DNA Bank
+
+The bank's page exists only while the Chest Mimic is your active familiar, so
+reading it means a familiar swap, which is why it is a button and never
+automatic. It asks first, then notes what you have out, puts the Mimic out,
+reads the page, **leaves without answering either of the page's two options**,
+and puts your familiar back.
+
+That last part is the whole care in it. The page is a choice with two submit
+buttons: one spends 100 familiar experience and one of the day's eleven eggs,
+the other gives away a monster from your own egg. Neither is what somebody
+pressing *Refresh* asked for, so the script drops the choice by visiting
+`main.php` instead of submitting anything. Verified against the game: no turn
+spent, no egg obtained, none donated, no familiar experience gone, and the
+familiar back whether or not it had to be swapped.
+
+What it stores, in `data/sms_bank.txt`, is numbers: a monster id and how many
+samples it still needs. The page's **donate** list — which is the contents of
+*your* egg — is never parsed, never cached and never shown.
 
 ## Checking it
 
@@ -58,6 +111,12 @@ escaped twice over. And the DNA Bank's page, which carries **two** lists of
 monsters — the bank's, and the contents of your own egg. The test reads the
 bank's and checks that the other is ignored, because that is the one mistake
 here that would put your own state on the page.
+
+`tests/sms.test.js` runs under `node` with no browser, and pins the filter
+rule — any within a group, all across groups — along with the agreement
+between the page and its script about what a filter token is called. The two
+files have to spell a prefix the same way, and a tick whose prefix the script
+does not know filters nothing while looking perfectly fine.
 
 ## Licence
 

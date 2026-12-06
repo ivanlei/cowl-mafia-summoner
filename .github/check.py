@@ -325,14 +325,12 @@ def check_ash_buffer_trap(files, fail):
                      " put a string in between (.to_string(), or a variable)")
 
 
-# ---- the facts ----
+# The agreement between the page and its script about what a filter token is
+# called is checked by tests/sms.test.js rather than here, because it needs to
+# group a token the same way the script does and that code is in the script.
+# node is on every runner this uses, so there is no gap to cover from here.
 
-# The quality ticks. Each key has to exist in three places at once -- the
-# switch in ccb_data.ash that assigns it to a row, the tick in the page that
-# hides it, and the rule in the stylesheet that colours it -- so a quality
-# added to one and not the others is a tick that hides nothing, or a row with
-# no colour. tests/ccb.test.js checks the same agreement from the other side;
-# this is here so CI still fails on it when node is missing.
+
 # --- hygiene ----------------------------------------------------------------
 #
 # This repository starts private and goes public later, so everything below has

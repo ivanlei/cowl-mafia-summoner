@@ -15,9 +15,14 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
+      # The whole history, not just the tip: check.py sweeps every commit MESSAGE
+      # as well as every tracked file, and at the default depth of 1 it would
+      # sweep exactly one commit and report that all is well.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      # The runner image ships Node, which check.py uses to parse relay/ccb.js
-      # and to run tests/ccb.test.js.
+      # The runner image ships Node, which check.py uses to parse relay/sms.js
+      # and to run tests/sms.test.js.
       - name: Check
         run: python3 .github/check.py

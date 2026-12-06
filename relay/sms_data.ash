@@ -321,6 +321,12 @@ smsMon [int] smsCatalogue() {
 
 	foreach mon in $monsters[] {
 		if (!mon.copyable) continue;
+		// Twelve of the 1,449 copyable monsters have no id of their own -- the four
+		// Elfbot variants, the Slime Tube's five forms, the ancient protector
+		// spirit, the intelligent alien, the darkness while you cannot see. They are
+		// KoLmafia's names for a monster that is really several, and NEITHER route
+		// can name one: a bot's command is an id and the bank's list is a <select>
+		// of ids. A row for one would say no twice and explain nothing.
 		if (mon.id <= 0) continue;
 
 		smsMon row;
