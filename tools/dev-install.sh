@@ -42,7 +42,9 @@ for f in "$here"/tests/*.ash; do
 	[ -e "$f" ] || continue
 	install_one "$f" "$root/scripts/$(basename "$f")"
 done
-for f in "$here"/testdata/*.html "$here"/testdata/*.xml; do
+# Every fixture, whatever its extension -- a .txt one was added later and silently was not
+# installed, so the test that read it failed on a file that was right here in the repository.
+for f in "$here"/testdata/*; do
 	[ -e "$f" ] || continue
 	install_one "$f" "$root/data/$(basename "$f")"
 done

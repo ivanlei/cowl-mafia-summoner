@@ -75,6 +75,11 @@ string smsSearchable(smsMon row) {
 	foreach i, c in row.botCats {
 		s.append(" " + c);
 	}
+	// The bot's own key too, so "easyfax" in the find box answers "what does that
+	// one carry" -- which is the question somebody with one bot in their clan asks.
+	foreach i, b in row.bots {
+		s.append(" " + b);
+	}
 	foreach i, t in row.subTypes {
 		s.append(" " + t);
 	}

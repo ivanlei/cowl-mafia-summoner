@@ -1,0 +1,6 @@
+1
+# Bot	XML File URL
+
+# switchedoff	https://example.invalid/Switchedoff.xml
+sms_easyfax	https://example.invalid/Easyfax.xml
+sms_onlyfax	https://example.invalid/OnlyFax.xml

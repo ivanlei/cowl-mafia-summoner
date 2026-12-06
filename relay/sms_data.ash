@@ -191,27 +191,38 @@ void smsZoneMap(boolean [monster, string] zones, boolean [monster, string] group
 // --- the fax bots -----------------------------------------------------------------------------
 
 record smsBot {
-	string id;
-	string name;
+	string id;     // "easyfax" -- also the name of its list in data/
+	string url;    // where KoLmafia fetches that list from
 };
 
-// The bots KoLmafia is set up to talk to.
+// The bots KoLmafia is set up to talk to, from the text of data/faxbots.txt.
 //
 // Two tab-separated columns after a version number on the first line, with "#"
 // marking one switched off. file_to_map cannot read it, because that first line
-// is not a row -- it returns true and no entries, which looks like an empty
-// file rather than a failure. So it is read as text.
-smsBot [int] smsBots() {
+// is not a row -- it returns true and no entries, which looks like an empty file
+// rather than a failure. So it is read as text.
+//
+// The second column is the URL the list is fetched from, NOT a name: a bot has
+// no display name anywhere, and its key is what people call it. Read as a name
+// it put "https://svn.code.sf.net/p/easyfax/code/Easyfax.xml" in the sentence
+// telling a reader where their fax would come from.
+//
+// Split from the file reading so a fixture can be handed to it.
+smsBot [int] smsParseBots(string raw) {
 	smsBot [int] bots;
-	string raw = file_to_buffer("data/faxbots.txt").to_string();
 	foreach i, line in raw.split_string("\n") {
-		string trimmed = line.replace_string("\r", "");
+		string trimmed = line.replace_string("\r", "").to_string();
 		if (trimmed == "" || trimmed.starts_with("#")) continue;
 		string [int] cols = trimmed.split_string("\t");
 		if (count(cols) < 2) continue;
+		if (cols[0] == "" || cols[1] == "") continue;
 		bots[count(bots)] = new smsBot(cols[0], cols[1]);
 	}
 	return bots;
+}
+
+smsBot [int] smsBots() {
+	return smsParseBots(file_to_buffer("data/faxbots.txt").to_string());
 }
 
 // One bot's list, as monster id -> the bot's own category for it.
@@ -372,7 +383,7 @@ smsMon [int] smsCatalogue() {
 			if (!(botCats contains i)) continue;
 			if (!(botCats[i] contains mon.id)) continue;
 			row.canFax = true;
-			row.bots[count(row.bots)] = b.name;
+			row.bots[count(row.bots)] = b.id;
 			string cat = botCats[i, mon.id];
 			if (cat != "") row.botCats[count(row.botCats)] = cat;
 		}

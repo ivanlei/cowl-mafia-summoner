@@ -58,6 +58,20 @@ void main() {
 	check(smsDropWords("0") == "rate unknown", "0 is an unknown rate");
 	check(smsDropWords("z") == "", "a letter we do not know says nothing rather than guessing");
 
+	// --- which bots there are -------------------------------------------------------------------
+
+	// data/faxbots.txt is two columns: the bot's key, then the URL its list is fetched from. Read
+	// the other way round, the second column became the bot's NAME, and the page told a reader
+	// their fax would come from "https://svn.code.sf.net/p/easyfax/code/Easyfax.xml".
+	smsBot [int] bots = smsParseBots(file_to_buffer("sms_faxbots.txt").to_string());
+	check(count(bots) == 2, "the version line and the comments are skipped, got " + count(bots));
+	if (count(bots) == 2) {
+		check(bots[0].id == "sms_easyfax", "the FIRST column is the bot, got '" + bots[0].id + "'");
+		check(bots[0].url.starts_with("https://"), "the second is its URL, got '" + bots[0].url + "'");
+		check(!bots[0].id.contains_text("://"), "a bot is never named by its URL");
+		check(bots[1].id == "sms_onlyfax", "and the second bot is read too");
+	}
+
 	// --- a bot that hides the id in a comment, and escapes its file twice ----------------------
 
 	string [int] easy = smsBotList("sms_easyfax");
