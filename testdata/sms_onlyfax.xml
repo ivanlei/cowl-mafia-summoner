@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The other shape a bot writes: escaped once, the id in square brackets at
+     the front of the command, and real categories. Hand-written, and with the
+     operator's player id left out for the same reason as the other fixture.
+     Every id/name pair in here is a real monster. -->
+<faxbot>
+	<botdata>
+		<name>Otherfax</name>
+	</botdata>
+	<monsterlist>
+		<monsterdata>
+			<name>ambulatory robo-minecart</name>
+			<actual_name>ambulatory robo-minecart</actual_name>
+			<command>[1650]ambulatory robo-minecart</command>
+			<category>Unwishable</category>
+		</monsterdata>
+		<monsterdata>
+			<name>beanbat</name>
+			<actual_name>beanbat</actual_name>
+			<command>[48]beanbat</command>
+			<category>Standard</category>
+		</monsterdata>
+		<monsterdata>
+			<name>Elp&amp;iacute;zo &amp; Crosybdis</name>
+			<actual_name>Elp&amp;iacute;zo &amp; Crosybdis</actual_name>
+			<command>[1582]Elp&amp;iacute;zo &amp; Crosybdis</command>
+			<category>Ambiguous</category>
+		</monsterdata>
+		<monsterdata>
+			<name>lynyrd skinner</name>
+			<actual_name>lynyrd skinner</actual_name>
+			<command>[1526]lynyrd skinner</command>
+			<category>LT&amp;T Office</category>
+		</monsterdata>
+	</monsterlist>
+</faxbot>

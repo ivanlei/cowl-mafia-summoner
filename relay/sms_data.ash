@@ -166,7 +166,9 @@ string [int] smsBotList(string bot) {
 	while (m.find()) {
 		string shown = smsPlain(group(m, 1));
 		string cmd = smsPlain(group(m, 2));
-		string cat = group(m, 3);
+		// The category is escaped like the rest of the file, so "LT&amp;T Office"
+		// would otherwise be shown and searched with its entity still in it.
+		string cat = smsPlain(group(m, 3));
 
 		int id = 0;
 		matcher bracket = create_matcher("^\\[(\\d+)\\]", cmd);
@@ -307,4 +309,59 @@ smsMon [int] smsCatalogue() {
 		all[count(all)] = row;
 	}
 	return all;
+}
+
+// --- reading the bank's own page --------------------------------------------------------------
+
+// The extract list, as monster id -> samples still needed (0 meaning unlocked).
+//
+// Kept here, apart from the Refresh that fetches the page, so it can be tested
+// against a fixture without a familiar swap or a request.
+//
+// The page carries TWO <select name="mid"> lists and picking the wrong one is
+// the whole risk in this function. The one inside the form whose option value
+// is "2" is the bank's own list; the form with option "1" is the DONATE list,
+// which is the contents of your own egg -- player state that has no business
+// being cached or shown here. Everything outside form 2 is ignored.
+//
+// A locked monster reads "a wombat (87 samples required)"; an unlocked one has
+// no note at all. Uncopyable monsters appear in the list and can never be
+// extracted, but they are filtered by the catalogue rather than here, so that
+// this function answers only "what does the page say".
+int [int] smsParseBank(string page) {
+	int [int] bank;
+
+	// Each form, with the option number it submits.
+	matcher form = create_matcher("<form[^>]*>(.*?)</form>", page);
+	while (form.find()) {
+		string body = group(form, 1);
+		matcher which = create_matcher("name=\"?option\"?\\s+value=\"?(\\d+)\"?", body);
+		if (!which.find()) continue;
+		if (group(which, 1) != "2") continue;
+
+		matcher opt = create_matcher("<option[^>]*value=\"(\\d+)\"[^>]*>(.*?)</option>", body);
+		while (opt.find()) {
+			int id = group(opt, 1).to_int();
+			if (id <= 0) continue;
+			string label = group(opt, 2);
+			matcher need = create_matcher("\\((\\d+) samples? required\\)", label);
+			// to_string() before to_int(): group() answers a string here, but
+			// anything that has been through replace_string answers a buffer,
+			// and to_int(buffer) is 0 with no error. Saying it once, plainly,
+			// is cheaper than finding out later which of these it was.
+			bank[id] = need.find() ? group(need, 1).to_string().to_int() : 0;
+		}
+	}
+	return bank;
+}
+
+// What the page is written as, so the Refresh can store it and smsBank() can
+// read it back. Tab separated, id then samples needed.
+string smsBankFileText(int [int] bank) {
+	buffer out;
+	out.append("# the DNA Bank's extract list: monster id, samples still needed (0 = unlocked)\n");
+	foreach id, need in bank {
+		out.append(id + "\t" + need + "\n");
+	}
+	return out.to_string();
 }

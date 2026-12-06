@@ -1,3 +1,115 @@
-// Placeholder so the data layer can be compiled before the real tests exist.
+// Checks the two things this script reads that it did not write: a fax bot's monster list, in
+// both of the shapes the bots write, and the Mimic DNA Bank's choice page.
+//
+// Everything it reads is hand-written, in testdata/ -- no saved page or real bot list is in this
+// repository. tools/dev-install.sh puts those fixtures in KoLmafia's data folder under the names
+// read below. Run it from KoLmafia's CLI:
+//
+//     call scripts/sms_data.test.ash
+
 import "relay/sms_data.ash";
-void main() { print("compiles"); }
+
+int sms_failures = 0;
+
+void check(boolean ok, string what) {
+	if (ok) {
+		print("  ok   " + what);
+	} else {
+		print("  FAIL " + what, "red");
+		sms_failures = sms_failures + 1;
+	}
+}
+
+void main() {
+	// --- text ---------------------------------------------------------------------------------
+
+	// The two reasons one entity_decode is not enough. &apos; is not in KoLmafia's table at all,
+	// so a single pass leaves it written out on the page; and a doubly-escaped file needs two.
+	check(smsPlain("Camel&amp;apos;s Toe") == "Camel's Toe",
+		"a doubly-escaped apostrophe decodes, got " + smsPlain("Camel&amp;apos;s Toe"));
+	check(smsPlain("beanbat") == "beanbat", "a name that was never escaped is left alone");
+	check(smsPlain("a &amp;lt;!-- c --&amp;gt; b").contains_text("<!--"),
+		"a doubly-escaped comment becomes a findable one");
+	// The row's JSON goes in an HTML attribute, and a monster name can hold any of these.
+	check(smsAttr("a & b < c > \"d\" 'e'") == "a &amp; b &lt; c &gt; &quot;d&quot; &#39;e&#39;",
+		"all five characters an attribute cannot hold are escaped, got " + smsAttr("a & b < c > \"d\" 'e'"));
+	check(smsAttr("a &amp; b") == "a &amp;amp; b",
+		"the ampersand is escaped first, so an entity already in the text is not left half-escaped");
+
+	// The letters are KoLmafia's, from MonsterDrop.DropFlag. An ordinary drop has no letter and
+	// gets no word, which is why most rows say nothing in that column.
+	check(smsDropWords("") == "", "an ordinary drop needs no words");
+	check(smsDropWords("p") == "pickpocket only", "p is pickpocket only");
+	check(smsDropWords("f") == "always", "f is a fixed drop");
+	check(smsDropWords("0") == "rate unknown", "0 is an unknown rate");
+	check(smsDropWords("z") == "", "a letter we do not know says nothing rather than guessing");
+
+	// --- a bot that hides the id in a comment, and escapes its file twice ----------------------
+
+	string [int] easy = smsBotList("sms_easyfax");
+	// Four monsterdata blocks, one of them a name that is not a monster. An entry nothing can be
+	// made of is dropped rather than carried as id 0, which would collide with the next one.
+	check(count(easy) == 3, "3 of the 4 entries resolve, got " + count(easy));
+	check(easy contains 1595, "the id hidden in the comment is read (Adventurer echo, 1595)");
+	check(easy contains 48, "a plain name resolves (beanbat, 48)");
+	check(easy contains 541, "a name whose apostrophe was escaped twice resolves (541)");
+	check(!(easy contains 0), "the unresolvable entry is dropped, not filed under 0");
+	if (easy contains 48) {
+		// This bot files its whole list under the literal word "None", which is not a category of
+		// anything. It is dropped here so the page does not offer it as a filter.
+		check(easy[48] == "", "the literal category None is dropped, got '" + easy[48] + "'");
+	}
+
+	// --- a bot that writes the id in the command, and has real categories ---------------------
+
+	string [int] other = smsBotList("sms_onlyfax");
+	check(count(other) == 4, "4 entries resolve, got " + count(other));
+	check(other contains 1650, "a bracketed id is read (ambulatory robo-minecart, 1650)");
+	check(other contains 1582, "a bracketed id wins over a name holding an entity AND an & (1582)");
+	if (other contains 1650) {
+		check(other[1650] == "Unwishable", "the bot's own category is kept, got '" + other[1650] + "'");
+	}
+	if (other contains 1526) {
+		// The category is escaped like everything else in the file; undecoded it would read
+		// "LT&amp;T Office" on the page and in the find box.
+		check(other[1526] == "LT&T Office", "a category's entity is decoded, got '" + other[1526] + "'");
+	}
+
+	// --- the DNA Bank's page ------------------------------------------------------------------
+
+	string page = file_to_buffer("sms_bank_page.html").to_string();
+	check(page.length() > 500, "the bank fixture loaded");
+
+	int [int] bank = smsParseBank(page);
+	// The page writes two <select name="mid"> lists of monsters: option 2 extracts from the bank,
+	// option 1 donates from your own egg. Only the first is the bank's contents; the second is
+	// your own state and is never read, cached or shown. Getting them the wrong way round reads
+	// four monsters as the whole bank.
+	check(count(bank) == 4, "the 4 monsters of the extract list, got " + count(bank));
+	check(!(bank contains 2048), "a monster only in the donate list is ignored (2048)");
+	check(!(bank contains 161), "and the other one (161)");
+	if (bank contains 48) {
+		check(bank[48] == 0, "an unlocked monster needs 0 more samples, got " + bank[48]);
+	}
+	if (bank contains 1650) {
+		check(bank[1650] == 87, "a locked monster's 87 samples are read, got " + bank[1650]);
+	}
+	if (bank contains 1526) {
+		// "1 sample required", singular -- the plural s is optional in the pattern for this one
+		// row, which is the kind of thing a fixture built only from plurals never catches.
+		check(bank[1526] == 1, "the singular '1 sample required' is read, got " + bank[1526]);
+	}
+
+	// What Refresh writes and smsBank() reads back. Tab separated so a monster's name, which can
+	// hold anything, never has to appear in it at all.
+	string text = smsBankFileText(bank);
+	check(text.contains_text("1650\t87\n"), "the cache writes a locked monster as id, tab, samples");
+	check(text.contains_text("48\t0\n"), "and an unlocked one as 0");
+	check(text.starts_with("#"), "the cache opens with a comment line, which the reader skips");
+
+	if (sms_failures == 0) {
+		print("all checks passed", "green");
+	} else {
+		print(sms_failures + " check(s) FAILED", "red");
+	}
+}

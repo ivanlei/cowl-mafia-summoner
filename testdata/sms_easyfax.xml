@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hand-written in the shape of a fax bot's list; it is not a saved copy of
+     anyone's, and which monsters it groups together was chosen here. A real
+     list names its operator's player id in <botdata>, which this repository
+     never stores, so that element is left out -- do not paste a real list in
+     to "fix" it. What this reproduces faithfully is the SHAPE, which is where
+     the parsing goes wrong:
+       - the whole file is escaped twice, so a comment arrives as "&amp;lt;!--"
+       - an id is hidden in an HTML comment inside the name itself
+       - every monster is filed under the literal category "None"
+       - a name can carry an apostrophe, written as an entity -->
+<faxbot>
+<botdata>
+<name>Examplefax</name>
+</botdata>
+<monsterlist>
+<monsterdata>
+<name>Adventurer echo&amp;lt;!-- monsterid: 1595 --&amp;gt;</name>
+<actual_name>Adventurer echo&amp;lt;!-- monsterid: 1595 --&amp;gt;</actual_name>
+<command>Adventurer echo&amp;lt;!-- monsterid: 1595 --&amp;gt;</command>
+<category>None</category>
+</monsterdata>
+<monsterdata>
+<name>beanbat</name>
+<actual_name>beanbat</actual_name>
+<command>beanbat</command>
+<category>None</category>
+</monsterdata>
+<monsterdata>
+<name>Camel&amp;apos;s Toe</name>
+<actual_name>Camel&amp;apos;s Toe</actual_name>
+<command>Camel&amp;apos;s Toe</command>
+<category>None</category>
+</monsterdata>
+<monsterdata>
+<name>a monster that does not exist at all</name>
+<actual_name>a monster that does not exist at all</actual_name>
+<command>a monster that does not exist at all</command>
+<category>None</category>
+</monsterdata>
+</monsterlist>
+</faxbot>

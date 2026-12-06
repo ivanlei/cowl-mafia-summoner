@@ -1,0 +1,30 @@
+<!-- Hand-written in the shape of the Mimic DNA Bank's choice page. No account's
+     state is in here: which monsters the donate list below names was chosen by
+     hand, and it is there on purpose, because the parser must read the EXTRACT
+     list and ignore it. Every id/name pair in this file is a real monster, so a
+     test may resolve one without being lied to.
+     The two forms are in the order the real page writes them: extract first. -->
+<html><body>
+<form name=choiceform2 action=choice.php method=post>
+<input type=hidden name=whichchoice value=1517>
+<input type=hidden name=option value=2>
+It looks like your familiar has enough experience (100 xp) to extract from the bank. (Up to 11 total eggs per day)
+<select name="mid">
+<option value="48">beanbat</option>
+<option value="1650">ambulatory robo-minecart (87 samples required)</option>
+<option value="1595">Adventurer echo</option>
+<option value="1526">lynyrd skinner (1 sample required)</option>
+</select>
+<input class=button type=submit value="Extract">
+</form>
+<form name=choiceform1 action=choice.php method=post>
+<input type=hidden name=whichchoice value=1517>
+<input type=hidden name=option value=1>
+Donate the egg of
+<select name="mid">
+<option value="2048">cheerless mime executive</option>
+<option value="161">Quiet Healer</option>
+</select>
+<input class=button type=submit value="Donate">
+</form>
+</body></html>

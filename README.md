@@ -42,7 +42,22 @@ python3 .github/check.py
 
 ASH symbols and reserved words, the `replace_string(...).to_int()` buffer trap,
 the JS tests, and a hygiene sweep over every tracked file *and every commit
-message*.
+message*. None of it needs KoLmafia.
+
+What it cannot do is compile ASH, or run the parsers. For those, in KoLmafia's
+CLI after `tools/dev-install.sh`:
+
+```
+call scripts/sms_data.test.ash
+```
+
+That pins the two things this script reads but did not write. A fax bot's list,
+in both shapes the bots write it: an id in square brackets at the front of the
+command, or an id hidden in an HTML comment inside the name of a file that is
+escaped twice over. And the DNA Bank's page, which carries **two** lists of
+monsters — the bank's, and the contents of your own egg. The test reads the
+bank's and checks that the other is ignored, because that is the one mistake
+here that would put your own state on the page.
 
 ## Licence
 
