@@ -11,12 +11,21 @@ below, which reads the bank and puts your familiar back.
 
 ## Install
 
+In KoLmafia's own CLI, not your shell's — `git checkout` here is mafia's
+command for installing a script project, which a terminal has no idea about:
+
 ```
 git checkout https://github.com/ivanlei/cowl-mafia-summoner
 ```
 
 It arrives in the relay menu as **Summon my Summoner**. Nothing else is needed:
 no other script, no shared stylesheet, no build step and no CDN.
+
+Mafia copies only the folders it knows — `scripts`, `data`, `images`, `relay`,
+`ccs`, `planting` — so what lands is `relay/` and nothing else. The tests and
+their fixtures stay behind in the checkout under `git/`, which is right for
+using the page and not enough for working on it: `tools/dev-install.sh` is what
+puts those where KoLmafia's CLI and the tests can read them.
 
 ## Why both routes on one page
 

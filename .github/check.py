@@ -338,9 +338,10 @@ def check_ash_buffer_trap(files, fail):
 # here have had to be cleaned and recreated for exactly these, and a sweep that
 # only runs at publishing time cannot fix history.
 #
-# Clan names are deliberately absent: they have no shape to match on. They stay
-# a matter of care, and are named here so the omission is visible rather than
-# forgotten.
+# Clan names are deliberately absent: they have no shape to match on. Nor does a
+# KoL account password, which is why the rule is that no password is ever typed
+# into a file here rather than that a sweep would catch one. Both stay a matter
+# of care, and are named here so the omissions are visible rather than forgotten.
 HYGIENE = [
     # The player's KoL character, however it is spaced or cased.
     (re.compile(r"c\s*o\s*w\s*l\s*i\s*c\s*k", re.I), "names the player's character"),
@@ -350,6 +351,28 @@ HYGIENE = [
     (re.compile(r"/Users/[A-Za-z0-9._-]+"), "carries a home directory path"),
     # A KoL player id, which is how the bots' real XML identifies its operator.
     (re.compile(r"<playerid>\s*\d+\s*</playerid>"), "carries a real player id"),
+    # An email address, which is a contact detail and gets scraped out of a public
+    # repository rather than read. A "noreply" address is exempt: it reaches nobody
+    # and it is how both git and GitHub spell attribution, so every commit here
+    # already carries one and will keep doing so.
+    #
+    # The lookbehind is what makes the exemption hold. Without it the sweep refuses
+    # "noreply@..." at the n, then starts again at the o and matches "oreply@..."
+    # instead -- an exemption that exempts nothing. Anchoring the start to a real
+    # local-part boundary is what stops that, and SELF_TEST below pins it.
+    (re.compile(r"(?<![A-Za-z0-9._%+-])(?!noreply@)[A-Za-z0-9._%+-]+"
+                r"@(?!users\.noreply\.github\.com\b)(?!noreply\.)"
+                r"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"),
+     "carries an email address"),
+    # A credential. The long run of characters each pattern demands is also what
+    # keeps it from matching the line it is written on -- the source here has a
+    # bracket where the pattern wants the first character of the secret, the same
+    # dodge as the spaced-out character name above. A short mention of "ghp_" in
+    # prose is therefore not a failure, and should not be: this fires on the thing
+    # itself, not on talk about it.
+    (re.compile(r"gh[opsu]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}"),
+     "has the shape of a GitHub token"),
+    (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), "carries a private key"),
 ]
 
 # Another repository of ours, named in a file or a commit message. The fax
@@ -361,6 +384,42 @@ OTHER_REPO = re.compile(r"\bcowl-(?!mafia-summoner\b)[a-z][a-z0-9-]+|\bCOCKup\b|
 # is the author of the work, not a player name, and it is the one place a real
 # name belongs.
 HYGIENE_SKIP = {"LICENSE"}
+
+
+# Each pattern, a string it must catch, and a string it must let through. A
+# hygiene sweep fails silently -- it reports nothing either way -- so the only
+# evidence that one still works is a sample it is known to catch.
+#
+# Every sample is spliced together from pieces rather than written out, because
+# this file is swept like any other and a sample written whole is a sample the
+# sweep reports as a leak. That is the same dodge the character-name pattern
+# above uses on itself. Join the halves back up and the sweep fails on its own
+# source, which is confusing for as long as it takes to read this paragraph.
+SELF_TEST = [
+    ("names the player's character", "the C o W" + "l I c K page", "the summoner page"),
+    ("has the shape of a session hash", "pwd=" + "a1" * 16, "pwd=" + "0" * 32),
+    ("carries a home directory path", "/Use" + "rs/someone/src", "$HOME/src"),
+    ("carries a real player id", "<player" + "id>123456</playerid>",
+     "<name>Examplefax</name>"),
+    ("carries an email address", "someone" + "@example.com",
+     "Co-Authored-By: Someone <" + "noreply@anthropic.com>"),
+    ("has the shape of a GitHub token", "ghp_" + "A1b2C3d4E5" * 3 + "F6g7h8",
+     "a token looks like ghp_ and then some"),
+    ("carries a private key", "-----BEGIN OPENSSH PRIVATE" + " KEY-----", "BEGIN here"),
+]
+
+
+def check_hygiene_selftest(fail):
+    by_why = {why: pattern for pattern, why in HYGIENE}
+    if set(by_why) != {why for why, _, _ in SELF_TEST}:
+        fail("hygiene", "a pattern has no sample in SELF_TEST, or the other way about")
+        return
+    for why, catches, allows in SELF_TEST:
+        pattern = by_why[why]
+        if not pattern.search(catches):
+            fail("hygiene", f"the pattern that {why} no longer catches {catches[:24]!r}")
+        if pattern.search(allows):
+            fail("hygiene", f"the pattern that {why} now refuses {allows[:40]!r}")
 
 
 def check_hygiene(files, fail):
@@ -419,6 +478,7 @@ def main():
     check_ash_buffer_trap(files, fail)
     check_js_syntax(files, fail)
     check_dependencies(files, fail)
+    check_hygiene_selftest(fail)
     check_hygiene(files, fail)
     check_hygiene_history(fail)
     check_js_tests(files, fail)
@@ -433,7 +493,8 @@ def main():
     tests = sum(1 for f in files if f.endswith(".test.js"))
     print(f"ok: imports, ash symbols and reserved words check out across {ash}"
           f" ash files; no to_int reads a buffer; no tracked file or commit message names a"
-          f" player, a session, a home path or another of our repositories;"
+          f" player, a session, a home path, an address, a credential or another of our"
+          f" repositories;"
           f" {tests} node test file(s) passed")
     return 0
 
