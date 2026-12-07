@@ -1,0 +1,12 @@
+# A hand-written stand-in for KoLmafia's own monsters.txt, in its format: name, id, image,
+# attributes, then one tab-separated field per drop, each "<name> (<flag><rate>)" with a
+# multidrop's count written into the name itself.
+#
+# Hand-written, not a copy: the real file is 429KB and this needs five lines, one for each case
+# the parser has to get right. The item names are real, because resolving them is half of what
+# is being checked.
+Krakrox the Barbarian	1964	krakrox.gif	NOINSTAKILL P: dude	compounded experience (c100)	3 time residue (m100)
+swarm of fudgewasps	1144	fudgewasp.gif	P: bug	18-20 fudgecule (m100)
+pygmy witch lawyer	1434	pyg_lawyer.gif	P: dude	tomb ratchet (n50)	infernal seal claw (0)
+a monster with no id of its own	0	none.gif	P: dude	2 time residue (m100)
+a monster dropping nothing that exists	2000	none.gif	P: dude	5 widget of no such item (m100)

@@ -87,6 +87,34 @@ flooring 15, never by more than one item. Because rounding goes up as well as
 down, Likely can exceed Long run on a row whose drops sit just past a half
 (the ghastly organist reads 1,027,638 against 999,093).
 
+**A multidrop gives several of the item, and the count is not in KoLmafia's
+API.** Krakrox the Barbarian's row in mafia's own monster data reads `3 time
+residue (m100)`, and that 3 reaches no script: the record `item_drops_array`
+answers with is `{item drop; float rate; string type;}`, and `itemCount()` has
+three references in all of KoLmafia, none of them script-reachable. The monster
+proxy has no count, nor does any library function that takes a monster;
+`monster_manuel_text` carries no drop list at all; and the two CLI commands that
+do print the count take a *location*, which is no use for a monster you summon
+rather than walk into — Krakrox has none.
+
+So the counts come from mafia's own data file, over the one route a script has
+to it: `file_to_array` hands an `http`/`https` name straight to
+`DataUtilities.getReader`, so it can fetch a URL. 174 counts for 79 drops on 75
+of these rows (180 multidrops exist; six are on monsters with no id of their
+own, which this page excludes anyway). They are cached in
+`data/sms_multidrop.txt` for a week, because the file is 429KB and the page
+would otherwise fetch it on every draw. A failed fetch is never fatal: the old
+cache stands however stale, and with no cache at all every count falls back to
+1 and the row keeps the marker that says it gives several — the behaviour this
+replaced, so the worst case is the old answer rather than a new wrong one.
+
+The count multiplies the *drops*, so Likely rounds twice and each rounding is
+the median of the thing it describes: how many of the kills dropped anything,
+then how many items those kills handed over. A range like `8-12` counts as its
+midpoint and the panel still shows `×8-12`, since the data was never more
+precise than that. Krakrox at 25 kills reads 247,500 rather than the 82,500 he
+read before.
+
 Prices are KoLmafia's stored mall prices, not a mall search: a search is a
 request to the game and this asks after 3,861 items every time the page is
 drawn. Where there is no mall price, an untradeable item's autosell stands in;
@@ -109,8 +137,9 @@ one thing more than Long run does:
 - **drops with no known rate**. A rate of 0 in KoLmafia's data means nobody has
   measured it, which is not the same as a rate of nothing — folding those in as
   zero would print "worthless" where the truth is "unmeasured".
-- the count on a **multidrop**, which gives several of the item per kill;
-  KoLmafia tells a script the rate but not how many, so it is counted as one.
+- the count on a **multidrop** that is not in the cache — one added to the game
+  since the last fetch. Those are counted as one; the 174 that are in it are
+  counted in full and raise no marker.
 
 A drop flagged `f` is counted at its own rate and **+item is not applied** —
 mafia prints "(no modifiers)" beside those, and they are the 0.33% boss gear
@@ -122,7 +151,7 @@ skill, *%fn, kill a lot of these guys*, that marks the monster you are fighting;
 every monster you fight after that drops the marked one's loot instead of its
 own, up to 100 times a day from three casts. So the column says whether this
 row's drop table is one you could be collecting all day, rather than once per
-summon — which is the question the Value column beside it raises.
+summon — which is the question the Meat columns beside it raise.
 
 The skill is simply not offered in a fight against an uncopyable or a boss
 monster, so a row qualifies on both counts: copyable, and not a boss. Today
@@ -210,7 +239,7 @@ monsters — the bank's, and the contents of your own egg. The test reads the
 bank's and checks that the other is ignored, because that is the one mistake
 here that would put your own state on the page.
 
-It also pins the drop pack the Value column reads — the exact strings
+It also pins the drop pack the Meat columns read — the exact strings
 `tests/sms.test.js` parses back, so the two halves of that format cannot drift
 apart — and checks over the real catalogue that a price saying it came from
 the mall came from the mall and one saying autosell came from autosell, which

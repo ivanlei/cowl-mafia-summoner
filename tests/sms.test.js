@@ -172,6 +172,41 @@ check(sms.likelyCount(0.6, 1) === 1, 'a drop you get more often than not counts 
 check(sms.likelyCount(0.4, 1) === 0, 'and one you usually miss counts as none');
 check(sms.likelyCount(0.875, 25) === 22, 'rounds up when the fraction says so');
 
+// --- a multidrop gives several, and the data says how many --------------------------------------
+
+// Krakrox the Barbarian's row in KoLmafia's own monster data reads "3 time residue (m100)", and no
+// ASH function will tell a script that 3 -- so the page reads it out of that data file instead.
+// Before it did, this row was worth a third of the truth.
+const residue = { flag: 'm', rate: 100, price: 3300, each: 3 };
+const krakrox = sms.killValue([residue], { item: 0, kills: 25, conditional: false });
+check(krakrox.mean === 247500, 'twenty-five kills at three a kill, got ' + krakrox.mean);
+check(krakrox.likely === 247500, 'a certain drop reads the same either way, got ' + krakrox.likely);
+check(krakrox.skipped.indexOf('multi') < 0,
+	'a multidrop whose count we have raises no marker -- there is nothing left to warn about');
+
+// One the cache has never heard of, added to the game since the last fetch, is the old behaviour:
+// counted as one, and marked so the number cannot read as the whole answer.
+const nameless = sms.killValue([{ flag: 'm', rate: 100, price: 3300 }],
+	{ item: 0, kills: 25, conditional: false });
+check(nameless.mean === 82500, 'with no count it is one a kill, got ' + nameless.mean);
+check(nameless.skipped.indexOf('multi') >= 0, 'and that is what the marker is for');
+
+// The count multiplies the DROPS, so each rounding is the median of the thing it describes: how
+// many of the kills dropped anything, and then how many items those kills handed over.
+check(sms.likelyCount(0.5, 5, 3) === 9, 'three dropping kills of three items each, not round(7.5)');
+check(sms.likelyCount(1, 25, 1.5) === 38, 'a range averaging 1.5 over 25 certain kills');
+check(sms.likelyCount(0.25, 25, 10) === 60, 'six dropping kills of ten');
+check(sms.likelyCount(0.25, 25, 0) === 6, 'a count of nothing is read as one, not as nothing');
+check(sms.likelyCount(0.25, 25) === sms.likelyCount(0.25, 25, 1),
+	'no count at all and a count of one are the same answer');
+
+// The pack carries a count only where it is not 1, which is 79 drops of 3,861.
+const several = sms.unpack('m:100.00:3300:3.0');
+check(several[0].each === 3, 'a fourth field is the count');
+check(sms.unpack(':25.00:100')[0].each === 1, 'and a missing one is the ordinary single drop');
+const mixed = sms.unpack(':25.00:100|m:100.00:3300:1.5');
+check(mixed[0].each === 1 && mixed[1].each === 1.5, 'one drop can carry it and the next not');
+
 // A drop with no Meat on it rounding away is not something the reader lost, so it raises no mark.
 const worthless = { flag: '', rate: 0.1, price: 0 };
 const w = sms.killValue([worthless], { item: 0, kills: 1, conditional: false });

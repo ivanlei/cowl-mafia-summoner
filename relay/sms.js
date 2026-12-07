@@ -59,7 +59,14 @@ var smsPure = (function () {
 		if (!packed) return [];
 		return packed.split('|').map(function (one) {
 			var bits = one.split(':');
-			return { flag: bits[0], rate: Number(bits[1]) || 0, price: Number(bits[2]) || 0 };
+			return {
+				flag: bits[0],
+				rate: Number(bits[1]) || 0,
+				price: Number(bits[2]) || 0,
+				/* The count is written only when it is not 1, so a missing fourth field is
+				 * not a missing answer -- it is the ordinary drop that gives one. */
+				each: Number(bits[3]) || 1
+			};
 		});
 	}
 
@@ -100,9 +107,16 @@ var smsPure = (function () {
 	 * ceil(n*p) -- so rounding picks the right one of the two. Checked against the exact median
 	 * summed from the pmf over 64 rate/kill pairs: round is wrong 8 times and floor 15, and never
 	 * by more than a single item. Rounding is also the kinder of the two at one kill, where floor
-	 * would call a 60% drop nothing. */
-	function likelyCount(chance, kills) {
-		return Math.round(chance * kills);
+	 * would call a 60% drop nothing.
+	 *
+	 * `each` is how many of the item one dropping kill gives -- 3 for Krakrox the Barbarian's time
+	 * residue, 10 for a range written 8-12. It multiplies the DROPS, and the two roundings are
+	 * each the median of the thing they describe: how many of the kills dropped anything, and then
+	 * how many items those kills handed over. Rounding chance * kills * each in one go would be
+	 * treating the item total as the random variable, and it is not -- the dropping is. */
+	function likelyCount(chance, kills, each) {
+		var per = each > 0 ? each : 1;
+		return Math.round(Math.round(chance * kills) * per);
 	}
 
 	/* What a given number of kills is worth in Meat -- twice, because there are two honest answers
@@ -112,8 +126,8 @@ var smsPure = (function () {
 	 * and over, which is the number that prices a farming route but counts fractions of items you
 	 * will never hold. `likely` counts whole drops only, which is what one batch of this size
 	 * actually hands you. They diverge exactly where a rich item has a rate too small to show up:
-	 * the Tin of Submardines is 1,113,299 against 625 at +250% and 25 kills, and all but 625 of
-	 * that is a 0.1% key nobody is going to see.
+	 * the Tin of Submardines is 1,113,299 against 2,200 at +250% and 25 kills, and all but 2,200
+	 * of that is a 0.1% key nobody is going to see.
 	 *
 	 * `opt` is {item, kills, conditional}. Conditional drops are left out unless asked for: they
 	 * are 602 of the 3,861 drops here but 48% of all the Meat, because they are quest items with
@@ -140,15 +154,18 @@ var smsPure = (function () {
 				likelySkipped[skipReason(d.flag)] = true;
 				return;
 			}
-			/* Counted as one, and marked: a multidrop gives several of the item per kill and
-			 * KoLmafia tells a script the rate but not the count. One is the floor, not the
-			 * answer. */
-			if (d.flag === 'm') {
+			var each = d.each > 0 ? d.each : 1;
+			/* Only a multidrop whose count we do not have gets the marker. KoLmafia tells a
+			 * script the rate but never the count, so the count comes out of its own data file
+			 * instead (see smsMultidrops) -- and when that is in hand there is nothing left to
+			 * warn about. One is the floor, not the answer, and saying so about a row that is
+			 * already counting 3 of the item would be a lie in the other direction. */
+			if (d.flag === 'm' && each <= 1) {
 				skipped.multi = true;
 				likelySkipped.multi = true;
 			}
-			mean += chance * opt.kills * d.price;
-			var whole = likelyCount(chance, opt.kills);
+			mean += chance * opt.kills * each * d.price;
+			var whole = likelyCount(chance, opt.kills, each);
 			likely += whole * d.price;
 			/* Only worth marking when there was Meat to lose: a drop nobody can sell rounding to
 			 * nothing costs the reader nothing either. */
@@ -167,7 +184,7 @@ var smsPure = (function () {
 		pickpocket: 'a pickpocket-only drop is left out',
 		accordion: 'an accordion steal is left out',
 		rate: 'a drop whose rate KoLmafia does not know is left out',
-		multi: 'a multidrop is counted as one, and it gives several',
+		multi: 'a multidrop with no count in the data is counted as one, and it gives several',
 		unlikely: 'a drop too rare to show up in this many kills is left out, and Long run has it'
 	};
 
@@ -575,7 +592,7 @@ if (typeof document !== 'undefined') (function () {
 		return !tally || tally.textContent.indexOf('has not been read') < 0;
 	}
 
-	/* The same drops as the row's Value cell, itemised: what each one is worth at the settings
+	/* The same drops as the row's Meat cells, itemised: what each one is worth at the settings
 	 * showing in the toolbar, and what the total is made of. The row's number is a sum nobody
 	 * can check from the outside, so the panel shows the working -- and it goes through the same
 	 * smsPure.dropChance, so the two cannot disagree. */
@@ -593,33 +610,45 @@ if (typeof document !== 'undefined') (function () {
 		drops.forEach(function (d) {
 			var left = '';
 			var chance = null;
+			/* How many of the item one dropping kill gives. The page writes it only for a
+			 * multidrop, so everything else is the ordinary 1. */
+			var each = d.ea > 0 ? d.ea : 1;
 			if (d.fg === 'c' && !opt.conditional) {
 				left = 'conditional';
 			} else {
 				chance = smsPure.dropChance(d.fg, d.r, opt.item);
 				if (chance === null) left = d.fg === 'p' ? 'pickpocket'
 					: (d.fg === 'a' ? 'accordion' : 'rate');
-				else if (d.fg === 'm') left = 'multi';
+				else if (d.fg === 'm' && each <= 1) left = 'multi';
 			}
 			if (left) { skipped[left] = true; likelySkipped[left] = true; }
-			var got = chance === null ? 0 : chance * opt.kills;
+			var got = chance === null ? 0 : chance * opt.kills * each;
 			var meat = got * d.p;
 			total += meat;
 			/* Through the same function the row's Likely column uses, so the working and the
 			 * total it explains cannot drift apart. */
-			var whole = chance === null ? 0 : smsPure.likelyCount(chance, opt.kills);
+			var whole = chance === null ? 0 : smsPure.likelyCount(chance, opt.kills, each);
 			likelyTotal += whole * d.p;
 			if (chance !== null && whole === 0 && d.p > 0) likelySkipped.unlikely = true;
 
 			out.push('<tr><td><img src="/images/itemimages/' + esc(d.img) + '" alt=""></td>');
+			/* The count as the data writes it rather than as its mean: a row that gives 8-12
+			 * says 8-12, beside a Per-N-kills figure worked out from 10. Showing the 10 as
+			 * though the data said 10 would be claiming a precision nobody has. */
 			out.push('<td><a class="sms-wiki" target="_blank" rel="noreferrer" href="' +
 				wikiHref(d.n) + '">' + esc(d.n) + '</a>' +
+				(d.es ? ' <span class="sms-per">&times;' + esc(d.es) + '</span>' : '') +
 				(d.q ? ' <span class="sms-quest">quest item</span>' : '') + '</td>');
 			/* A rate of 0 is not a rate of nothing: it is KoLmafia saying it does not know one,
 			 * which the words beside it then say in full. */
 			out.push('<td class="sms-drop-rate">' +
 				(d.r > 0 ? smsPure.rateText(d.r) + '%' : '') + '</td>');
-			out.push('<td class="sms-drop-words">' + esc(d.w) + '</td>');
+			/* "multiple" is what the m flag means, and the count beside the name has just said
+			 * it in figures. Showing both puts "time residue x3 ... multiple" on one line,
+			 * where the word adds nothing the number did not. A multidrop with no count still
+			 * gets the word, because then it is the only thing saying so. */
+			out.push('<td class="sms-drop-words">' +
+				esc(d.fg === 'm' && each > 1 ? '' : d.w) + '</td>');
 			out.push('<td class="sms-num">' + (chance === null
 				? '<span class="sms-none">&mdash;</span>' : smsPure.countText(got)) + '</td>');
 			/* The price each, stated rather than only multiplied in. Without it the last

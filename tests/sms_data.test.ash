@@ -72,6 +72,71 @@ void main() {
 	check(!smsCanSword($monster[Vicious Easel]),
 		"an uncopyable monster cannot be marked even though the page lists it");
 
+	// --- how many a multidrop gives -------------------------------------------------------------
+
+	// The count is not in anything a script can ask KoLmafia -- item_drops_array answers with
+	// {item, rate, type} and nothing else -- so it is parsed out of KoLmafia's own monster data.
+	// Which makes this parser the only thing standing between "3 time residue" and a row worth a
+	// third of the truth.
+	check(smsMultiFromSpec("3").mean == 3.0, "a plain count is itself");
+	check(smsMultiFromSpec("3").spec == "3", "and keeps the spec, so the panel can show it");
+	check(smsMultiFromSpec("8-12").mean == 10.0, "a range is its midpoint, got "
+		+ smsMultiFromSpec("8-12").mean);
+	// The low end would understate every one of the 36 ranges in the data, and 1-2 is the
+	// commonest shape of all.
+	check(smsMultiFromSpec("1-2").mean == 1.5, "a range of two averages to a half, got "
+		+ smsMultiFromSpec("1-2").mean);
+
+	smsMulti [int, int] multi =
+		smsParseMonsterData(file_to_buffer("sms_monsters_sample.txt").to_string());
+	int residue = $item[time residue].to_int();
+	int fudgecule = $item[fudgecule].to_int();
+	check(count(multi) == 2, "two of the fixture's five monsters have a countable multidrop, got "
+		+ count(multi));
+	check(multi contains 1964 && multi[1964] contains residue, "the count is filed by both ids");
+	if (multi contains 1964 && multi[1964] contains residue) {
+		check(multi[1964, residue].mean == 3.0, "three a kill, got " + multi[1964, residue].mean);
+		check(multi[1964, residue].spec == "3", "written as the data writes it");
+	}
+	if (multi contains 1144 && multi[1144] contains fudgecule) {
+		check(multi[1144, fudgecule].spec == "18-20", "a range survives as a range, got "
+			+ multi[1144, fudgecule].spec);
+		check(multi[1144, fudgecule].mean == 19.0, "and averages to 19, got "
+			+ multi[1144, fudgecule].mean);
+	}
+	// Three kinds of line that must produce nothing, each for its own reason. The conditional and
+	// the no-pickpocket drops in the fixture are there so a parser that took every drop rather
+	// than every `m` drop would fail here rather than quietly count a 1.
+	check(!(multi contains 1434),
+		"a monster whose drops are none of them multidrops gets no entry");
+	check(!(multi contains 0),
+		"a monster with no id of its own is skipped, since nothing could look it up");
+	check(!(multi contains 2000),
+		"a drop whose item does not resolve is skipped rather than filed under item 0");
+
+	// Nothing in, nothing out, and no error: these are the shapes the page sees when the fetch
+	// fails or the cache has never been written, and both have to come back as an empty map
+	// rather than as a broken one. Every count then falls back to 1 and keeps its marker, which
+	// is what the page did before any of this existed.
+	check(count(smsParseMonsterData("")) == 0, "no monster data parses to no counts");
+	check(count(smsParseMultidropFile("")) == 0, "and an absent cache to the same");
+
+	// What the cache is written as and read back from. Numbers and one count: no monster's name
+	// and no item's name is in it, so nothing in it can go stale except the figures themselves.
+	string cached = smsMultidropFileText(multi, 1234567890123);
+	check(cached.starts_with("#"), "the cache opens with comment lines, which the reader skips");
+	check(smsMultidropFetched(cached) == 1234567890123,
+		"it records WHEN it was fetched, which is the only way ASH can tell how old it is");
+	check(smsMultidropFetched("# no such line\n1964\t1\t3\n") == 0,
+		"a cache that does not say is read as the beginning of time, so it refreshes");
+	smsMulti [int, int] back = smsParseMultidropFile(cached);
+	check(count(back) == count(multi), "everything written comes back, got " + count(back));
+	if (back contains 1144 && back[1144] contains fudgecule) {
+		check(back[1144, fudgecule].mean == 19.0, "including the range's midpoint, got "
+			+ back[1144, fudgecule].mean);
+		check(back[1144, fudgecule].spec == "18-20", "and the range itself");
+	}
+
 	// --- which bots there are -------------------------------------------------------------------
 
 	// data/faxbots.txt is two columns: the bot's key, then the URL its list is fetched from. Read
@@ -171,6 +236,21 @@ void main() {
 	// Two decimals, and exactly two: a 0.33% drop rounded to 0.3% is a tenth off on the richest
 	// rows on the page, and no drop in KoLmafia's data has a third decimal to lose.
 	check(smsDropPack(packMe).contains_text("0.33"), "a rate keeps both of its decimals");
+
+	// A fourth field, and only where there is something to say: 3,782 of the 3,861 drops on the
+	// page give one of the item, and ":1.0" on every one of them is 15KB of attribute saying
+	// nothing. A drop built without the field at all leaves it at ASH's 0.0 and must pack the
+	// same as a 1 -- the first version wrote ":0.0" on every ordinary drop in the catalogue.
+	smsDrop [int] countMe;
+	countMe[0] = new smsDrop($item[time residue], 100.0, "m", 3300, "mall", 3.0, "3");
+	check(smsDropPack(countMe) == "m:100.00:3300:3.0",
+		"a multidrop packs its count too, got " + smsDropPack(countMe));
+	countMe[0] = new smsDrop($item[time residue], 100.0, "m", 3300, "mall", 1.5, "1-2");
+	check(smsDropPack(countMe) == "m:100.00:3300:1.5",
+		"a range packs its midpoint, not its spec, got " + smsDropPack(countMe));
+	countMe[0] = new smsDrop($item[seal-clubbing club], 25.0, "", 100, "mall", 1.0, "");
+	check(smsDropPack(countMe) == ":25.00:100",
+		"a count of one writes nothing, got " + smsDropPack(countMe));
 
 	// smsPriceOf cannot be pinned against a fixture -- the prices are the game's and they move
 	// daily -- so the invariant is checked instead, over every drop in the real catalogue: the

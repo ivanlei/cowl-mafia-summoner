@@ -147,6 +147,13 @@ string smsRowJson(smsMon row) {
 		// decides whether the drop can be counted and whether +item moves it.
 		j.append(",\"fg\":\"" + smsJson(d.flag) + "\"");
 		j.append(",\"p\":" + d.price + ",\"pf\":\"" + smsJson(d.priceFrom) + "\"");
+		// Only for a multidrop: the count and the range it came from. Every other drop gives
+		// one, the script reads a missing "ea" as 1, and writing both fields on all 3,861
+		// drops would be 46KB of JSON saying nothing 3,782 times.
+		if (d.flag == "m") {
+			j.append(",\"ea\":" + to_string(d.each, "%.1f"));
+			j.append(",\"es\":\"" + smsJson(d.eachSpec) + "\"");
+		}
 		j.append(",\"q\":" + (d.thing.quest ? "1" : "0") + "}");
 	}
 	j.append("]}");
@@ -380,7 +387,7 @@ void main() {
 		+ " <span class='sms-badge' id='sms-badge' hidden>0</span></button>\n");
 	out.append("<button type='button' class='sms-btn' id='sms-refresh'>Refresh the DNA Bank"
 		+ "</button>\n");
-	// The two numbers the Value column is worked out from. Both are the reader's own and neither
+	// The two numbers the Meat columns are worked out from. Both are the reader's own and neither
 	// is read off the character: +item is what they will be WEARING for these fights, which is
 	// usually not what they have on while looking at this page, and the number of kills is a
 	// plan rather than a fact. The script remembers both across a reload.
@@ -407,7 +414,9 @@ void main() {
 		+ (age <= 1 ? " (refreshed today)" : " (oldest " + age + " days old)")
 		+ ", or an untradeable item's autosell. A <b>conditional</b> drop only falls while its"
 		+ " quest is open, so those are left out unless you tick them; they are half the Meat on"
-		+ " this page. A <b>+</b> means something could not be counted &mdash; hover it.</p>\n");
+		+ " this page. A drop that gives <b>several</b> of the item per kill is counted as"
+		+ " several, from KoLmafia's own monster data rather than from anything a script can ask"
+		+ " it. A <b>+</b> means something could not be counted &mdash; hover it.</p>\n");
 
 	smsFilters(out, all);
 

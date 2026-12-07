@@ -259,6 +259,11 @@ body {
 /* Working, not the answer -- the price each and the Long run figure beside it. Dimmer, so the eye
  * lands on Likely while the multiplication behind it stays readable. */
 .sms-drops .sms-aside { color: var(--sms-note); }
+/* How many of the item one kill gives, beside its name: "fudgecule x8-12". Quiet, because it
+ * qualifies the name rather than competing with it, and the figures it feeds are in the columns. */
+/* NOT .sms-count, which is already the tally beside a filter's label -- a second meaning for
+ * one class is how a tweak to the filters quietly restyles the drop table. */
+.sms-drops .sms-per { color: var(--sms-note); font-weight: 600; white-space: nowrap; }
 /* Same reason in the main table: Likely is the number the page leads with, and Long run is there
  * to be checked against rather than scanned. */
 .sms-table td.sms-longrun { color: var(--sms-note); }

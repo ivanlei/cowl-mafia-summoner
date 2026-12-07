@@ -51,6 +51,11 @@ record smsDrop {
 	string flag;
 	int price;        // Meat each, 0 when it has no Meat value at all
 	string priceFrom; // "mall", "autosell", or "" when there is no price
+	// How many of the item one dropping kill gives. 1 for all but the 79 multidrops here; see
+	// "how many a multidrop gives" below for where the other number comes from and why it
+	// cannot come from item_drops_array.
+	float each;
+	string eachSpec;  // as KoLmafia's data writes it, "3" or "8-12"; "" when it is the plain 1
 };
 
 record smsMon {
@@ -177,6 +182,158 @@ string smsDropWords(string flag) {
 	return "";
 }
 
+// --- how many a multidrop gives ---------------------------------------------------------------
+
+// A drop flagged `m` gives SEVERAL of the item per kill -- Krakrox the Barbarian's row in
+// KoLmafia's data reads "3 time residue (m100)" -- and no ASH function will tell a script that 3.
+//
+// The record item_drops_array answers with is "{item drop; float rate; string type;}", three
+// fields, and the Java that fills it never reads the count. MonsterDrop.itemCount() has exactly
+// three references in all of KoLmafia: the zone display's HTML, the annotation it injects into the
+// fight page, and the interface declaration. The monster proxy's 45 fields have no count, nor does
+// any of the 32 library functions that take a monster. monster_manuel_text carries no drop list at
+// all. The two CLI commands that do print the count take a LOCATION, which is no use to a page
+// about monsters you summon rather than walk into -- Krakrox has no location.
+//
+// So the count is read from KoLmafia's own data file instead, over the one route a script has to
+// it: file_to_array hands an http or https name straight to DataUtilities.getReader, so it can
+// fetch a URL rather than a local file. The figures are therefore KoLmafia's own, not this page's
+// guesses, and nothing about the game is committed to this repository.
+//
+// Cached for a week in data/, because the file is 429KB and the page would otherwise fetch it on
+// every draw. A failed fetch is never fatal: the previous cache stands however old it is, and with
+// no cache at all every count falls back to 1 and the row keeps the marker saying it gives
+// several. That is what the page did before this existed, so the worst case is the old behaviour
+// rather than a new wrong number.
+string SMS_MULTI_FILE = "sms_multidrop.txt";
+string SMS_MULTI_URL =
+	"https://raw.githubusercontent.com/kolmafia/kolmafia/main/src/main/resources/data/monsters.txt";
+int SMS_MULTI_MS = 7 * 24 * 60 * 60 * 1000;
+
+record smsMulti {
+	float mean;   // items per dropping kill: 3, or 10 for a range written 8-12
+	string spec;  // that range as the data writes it, so the panel can show it rather than its mean
+};
+
+// A count as KoLmafia writes it -- "3", or "8-12" -- as a number the arithmetic can use.
+//
+// The mean of the range, not its low end: a reader planning 25 kills of something that gives 8-12
+// wants the 250 they will get, and the low end would understate every one of the 36 drops here
+// written as a range. The spec is carried alongside so the panel can still say 8-12 and not
+// pretend the data was more precise than it is.
+smsMulti smsMultiFromSpec(string spec) {
+	string [int] ends = spec.split_string("-");
+	int low = ends[0].to_string().to_int();
+	int high = count(ends) > 1 ? ends[1].to_string().to_int() : low;
+	return new smsMulti((low + high).to_float() / 2.0, spec);
+}
+
+// monster id -> item id -> how many, read out of KoLmafia's monsters.txt.
+//
+// Split from the fetch so a fixture can be handed to it. The format is tab separated: name, id,
+// image, attributes, then one field per drop, each "<name> (<flag><rate>)" with the count written
+// into the name itself.
+//
+// The contains_text gate before the matcher is not decoration: there are 2,397 lines with three
+// drops each, and building a matcher for all of them to find 180 takes twenty times as long as
+// this does.
+smsMulti [int, int] smsParseMonsterData(string raw) {
+	smsMulti [int, int] found;
+	foreach i, line in raw.split_string("\n") {
+		string trimmed = line.replace_string("\r", "").to_string();
+		if (trimmed == "" || trimmed.starts_with("#")) continue;
+		string [int] f = trimmed.split_string("\t");
+		if (count(f) < 5) continue;
+		int monId = f[1].to_string().to_int();
+		if (monId <= 0) continue;
+		for j from 4 to count(f) - 1 {
+			if (!f[j].contains_text("(m")) continue;
+			matcher drop = create_matcher("^(.+) \\(([pncfam0])?([0-9.]+)\\)$", f[j]);
+			if (!drop.find()) continue;
+			if (group(drop, 2) != "m") continue;
+			// The count and the name, in one matcher with no optional group: group() on a
+			// group that did not take part is its own trap, and a range is just as easily
+			// split afterwards.
+			matcher many = create_matcher("^([0-9]+(?:-[0-9]+)?) (.+)$", group(drop, 1));
+			if (!many.find()) continue;
+			// The name as the data writes it, entities and all: KoLmafia's own item name
+			// holds "Rubee&trade;" too, so to_item takes it directly and decoding it first
+			// would be looking up a name that exists nowhere. All 180 resolve this way.
+			item thing = group(many, 2).to_item();
+			if (thing == $item[none]) continue;
+			found[monId, thing.to_int()] = smsMultiFromSpec(group(many, 1));
+		}
+	}
+	return found;
+}
+
+// Our own cache, which is the same thing in three columns of numbers and one count.
+string smsMultidropFileText(smsMulti [int, int] multi, int when) {
+	buffer out;
+	out.append("# how many a multidrop gives, from KoLmafia's own monster data:\n");
+	out.append("# " + SMS_MULTI_URL + "\n");
+	out.append("# fetched\t" + when + "\n");
+	out.append("# monster id, item id, count\n");
+	foreach monId, itemId, several in multi {
+		out.append(monId + "\t" + itemId + "\t" + several.spec + "\n");
+	}
+	return out.to_string();
+}
+
+smsMulti [int, int] smsParseMultidropFile(string raw) {
+	smsMulti [int, int] found;
+	foreach i, line in raw.split_string("\n") {
+		string trimmed = line.replace_string("\r", "").to_string();
+		if (trimmed == "" || trimmed.starts_with("#")) continue;
+		string [int] cols = trimmed.split_string("\t");
+		if (count(cols) < 3) continue;
+		int monId = cols[0].to_string().to_int();
+		int itemId = cols[1].to_string().to_int();
+		if (monId <= 0 || itemId <= 0) continue;
+		found[monId, itemId] = smsMultiFromSpec(cols[2].to_string());
+	}
+	return found;
+}
+
+// When the cache was written, in epoch milliseconds, or 0 if it does not say.
+//
+// Written into the file rather than taken from its modification time, because ASH has no way to
+// ask a file how old it is -- and a cache whose age cannot be read is a cache that is either
+// fetched every draw or never refreshed again.
+int smsMultidropFetched(string raw) {
+	// Both escapes doubled, so the regex sees them and not ASH: a bare "\\d" in an ASH string
+	// literal is not a digit class by the time the matcher is built.
+	matcher m = create_matcher("(?m)^# fetched\\t(\\d+)", raw);
+	return m.find() ? group(m, 1).to_string().to_int() : 0;
+}
+
+smsMulti [int, int] smsMultidrops() {
+	// Not `path`: that is one of ASH's reserved words, and a declaration using it does not
+	// compile at all -- which a relay script serves as a one-byte 404 with the reason only in
+	// KoLmafia's log.
+	string cacheFile = "data/" + SMS_MULTI_FILE;
+	string have = file_to_buffer(cacheFile).to_string();
+	if (have != "" && now_to_int() - smsMultidropFetched(have) < SMS_MULTI_MS) {
+		return smsParseMultidropFile(have);
+	}
+
+	string [int] lines = file_to_array(SMS_MULTI_URL);
+	buffer whole;
+	foreach i, line in lines {
+		whole.append(line);
+		whole.append("\n");
+	}
+	smsMulti [int, int] fresh = smsParseMonsterData(whole.to_string());
+	// Nothing came back, or something came back that parsed to nothing: either way the cache we
+	// already have is better than the empty answer, even a year old. A count that is one week
+	// stale is right about every monster that existed last week; an empty map is wrong about 79
+	// rows at once.
+	if (count(fresh) == 0) return smsParseMultidropFile(have);
+
+	buffer_to_file(smsMultidropFileText(fresh, now_to_int()).to_buffer(), cacheFile);
+	return fresh;
+}
+
 // --- what a drop is worth ---------------------------------------------------------------------
 
 // One item's price in Meat, and where that price came from.
@@ -219,11 +376,19 @@ smsPrice smsPriceOf(item thing) {
 // Both halves feed the same arithmetic in smsPure, so the column and the panel
 // cannot come to different answers about the same drop. The rate is written to
 // two decimals, which is exact: no drop in KoLmafia's data has a third.
+//
+// A fourth field for the count, and ONLY when it is not 1: 3,782 of the 3,861
+// drops here give one of the item, and writing ":1.0" on every one of them is
+// 15KB of attribute saying nothing. The script reads a missing field as 1.
 string smsDropPack(smsDrop [int] drops) {
 	buffer p;
 	foreach i, d in drops {
 		if (i > 0) p.append("|");
 		p.append(d.flag + ":" + to_string(d.rate, "%.2f") + ":" + d.price);
+		// Greater than 1, not "not 1": an smsDrop built without the field at all leaves it at
+		// ASH's 0.0, and a count of nothing is not a count. Both cases mean the same thing to
+		// the reader and should write the same nothing.
+		if (d.each > 1.0) p.append(":" + to_string(d.each, "%.1f"));
 	}
 	return p.to_string();
 }
@@ -429,6 +594,10 @@ smsMon [int] smsCatalogue() {
 	int [int] bank = smsBank();
 	boolean haveBank = smsBankRead();
 
+	// Once for the whole catalogue, not once per row: this is the one thing here that can
+	// reach the network, and it does so at most once a week.
+	smsMulti [int, int] multi = smsMultidrops();
+
 	foreach mon in $monsters[] {
 		if (!mon.copyable && !mon.wishable) continue;
 		// Twelve of the 1,449 copyable monsters have no id of their own -- the four
@@ -480,7 +649,19 @@ smsMon [int] smsCatalogue() {
 
 		foreach i, d in item_drops_array(mon) {
 			smsPrice p = smsPriceOf(d.drop);
-			row.drops[count(row.drops)] = new smsDrop(d.drop, d.rate, d.type, p.price, p.from);
+			// 1 unless KoLmafia's data says several, which only an `m` drop ever does. A
+			// multidrop the cache has never heard of -- one added to the game since the last
+			// fetch -- stays at 1 and keeps the marker that says it gives more than that.
+			float each = 1.0;
+			string spec = "";
+			if (d.type == "m" && multi contains mon.id
+				&& multi[mon.id] contains d.drop.to_int()) {
+				smsMulti several = multi[mon.id, d.drop.to_int()];
+				each = several.mean;
+				spec = several.spec;
+			}
+			row.drops[count(row.drops)] =
+				new smsDrop(d.drop, d.rate, d.type, p.price, p.from, each, spec);
 		}
 
 		foreach i, b in bots {
