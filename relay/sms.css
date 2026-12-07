@@ -252,9 +252,6 @@ body {
 .sms-drops { border-collapse: collapse; width: 100%; }
 .sms-drops td, .sms-drops th { padding: 1px 6px 1px 0; vertical-align: middle; }
 .sms-drops th { text-align: left; font-weight: normal; color: var(--sms-note); }
-/* Stated again for the numeric headings: ".sms-drops th" is a class and a type, which outranks a
- * bare ".sms-num", so the count and Meat headings would sit left over right-aligned figures. */
-.sms-drops th.sms-num { text-align: right; }
 .sms-drops tfoot td { border-top: 1px solid var(--sms-edge); padding-top: 3px; font-weight: bold; }
 .sms-drops tfoot td:first-child { font-weight: normal; color: var(--sms-note); }
 .sms-drops img { width: 24px; height: 24px; object-fit: contain; display: block; }
@@ -262,7 +259,12 @@ body {
 /* The price each is working, not the answer: dimmer than the Worth column beside it, so the eye
  * still lands on the total while the multiplication stays readable. */
 .sms-drops .sms-each { color: var(--sms-note); }
-.sms-drops .sms-num { white-space: nowrap; }
+/* Two classes, so it beats ".sms-drops th" (a class and a type) for the headings and survives
+ * ".sms-table"'s own alignment rule not reaching in here. Nothing in this table is right-aligned
+ * by default: there is no bare ".sms-num" rule left anywhere, on purpose -- a bare one lost to
+ * ".sms-table td" and silently left the main table's figures ranged left for as long as the Drops
+ * column existed. Every place that wants the alignment now asks for it by name. */
+.sms-drops .sms-num { text-align: right; white-space: nowrap; }
 .sms-drop-words { color: var(--sms-note); white-space: nowrap; }
 .sms-quest { color: var(--sms-part); -webkit-text-fill-color: var(--sms-part); font-size: 11px; }
 .sms-routes { margin: 0; padding-left: 1.1em; }

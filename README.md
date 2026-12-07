@@ -49,7 +49,7 @@ not fights.
 One row for every monster some route reaches and that has an id of its own —
 **1,461** — with its picture, its name linked to the wiki, its phylum, what it
 attacks with, where it lives, how many things it drops, what those drops are
-worth, and the three route columns. The ~900 monsters no route reaches get no row: three columns saying
+worth, the three route columns and the Sword column. The ~900 monsters no route reaches get no row: three columns saying
 no explain nothing.
 
 A dozen more are left out for having no id at all: they are KoLmafia's name
@@ -91,6 +91,24 @@ for which:
 A drop flagged `f` is counted at its own rate and **+item is not applied** —
 mafia prints "(no modifiers)" beside those, and they are the 0.33% boss gear
 drops, which are most of the richest rows on this page.
+
+**The Sword column** is not a fourth route. The Sword of S Words has a combat
+skill, *%fn, kill a lot of these guys*, that marks the monster you are fighting;
+every monster you fight after that drops the marked one's loot instead of its
+own, up to 100 times a day from three casts. So the column says whether this
+row's drop table is one you could be collecting all day, rather than once per
+summon — which is the question the Value column beside it raises.
+
+The skill is simply not offered in a fight against an uncopyable or a boss
+monster, so a row qualifies on both counts: copyable, and not a boss. Today
+that is every row but the 24 wish-only ones above, since KoLmafia flags 410
+bosses and not one of them is copyable. Both halves are still tested, because
+that is a fact about this week's `monsters.txt` and not a rule.
+
+Worth knowing against the exclusions above: the sword **does** copy conditional
+and pickpocket-only drops out of the marked table. A row's Value with the tick
+off is therefore a floor for what the sword route would actually yield, not an
+estimate of it.
 
 **The Wish column** is KoLmafia's `NOWISH` flag, which is how the game states
 it too: the wiki keeps a list of the monsters you *cannot* wish for rather than

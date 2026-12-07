@@ -79,6 +79,7 @@ record smsMon {
 	string [int] bots;
 	string [int] botCats;
 	boolean canMimic;
+	boolean canSword;
 	int samples;      // 0 unlocked, >0 still needed, -1 the bank has never been read
 };
 
@@ -380,6 +381,23 @@ boolean smsBankRead() {
 	return file_to_buffer("data/" + SMS_BANK_FILE).length() > 0;
 }
 
+// Whether the Sword of S Words can take this monster's drop table.
+//
+// The sword's combat skill ("%fn, kill a lot of these guys") marks the monster you are fighting,
+// and every monster you fight afterwards drops that one's loot instead of its own -- up to 100
+// times a day, from three casts. The skill is simply not offered in a fight against an uncopyable
+// or a boss monster, so what a row needs is both: copyable, and not a boss.
+//
+// Both halves are stated even though neither alone would change an answer today -- mafia flags 410
+// bosses and not one of them is copyable, so the boss half is currently subsumed. That is a fact
+// about this week's monsters.txt, not a rule, and the rule is what belongs here.
+//
+// This is about the SWORD'S target, not about the fight the sword is used in. Those are the same
+// two tests, but they are asked of different monsters, and conflating them is the easy mistake.
+boolean smsCanSword(monster mon) {
+	return mon.copyable && !mon.boss;
+}
+
 // --- the catalogue ----------------------------------------------------------------------------
 
 // Every monster some route can reach, with everything the page shows about it.
@@ -430,6 +448,7 @@ smsMon [int] smsCatalogue() {
 		row.element = mon.attack_element.to_string();
 		row.boss = mon.boss;
 		row.copyable = mon.copyable;
+		row.canSword = smsCanSword(mon);
 		// mafia's answer is "not flagged NOWISH", which is how the game states it
 		// too: the wiki keeps a list of the exceptions, not a list of the allowed.
 		row.wishable = mon.wishable;

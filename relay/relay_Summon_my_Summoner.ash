@@ -104,6 +104,7 @@ string smsRowJson(smsMon row) {
 	j.append(",\"fk\":\"" + smsJson(row.factKind) + "\"");
 	j.append(",\"fax\":" + (row.canFax ? "1" : "0"));
 	j.append(",\"copy\":" + (row.copyable ? "1" : "0"));
+	j.append(",\"sw\":" + (row.canSword ? "1" : "0"));
 	j.append(",\"s\":" + row.samples);
 
 	j.append(",\"st\":[");
@@ -218,6 +219,10 @@ void smsRow(buffer out, int at, smsMon row) {
 		? "<span class='sms-yes'>yes</span>" : "<span class='sms-none'>no</span>") + "</td>");
 	out.append("<td class='sms-route'>" + smsWishCell(row) + "</td>");
 	out.append("<td class='sms-route'>" + smsMimicCell(row) + "</td>");
+	// Not a fourth route: the three before it put the monster in front of you, this one says
+	// whether the Sword of S Words can carry its drop table into other fights instead.
+	out.append("<td class='sms-route'>" + (row.canSword
+		? "<span class='sms-yes'>yes</span>" : "<span class='sms-none'>no</span>") + "</td>");
 	out.append("</tr>\n");
 }
 
@@ -350,7 +355,9 @@ void main() {
 	out.append("<p class='sms-lede'>Every monster one of three routes can put in front of you:"
 		+ " a <b>fax</b> from one of the bots KoLmafia knows, a <b>wish</b> naming it, or an"
 		+ " <b>extraction</b> from the Mimic DNA Bank. Click a row for its drops, its numbers and"
-		+ " what each route costs.</p>\n");
+		+ " what each route costs. <b>Sword</b> is not a fourth route: it says whether the Sword"
+		+ " of S Words can be told to mark this one, so that your next hundred fights drop its"
+		+ " loot instead of their own.</p>\n");
 	out.append("</div>\n");
 
 	out.append("<p class='sms-note' id='sms-tally'>" + count(all) + " monsters some route reaches"
@@ -410,6 +417,7 @@ void main() {
 	out.append(smsTh("Fax", "fax", false));
 	out.append(smsTh("Wish", "wish", false));
 	out.append(smsTh("Mimic", "mimic", false));
+	out.append(smsTh("Sword", "sword", false));
 	out.append("</tr></thead>\n<tbody id='sms-body'>\n");
 	foreach i, row in all {
 		smsRow(out, i, row);

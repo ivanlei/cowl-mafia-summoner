@@ -59,6 +59,19 @@ void main() {
 	check(smsDropWords("0") == "rate unknown", "0 is an unknown rate");
 	check(smsDropWords("z") == "", "a letter we do not know says nothing rather than guessing");
 
+	// --- what the Sword of S Words can mark -----------------------------------------------------
+
+	// Both halves of the rule get a case, and the two "no" cases fail it for different reasons --
+	// otherwise a later edit could drop the boss test and nothing here would notice, since no
+	// copyable monster is currently flagged a boss.
+	check(smsCanSword($monster[modern zmobie]),
+		"a copyable monster that is not a boss can be marked");
+	check(!smsCanSword($monster[Naughty Sorceress]), "a boss cannot be marked");
+	// The case that makes the column worth a column: Vicious Easel has a row here, because a wish
+	// can name it, and the sword still cannot take its drops.
+	check(!smsCanSword($monster[Vicious Easel]),
+		"an uncopyable monster cannot be marked even though the page lists it");
+
 	// --- which bots there are -------------------------------------------------------------------
 
 	// data/faxbots.txt is two columns: the bot's key, then the URL its list is fetched from. Read

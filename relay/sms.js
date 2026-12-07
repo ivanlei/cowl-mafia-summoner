@@ -233,7 +233,8 @@ if (typeof document !== 'undefined') (function () {
 	/* Which cell is which, by name. Declared up here rather than beside the sorting, because the
 	 * Value column is written into its cell as well as sorted on. */
 	var COLUMN = {
-		name: 1, phylum: 2, element: 3, zone: 4, drops: 5, value: 6, fax: 7, wish: 8, mimic: 9
+		name: 1, phylum: 2, element: 3, zone: 4, drops: 5, value: 6, fax: 7, wish: 8, mimic: 9,
+		sword: 10
 	};
 
 	/* The facet tokens a row carries, read once and padded at both ends: see smsPure.matches.
@@ -418,6 +419,7 @@ if (typeof document !== 'undefined') (function () {
 		if (key === 'mimic') return smsPure.mimicOrder(cellText(tr, COLUMN.mimic));
 		if (key === 'fax') return cellText(tr, COLUMN.fax) === 'yes' ? 0 : 1;
 		if (key === 'wish') return cellText(tr, COLUMN.wish) === 'yes' ? 0 : 1;
+		if (key === 'sword') return cellText(tr, COLUMN.sword) === 'yes' ? 0 : 1;
 		return cellText(tr, COLUMN[key] || 1);
 	}
 
