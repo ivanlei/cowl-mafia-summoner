@@ -49,8 +49,8 @@ not fights.
 One row for every monster some route reaches and that has an id of its own —
 **1,461** — with its picture, its name linked to the wiki, its phylum, what it
 attacks with, where it lives, how many things it drops, what those drops are
-worth, the three route columns and the Sword column. The ~900 monsters no route reaches get no row: three columns saying
-no explain nothing.
+worth twice over, the three route columns and the Sword column. The ~900
+monsters no route reaches get no row: three columns saying no explain nothing.
 
 A dozen more are left out for having no id at all: they are KoLmafia's name
 for a monster that is really several — the four Elfbot variants, the Slime
@@ -58,22 +58,46 @@ Tube's forms, the ancient protector spirit — and no route can name one of
 those, since a bot's command is an id and the bank's list is a dropdown of
 ids.
 
-**The Value column** answers "is this one worth summoning". Set **+item** to
-the item drop bonus you will be wearing for these fights and **kills** to how
-many you mean to get, and every row says what that is expected to drop, in
-Meat. Nothing is read off your character: +item is what you will be wearing
+**Likely and Long run** both answer "is this one worth summoning", and they
+disagree, which is why there are two of them. Set **+item** to the item drop
+bonus you will be wearing for these fights and **kills** to how many you mean
+to get. Nothing is read off your character: +item is what you will be wearing
 *then*, which is rarely what you have on while reading this page, and a number
 of kills is a plan rather than a fact. Both are remembered across a reload.
 
 A drop's chance is KoLmafia's own formula — its rate raised by +item and
-capped at 100% — times the kills, times the item's price. Prices are
-KoLmafia's stored mall prices, not a mall search: a search is a request to the
-game and this asks after 3,861 items every time the page is drawn. Where there
-is no mall price, an untradeable item's autosell stands in; 299 drops have
-neither and are honestly worth nothing.
+capped at 100%.
 
-Four things are *not* counted, and a **+** beside a number says so — hover it
-for which:
+- **Long run** is chance × kills × price. It is what the drops average out to
+  if you did this over and over, and it counts fractions of items.
+- **Likely** rounds the count to whole items first, then multiplies. It is
+  what one batch of this size most likely hands you.
+
+The gap between them is a rare drop of an expensive item. At +250% and 25
+kills the Tin of Submardines is **1,113,299** long run and **2,200** likely:
+all but 2,200 of that is a 0.1% sardine can key listed at 44 million, which
+you will see once in forty batches. Sorting by Long run puts those rows at the
+top of the page; sorting by Likely puts monsters you can actually farm there.
+
+The rounding is not arbitrary. For a drop rate *p* over *n* kills the count is
+Binomial(*n*, *p*), whose median is always floor(*np*) or ceil(*np*) — so
+rounding picks the right one of the two. Checked against the exact median
+summed from the pmf over 64 rate/kill pairs: rounding is wrong 8 times and
+flooring 15, never by more than one item. Because rounding goes up as well as
+down, Likely can exceed Long run on a row whose drops sit just past a half
+(the ghastly organist reads 1,027,638 against 999,093).
+
+Prices are KoLmafia's stored mall prices, not a mall search: a search is a
+request to the game and this asks after 3,861 items every time the page is
+drawn. Where there is no mall price, an untradeable item's autosell stands in;
+299 drops have neither and are honestly worth nothing.
+
+Some things are *not* counted, and a **+** beside a number says so — hover it
+for which. The two columns carry their own marker, because Likely leaves out
+one thing more than Long run does:
+
+- **a drop too rare to show up in this many kills**, from Likely only — the
+  one the whole column exists for. Long run has it.
 
 - **conditional drops**, unless you tick *count conditional drops*. They only
   fall while their quest is open. They are 602 of the 3,861 drops here but
@@ -90,7 +114,8 @@ for which:
 
 A drop flagged `f` is counted at its own rate and **+item is not applied** —
 mafia prints "(no modifiers)" beside those, and they are the 0.33% boss gear
-drops, which are most of the richest rows on this page.
+drops, which are most of the richest rows by Long run and almost none of the
+richest by Likely.
 
 **The Sword column** is not a fourth route. The Sword of S Words has a combat
 skill, *%fn, kill a lot of these guys*, that marks the monster you are fighting;
@@ -122,10 +147,10 @@ is not the same as a no.
 
 **Click a row** for the rest: every drop with its icon, its rate, how it
 behaves (pickpocket only, conditional, a fixed rate), how many of it those
-kills should yield, what one of it sells for and what that multiplies out to,
-totalled — the row's Value is a sum nobody can check from the outside, so the
-panel shows the working, every factor stated, through the same code as the
-column; the monster's attack, defence,
+kills should yield, what one of it sells for, and both of the totals that
+multiplies out to — the row's two numbers are sums nobody can check from the
+outside, so the panel shows the working, every factor stated, through the same
+code as the columns; the monster's attack, defence,
 HP and meat — computed at your level, so a scaling monster's numbers are the
 ones you would actually face; every zone it appears in; its Book of Facts
 fact; and each route it has with what that route costs.

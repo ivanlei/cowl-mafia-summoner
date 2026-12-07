@@ -125,31 +125,64 @@ const vague = { flag: '0', rate: 0, price: 500 };
 const multi = { flag: 'm', rate: 100, price: 70 };
 
 const base = sms.killValue([plain], { item: 0, kills: 1, conditional: false });
-check(base.meat === 25 && base.skipped.length === 0, 'one 25% drop of a 100 Meat item is 25');
-check(sms.killValue([plain], { item: 0, kills: 40, conditional: false }).meat === 1000,
+check(base.mean === 25 && base.skipped.length === 0, 'one 25% drop of a 100 Meat item is 25');
+check(sms.killValue([plain], { item: 0, kills: 40, conditional: false }).mean === 1000,
 	'forty kills are forty times one');
-check(sms.killValue([plain], { item: 100, kills: 1, conditional: false }).meat === 50,
+check(sms.killValue([plain], { item: 100, kills: 1, conditional: false }).mean === 50,
 	'+100% item doubles it');
-check(sms.killValue([plain], { item: 0, kills: 0, conditional: false }).meat === 0,
+check(sms.killValue([plain], { item: 0, kills: 0, conditional: false }).mean === 0,
 	'no kills are worth nothing');
 
 // Conditional drops are 48% of all the Meat on this page and only fall while their quest is
 // open, which is why they are off by default rather than quietly folded in.
 const off = sms.killValue([plain, cond], { item: 0, kills: 1, conditional: false });
-check(off.meat === 25, 'a conditional drop is left out by default');
+check(off.mean === 25, 'a conditional drop is left out by default');
 check(off.skipped.indexOf('conditional') >= 0, 'and the row says it was left out');
 const on = sms.killValue([plain, cond], { item: 0, kills: 1, conditional: true });
-check(on.meat === 1025, 'ticking it counts the conditional drop');
+check(on.mean === 1025, 'ticking it counts the conditional drop');
 check(on.skipped.length === 0, 'and then nothing is left out');
 
-check(sms.killValue([fixed], { item: 300, kills: 1, conditional: false }).meat === 3300,
+check(sms.killValue([fixed], { item: 300, kills: 1, conditional: false }).mean === 3300,
 	'a fixed drop is counted at its own rate however high +item goes');
 const un = sms.killValue([vague], { item: 0, kills: 1, conditional: false });
-check(un.meat === 0 && un.skipped.indexOf('rate') >= 0,
+check(un.mean === 0 && un.skipped.indexOf('rate') >= 0,
 	'a drop with no known rate adds nothing AND is marked, so 0 cannot read as worthless');
 const mu = sms.killValue([multi], { item: 0, kills: 1, conditional: false });
-check(mu.meat === 70 && mu.skipped.indexOf('multi') >= 0,
+check(mu.mean === 70 && mu.skipped.indexOf('multi') >= 0,
 	'a multidrop counts as one and says it gives more');
+
+// --- whole drops, which is a different question from the average ---------------------------------
+
+// The reason there are two columns. 25 kills at a 0.1% rate is 0.025 of an item, and the Meat on
+// 0.025 of a 44-million-Meat key is 1,111 Meat nobody is going to see.
+const lottery = { flag: 'f', rate: 0.1, price: 44444444 };
+const batch = sms.killValue([plain, lottery], { item: 0, kills: 25, conditional: false });
+check(Math.round(batch.mean) === 1111736, 'the average counts the key, got ' + Math.round(batch.mean));
+check(batch.likely === 600, 'the likely number counts six tins and no key, got ' + batch.likely);
+check(batch.likelySkipped.indexOf('unlikely') >= 0,
+	'and says a drop was too rare to show up, so 600 cannot read as the whole story');
+check(batch.skipped.indexOf('unlikely') < 0,
+	'the long-run column leaves nothing out on that account, so it carries no such mark');
+
+check(sms.likelyCount(0.25, 25) === 6, 'six of a quarter-rate drop in 25 kills');
+check(sms.likelyCount(0.001, 25) === 0, 'none of a 0.1% drop in 25 kills');
+// Rounding, not flooring: the median of Binomial(1, 0.6) is 1, and flooring would call a drop you
+// get more often than not nothing at all.
+check(sms.likelyCount(0.6, 1) === 1, 'a drop you get more often than not counts as one');
+check(sms.likelyCount(0.4, 1) === 0, 'and one you usually miss counts as none');
+check(sms.likelyCount(0.875, 25) === 22, 'rounds up when the fraction says so');
+
+// A drop with no Meat on it rounding away is not something the reader lost, so it raises no mark.
+const worthless = { flag: '', rate: 0.1, price: 0 };
+const w = sms.killValue([worthless], { item: 0, kills: 1, conditional: false });
+check(w.likely === 0 && w.likelySkipped.indexOf('unlikely') < 0,
+	'a priceless drop rounding away is not worth marking');
+
+// Everything the mean leaves out, the likely number leaves out too -- it can only ever lose more.
+const both = sms.killValue([plain, cond, vague, multi], { item: 0, kills: 1, conditional: false });
+both.skipped.forEach(function (k) {
+	check(both.likelySkipped.indexOf(k) >= 0, 'likely also leaves out: ' + k);
+});
 
 check(sms.skippedWords([]) === '', 'nothing left out says nothing');
 check(sms.skippedWords(['conditional']).indexOf('conditional drops are left out') > 0,
@@ -219,7 +252,24 @@ check(heads.length > 0 && heads.length === Object.keys(map).length,
 const outOfStep = heads.filter((key, i) => map[key] !== i + 1);
 check(outOfStep.length === 0, 'every heading is at the index the script reads it from'
 	+ (outOfStep.length ? ' -- out of step: ' + outOfStep.join(', ') : ''));
-check(map.value === 6, 'and Value is the sixth cell, right after Drops');
+check(map.likely === 6 && map.longrun === 7,
+	'and the two Meat columns are the sixth and seventh cells, right after Drops');
+
+// Every row cache the sort comparator reads has to be SEEDED on every row, including the 127 that
+// drop nothing and so never reach the loop that fills the totals in. An undefined cache compares
+// false against a number both ways, so those rows tie with everything, and one intransitive pair
+// is enough to make Array.prototype.sort return an order of its own choosing -- the column still
+// looks sorted and the real maximum sits hundreds of rows down. This shipped for exactly as long
+// as it took to look at the sorted output.
+const seedBlock = (script.match(/rows\.forEach\(function \(tr\) \{([\s\S]*?)\n\t\}\);/) || [])[1] || '';
+const seeded = new Set((seedBlock.match(/tr\._[a-z]/g) || []));
+const sortBody = (script.match(/function valueOf\(tr, key\) \{([\s\S]*?)\n\t\}/) || [])[1] || '';
+const read_ = new Set((sortBody.match(/tr\._[a-z]/g) || []));
+check(seeded.size > 0 && read_.size > 0,
+	'the seeding block and valueOf were both found, got ' + seeded.size + ' and ' + read_.size);
+const unseeded = [...read_].filter((k) => !seeded.has(k));
+check(unseeded.length === 0, 'every row cache the sort reads is seeded for every row'
+	+ (unseeded.length ? ' -- never seeded: ' + unseeded.join(', ') : ''));
 
 // Each prefix the script is told about is one the stylesheet or the page actually uses, so a
 // prefix cannot be renamed in one file and left behind in the other.

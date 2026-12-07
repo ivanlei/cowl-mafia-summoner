@@ -256,9 +256,12 @@ body {
 .sms-drops tfoot td:first-child { font-weight: normal; color: var(--sms-note); }
 .sms-drops img { width: 24px; height: 24px; object-fit: contain; display: block; }
 .sms-drop-rate { text-align: right; white-space: nowrap; }
-/* The price each is working, not the answer: dimmer than the Worth column beside it, so the eye
- * still lands on the total while the multiplication stays readable. */
-.sms-drops .sms-each { color: var(--sms-note); }
+/* Working, not the answer -- the price each and the Long run figure beside it. Dimmer, so the eye
+ * lands on Likely while the multiplication behind it stays readable. */
+.sms-drops .sms-aside { color: var(--sms-note); }
+/* Same reason in the main table: Likely is the number the page leads with, and Long run is there
+ * to be checked against rather than scanned. */
+.sms-table td.sms-longrun { color: var(--sms-note); }
 /* Two classes, so it beats ".sms-drops th" (a class and a type) for the headings and survives
  * ".sms-table"'s own alignment rule not reaching in here. Nothing in this table is right-aligned
  * by default: there is no bare ".sms-num" rule left anywhere, on purpose -- a bare one lost to

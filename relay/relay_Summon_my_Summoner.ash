@@ -195,7 +195,7 @@ string smsMimicCell(smsMon row) {
 void smsRow(buffer out, int at, smsMon row) {
 	out.append("<tr class='sms-row' data-i='" + at + "' data-f=\"" + smsFacets(row) + "\"");
 	out.append(" data-s=\"" + smsAttr(smsSearchable(row)) + "\"");
-	// The arithmetic behind the Value column, and only that: see smsDropPack.
+	// The arithmetic behind the Meat columns, and only that: see smsDropPack.
 	if (count(row.drops) > 0) out.append(" data-d='" + smsDropPack(row.drops) + "'");
 	out.append(" tabindex='0'>");
 
@@ -210,11 +210,12 @@ void smsRow(buffer out, int at, smsMon row) {
 	out.append("<td class='sms-zone'>" + smsZoneCell(row) + "</td>");
 	out.append("<td class='sms-num'>" + (count(row.drops) == 0
 		? "<span class='sms-none'>&mdash;</span>" : to_string(count(row.drops))) + "</td>");
-	// Written empty and filled by the script before the first paint, because its two inputs are
-	// the reader's and the server has no idea what they will be. A row with no drops is an em
-	// dash the script never touches.
-	out.append("<td class='sms-num sms-worth'>" + (count(row.drops) == 0
-		? "<span class='sms-none'>&mdash;</span>" : "") + "</td>");
+	// Written empty and filled by the script before the first paint, because their two inputs
+	// are the reader's and the server has no idea what they will be. A row with no drops is an
+	// em dash the script never touches.
+	string blank = count(row.drops) == 0 ? "<span class='sms-none'>&mdash;</span>" : "";
+	out.append("<td class='sms-num sms-worth'>" + blank + "</td>");
+	out.append("<td class='sms-num sms-worth sms-longrun'>" + blank + "</td>");
 	out.append("<td class='sms-route'>" + (row.canFax
 		? "<span class='sms-yes'>yes</span>" : "<span class='sms-none'>no</span>") + "</td>");
 	out.append("<td class='sms-route'>" + smsWishCell(row) + "</td>");
@@ -393,11 +394,16 @@ void main() {
 	out.append("<div id='sms-said' class='sms-said'></div>\n");
 
 	// Said once, in the page, rather than left for the reader to work out from the numbers.
-	// Three things about the column are not obvious and all three change what it means.
+	// Nothing about these two columns is obvious, and the difference between them is the whole
+	// reason there are two.
 	int age = smsOldestPrice(all);
-	out.append("<p class='sms-note'><b>Value</b> is the Meat those kills should drop: each rate"
-		+ " raised by +item and capped at 100%, times the kills, times the item's price"
-		+ " &mdash; KoLmafia's own stored mall prices"
+	out.append("<p class='sms-note'>Each rate is raised by +item and capped at 100%."
+		+ " <b>Likely</b> is what those kills most likely hand you: whole drops only, so a rate"
+		+ " too small to show up in this many kills counts nothing. <b>Long run</b> is the same"
+		+ " arithmetic without the rounding &mdash; what the drops average out to if you did it"
+		+ " over and over, which counts fractions of items you will never hold. A 0.1% drop of a"
+		+ " 44-million-Meat item is the whole gap between them."
+		+ " Prices are KoLmafia's own stored mall prices"
 		+ (age <= 1 ? " (refreshed today)" : " (oldest " + age + " days old)")
 		+ ", or an untradeable item's autosell. A <b>conditional</b> drop only falls while its"
 		+ " quest is open, so those are left out unless you tick them; they are half the Meat on"
@@ -413,7 +419,8 @@ void main() {
 	out.append(smsTh("Attacks", "element", false));
 	out.append(smsTh("Where", "zone", false));
 	out.append(smsTh("Drops", "drops", true));
-	out.append(smsTh("Value", "value", true));
+	out.append(smsTh("Likely", "likely", true));
+	out.append(smsTh("Long run", "longrun", true));
 	out.append(smsTh("Fax", "fax", false));
 	out.append(smsTh("Wish", "wish", false));
 	out.append(smsTh("Mimic", "mimic", false));

@@ -167,7 +167,7 @@ string smsDropWords(string flag) {
 	case "c":  return "conditional";
 	// NOT "always": mafia prints "(no modifiers)" for this one, and almost every f drop on the
 	// page is a 0.33% boss gear drop. The flag says the rate ignores +item, not that the item
-	// falls every time -- and "always" beside a Value column that correctly leaves +item out of
+	// falls every time -- and "always" beside Meat columns that correctly leave +item out of
 	// it would read as the page contradicting itself.
 	case "f":  return "fixed rate, no +item";
 	case "a":  return "stealable accordion";
@@ -182,7 +182,7 @@ string smsDropWords(string flag) {
 // One item's price in Meat, and where that price came from.
 //
 // The mall price is KoLmafia's own stored one (historical_price), NOT a mall
-// search: a search is a request to the game, and the Value column asks after
+// search: a search is a request to the game, and the Meat columns ask after
 // 3,861 items every time the page is drawn. Measured at 13ms for all of them
 // against several minutes of requests, and the stored prices here are a day
 // old, so the trade is not even a trade.
@@ -206,7 +206,7 @@ smsPrice smsPriceOf(item thing) {
 	return new smsPrice(0, "");
 }
 
-// A row's drops as the Value column needs them, and nothing else: one record
+// A row's drops as the Meat columns need them, and nothing else: one record
 // per drop as flag:rate:price, joined by a pipe.
 //
 // The same drops are also in the page's big JSON block, which the detail panel
@@ -228,7 +228,7 @@ string smsDropPack(smsDrop [int] drops) {
 	return p.to_string();
 }
 
-// How old the oldest mall price behind the Value column is, in days.
+// How old the oldest mall price behind the Meat columns is, in days.
 //
 // The column is only as good as KoLmafia's price file, and a reader has no
 // other way to tell whether that file was updated this morning or last spring.

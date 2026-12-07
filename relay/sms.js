@@ -52,7 +52,7 @@ var smsPure = (function () {
 
 	/* --- what a kill is worth -------------------------------------------------------------- */
 
-	/* A row's drops, as the Value column reads them out of its data-d attribute: flag:rate:price
+	/* A row's drops, as the Meat columns read them out of the data-d attribute: flag:rate:price
 	 * per drop, pipe between. See smsDropPack for why the column has its own copy rather than
 	 * waiting on the big JSON block. */
 	function unpack(packed) {
@@ -92,7 +92,28 @@ var smsPure = (function () {
 		return 'rate';
 	}
 
-	/* What a given number of kills is worth in Meat, and what the number leaves out.
+	/* How many of a drop you most likely walk away with after `kills` fights.
+	 *
+	 * The mean, kills * chance, is the wrong number to hand somebody planning a batch: 25 kills at
+	 * a 0.1% rate is 0.025 of an item, and 0.025 of an item is not an item. What they want is the
+	 * middle of the distribution, and for Binomial(n, p) the median is always floor(n*p) or
+	 * ceil(n*p) -- so rounding picks the right one of the two. Checked against the exact median
+	 * summed from the pmf over 64 rate/kill pairs: round is wrong 8 times and floor 15, and never
+	 * by more than a single item. Rounding is also the kinder of the two at one kill, where floor
+	 * would call a 60% drop nothing. */
+	function likelyCount(chance, kills) {
+		return Math.round(chance * kills);
+	}
+
+	/* What a given number of kills is worth in Meat -- twice, because there are two honest answers
+	 * and they are answers to different questions.
+	 *
+	 * `mean` is kills * chance * price summed: what the drops average out to if you did this over
+	 * and over, which is the number that prices a farming route but counts fractions of items you
+	 * will never hold. `likely` counts whole drops only, which is what one batch of this size
+	 * actually hands you. They diverge exactly where a rich item has a rate too small to show up:
+	 * the Tin of Submardines is 1,113,299 against 625 at +250% and 25 kills, and all but 625 of
+	 * that is a 0.1% key nobody is going to see.
 	 *
 	 * `opt` is {item, kills, conditional}. Conditional drops are left out unless asked for: they
 	 * are 602 of the 3,861 drops here but 48% of all the Meat, because they are quest items with
@@ -101,25 +122,44 @@ var smsPure = (function () {
 	 * sort. The tick is there because the other half of the time -- the quest IS open -- they are
 	 * exactly what you faxed the thing for. */
 	function killValue(drops, opt) {
-		var meat = 0;
+		var mean = 0;
+		var likely = 0;
 		var skipped = {};
+		/* The two columns do not leave out the same things, so they do not share a marker: a drop
+		 * that rounds away is missing from `likely` alone. */
+		var likelySkipped = {};
 		drops.forEach(function (d) {
 			if (d.flag === 'c' && !opt.conditional) {
 				skipped.conditional = true;
+				likelySkipped.conditional = true;
 				return;
 			}
 			var chance = dropChance(d.flag, d.rate, opt.item);
 			if (chance === null) {
 				skipped[skipReason(d.flag)] = true;
+				likelySkipped[skipReason(d.flag)] = true;
 				return;
 			}
 			/* Counted as one, and marked: a multidrop gives several of the item per kill and
 			 * KoLmafia tells a script the rate but not the count. One is the floor, not the
 			 * answer. */
-			if (d.flag === 'm') skipped.multi = true;
-			meat += chance * d.price;
+			if (d.flag === 'm') {
+				skipped.multi = true;
+				likelySkipped.multi = true;
+			}
+			mean += chance * opt.kills * d.price;
+			var whole = likelyCount(chance, opt.kills);
+			likely += whole * d.price;
+			/* Only worth marking when there was Meat to lose: a drop nobody can sell rounding to
+			 * nothing costs the reader nothing either. */
+			if (whole === 0 && d.price > 0) likelySkipped.unlikely = true;
 		});
-		return { meat: meat * opt.kills, skipped: Object.keys(skipped).sort() };
+		return {
+			mean: mean,
+			likely: likely,
+			skipped: Object.keys(skipped).sort(),
+			likelySkipped: Object.keys(likelySkipped).sort()
+		};
 	}
 
 	var SKIP_WORDS = {
@@ -127,7 +167,8 @@ var smsPure = (function () {
 		pickpocket: 'a pickpocket-only drop is left out',
 		accordion: 'an accordion steal is left out',
 		rate: 'a drop whose rate KoLmafia does not know is left out',
-		multi: 'a multidrop is counted as one, and it gives several'
+		multi: 'a multidrop is counted as one, and it gives several',
+		unlikely: 'a drop too rare to show up in this many kills is left out, and Long run has it'
 	};
 
 	/* Why a row is worth more than its number says, in words, for the marker's own tooltip.
@@ -187,6 +228,7 @@ var smsPure = (function () {
 		mimicOrder: mimicOrder,
 		unpack: unpack,
 		dropChance: dropChance,
+		likelyCount: likelyCount,
 		killValue: killValue,
 		skippedWords: skippedWords,
 		meatText: meatText,
@@ -231,18 +273,26 @@ if (typeof document !== 'undefined') (function () {
 	}
 
 	/* Which cell is which, by name. Declared up here rather than beside the sorting, because the
-	 * Value column is written into its cell as well as sorted on. */
+	 * Meat columns are written into their cells as well as sorted on. */
 	var COLUMN = {
-		name: 1, phylum: 2, element: 3, zone: 4, drops: 5, value: 6, fax: 7, wish: 8, mimic: 9,
-		sword: 10
+		name: 1, phylum: 2, element: 3, zone: 4, drops: 5, likely: 6, longrun: 7, fax: 8, wish: 9,
+		mimic: 10, sword: 11
 	};
 
 	/* The facet tokens a row carries, read once and padded at both ends: see smsPure.matches.
-	 * data-d is the drops the Value column works from, unpacked once for the same reason. */
+	 * data-d is the drops the two Meat columns work from, unpacked once for the same reason.
+	 *
+	 * Both totals are seeded to 0 here and NOT left undefined, because the 127 rows that drop
+	 * nothing never reach the loop that fills them in. An undefined total compares false against
+	 * every number in both directions, so those rows would tie with everything, and a comparator
+	 * that reports a tie between two rows it has already ordered differently makes the whole sort
+	 * arbitrary -- not merely those 127 rows misplaced. It is a quiet failure: the column still
+	 * looks sorted, with the real maximum buried hundreds of rows down. */
 	rows.forEach(function (tr) {
 		tr._f = ' ' + (tr.getAttribute('data-f') || '') + ' ';
 		tr._s = tr.getAttribute('data-s') || '';
 		tr._d = smsPure.unpack(tr.getAttribute('data-d') || '');
+		tr._l = 0;
 		tr._v = 0;
 	});
 
@@ -328,7 +378,7 @@ if (typeof document !== 'undefined') (function () {
 		apply();
 	});
 
-	/* --- the Value column ------------------------------------------------------------------ */
+	/* --- the Meat columns ----------------------------------------------------------------- */
 
 	/* Two numbers the reader sets -- how much +item they will be wearing, and how many kills they
 	 * mean to get out of the monster -- and the column says what that is worth in Meat. Worked
@@ -374,6 +424,17 @@ if (typeof document !== 'undefined') (function () {
 		};
 	}
 
+	/* A number and, where it understates, the marker that says so. The marker is the honest half
+	 * of both columns: a row whose only drop has no known rate would otherwise read a flat 0,
+	 * which says "worthless" when the truth is "nobody has measured it". The two columns get
+	 * their own marker text because they leave out different things. */
+	function worthCell(meat, skipped) {
+		var words = smsPure.skippedWords(skipped);
+		return smsPure.meatText(meat) + (words
+			? ' <span class="sms-plus" title="' + smsPure.esc(words) + '">+</span>'
+			: '');
+	}
+
 	function value() {
 		var opt = options();
 		saveSettings(opt);
@@ -381,14 +442,10 @@ if (typeof document !== 'undefined') (function () {
 			var tr = rows[i];
 			if (!tr._d.length) continue;
 			var got = smsPure.killValue(tr._d, opt);
-			tr._v = got.meat;
-			var words = smsPure.skippedWords(got.skipped);
-			/* The marker is the honest half of this column: a row whose only drop has no known
-			 * rate would otherwise read a flat 0, which says "worthless" when the truth is
-			 * "nobody has measured it". */
-			tr.cells[COLUMN.value].innerHTML = smsPure.meatText(got.meat) + (words
-				? ' <span class="sms-plus" title="' + smsPure.esc(words) + '">+</span>'
-				: '');
+			tr._l = got.likely;
+			tr._v = got.mean;
+			tr.cells[COLUMN.likely].innerHTML = worthCell(got.likely, got.likelySkipped);
+			tr.cells[COLUMN.longrun].innerHTML = worthCell(got.mean, got.skipped);
 		}
 	}
 
@@ -413,7 +470,8 @@ if (typeof document !== 'undefined') (function () {
 		if (key === 'drops') return Number(cellText(tr, COLUMN.drops)) || 0;
 		/* Off the row, not off the cell: the cell says "1,000,000 +" and the number behind it is
 		 * already to hand. */
-		if (key === 'value') return tr._v;
+		if (key === 'likely') return tr._l;
+		if (key === 'longrun') return tr._v;
 		/* The samples count is in the row's JSON, but the cell already says it, so the cell
 		 * is read and nothing is parsed. */
 		if (key === 'mimic') return smsPure.mimicOrder(cellText(tr, COLUMN.mimic));
@@ -428,9 +486,9 @@ if (typeof document !== 'undefined') (function () {
 			sortDown = !sortDown;
 		} else {
 			sortKey = key;
-			/* Value opens richest-first. Ascending would answer "which of these is worth
-			 * nothing", which is nobody's first question about a column of Meat. */
-			sortDown = key === 'value';
+			/* Both Meat columns open richest-first. Ascending would answer "which of these is
+			 * worth nothing", which is nobody's first question about a column of Meat. */
+			sortDown = key === 'likely' || key === 'longrun';
 		}
 		var sorted = rows.slice().sort(function (a, b) {
 			var x = valueOf(a, key);
@@ -526,10 +584,12 @@ if (typeof document !== 'undefined') (function () {
 		var out = ['<table class="sms-drops">'];
 		out.push('<thead><tr><th></th><th>Item</th><th class="sms-num">Rate</th><th></th>' +
 			'<th class="sms-num">Per ' + (opt.kills === 1 ? 'kill' : opt.kills + ' kills') +
-			'</th><th class="sms-num">Meat each</th><th class="sms-num">Worth</th>' +
-			'</tr></thead><tbody>');
+			'</th><th class="sms-num">Meat each</th><th class="sms-num">Likely</th>' +
+			'<th class="sms-num">Long run</th></tr></thead><tbody>');
 		var total = 0;
+		var likelyTotal = 0;
 		var skipped = {};
+		var likelySkipped = {};
 		drops.forEach(function (d) {
 			var left = '';
 			var chance = null;
@@ -541,10 +601,15 @@ if (typeof document !== 'undefined') (function () {
 					: (d.fg === 'a' ? 'accordion' : 'rate');
 				else if (d.fg === 'm') left = 'multi';
 			}
-			if (left) skipped[left] = true;
+			if (left) { skipped[left] = true; likelySkipped[left] = true; }
 			var got = chance === null ? 0 : chance * opt.kills;
 			var meat = got * d.p;
 			total += meat;
+			/* Through the same function the row's Likely column uses, so the working and the
+			 * total it explains cannot drift apart. */
+			var whole = chance === null ? 0 : smsPure.likelyCount(chance, opt.kills);
+			likelyTotal += whole * d.p;
+			if (chance !== null && whole === 0 && d.p > 0) likelySkipped.unlikely = true;
 
 			out.push('<tr><td><img src="/images/itemimages/' + esc(d.img) + '" alt=""></td>');
 			out.push('<td><a class="sms-wiki" target="_blank" rel="noreferrer" href="' +
@@ -564,19 +629,29 @@ if (typeof document !== 'undefined') (function () {
 			 *
 			 * No price is not a missing answer: an untradeable item nobody can autosell is
 			 * genuinely worth no Meat, and 299 of the drops here are that. */
-			out.push('<td class="sms-num sms-each"' + (d.p > 0
+			out.push('<td class="sms-num sms-aside"' + (d.p > 0
 				? ' title="' + esc(d.pf + ' price') + '"' : '') + '>' +
 				(d.p > 0 ? smsPure.meatText(d.p)
 					: '<span class="sms-none">&mdash;</span>') + '</td>');
-			out.push('<td class="sms-num">' +
+			/* A zero here is the point of the column rather than a gap in it, so it is written
+			 * as a zero and the title says how many items that nothing stands for. */
+			out.push('<td class="sms-num"' +
+				(chance === null || d.p === 0 ? '' : ' title="' +
+					esc(smsPure.countText(whole) + (whole === 1 ? ' item' : ' items')) + '"') +
+				'>' + (chance === null || d.p === 0
+					? '<span class="sms-none">&mdash;</span>' : smsPure.meatText(whole * d.p)) +
+				'</td>');
+			out.push('<td class="sms-num sms-aside">' +
 				(chance === null || d.p === 0
 					? '<span class="sms-none">&mdash;</span>' : smsPure.meatText(meat)) +
 				'</td></tr>');
 		});
 		out.push('</tbody><tfoot><tr><td colspan="6">Worth, at +' + esc(opt.item) +
-			'% item drop</td><td class="sms-num">' + smsPure.meatText(total) + '</td></tr>');
+			'% item drop</td><td class="sms-num">' + smsPure.meatText(likelyTotal) +
+			'</td><td class="sms-num sms-aside">' + smsPure.meatText(total) + '</td></tr>');
 		out.push('</tfoot></table>');
-		var words = smsPure.skippedWords(Object.keys(skipped).sort());
+		/* The panel leads with Likely, so it is Likely's omissions the words underneath explain. */
+		var words = smsPure.skippedWords(Object.keys(likelySkipped).sort());
 		if (words) out.push('<p class="sms-none">' + esc(words) + '</p>');
 		return out.join('');
 	}
