@@ -524,7 +524,8 @@ if (typeof document !== 'undefined') (function () {
 		var out = ['<table class="sms-drops">'];
 		out.push('<thead><tr><th></th><th>Item</th><th class="sms-num">Rate</th><th></th>' +
 			'<th class="sms-num">Per ' + (opt.kills === 1 ? 'kill' : opt.kills + ' kills') +
-			'</th><th class="sms-num">Meat</th></tr></thead><tbody>');
+			'</th><th class="sms-num">Meat each</th><th class="sms-num">Worth</th>' +
+			'</tr></thead><tbody>');
 		var total = 0;
 		var skipped = {};
 		drops.forEach(function (d) {
@@ -554,16 +555,23 @@ if (typeof document !== 'undefined') (function () {
 			out.push('<td class="sms-drop-words">' + esc(d.w) + '</td>');
 			out.push('<td class="sms-num">' + (chance === null
 				? '<span class="sms-none">&mdash;</span>' : smsPure.countText(got)) + '</td>');
-			/* No price is not a missing answer: an untradeable item nobody can autosell is
+			/* The price each, stated rather than only multiplied in. Without it the last
+			 * column reads as a price -- an expected 25 Meat beside a 25-Meat autosell is
+			 * exactly the coincidence that invites it -- and the total then looks like a sum of
+			 * prices rather than of what those kills should actually drop.
+			 *
+			 * No price is not a missing answer: an untradeable item nobody can autosell is
 			 * genuinely worth no Meat, and 299 of the drops here are that. */
-			out.push('<td class="sms-num"' + (d.p > 0
-				? ' title="' + esc(smsPure.meatText(d.p) + ' Meat each, ' + d.pf + ' price')
-					+ '"' : '') + '>' +
+			out.push('<td class="sms-num sms-each"' + (d.p > 0
+				? ' title="' + esc(d.pf + ' price') + '"' : '') + '>' +
+				(d.p > 0 ? smsPure.meatText(d.p)
+					: '<span class="sms-none">&mdash;</span>') + '</td>');
+			out.push('<td class="sms-num">' +
 				(chance === null || d.p === 0
 					? '<span class="sms-none">&mdash;</span>' : smsPure.meatText(meat)) +
 				'</td></tr>');
 		});
-		out.push('</tbody><tfoot><tr><td colspan="5">Worth, at +' + esc(opt.item) +
+		out.push('</tbody><tfoot><tr><td colspan="6">Worth, at +' + esc(opt.item) +
 			'% item drop</td><td class="sms-num">' + smsPure.meatText(total) + '</td></tr>');
 		out.push('</tfoot></table>');
 		var words = smsPure.skippedWords(Object.keys(skipped).sort());

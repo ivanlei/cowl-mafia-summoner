@@ -259,6 +259,10 @@ body {
 .sms-drops tfoot td:first-child { font-weight: normal; color: var(--sms-note); }
 .sms-drops img { width: 24px; height: 24px; object-fit: contain; display: block; }
 .sms-drop-rate { text-align: right; white-space: nowrap; }
+/* The price each is working, not the answer: dimmer than the Worth column beside it, so the eye
+ * still lands on the total while the multiplication stays readable. */
+.sms-drops .sms-each { color: var(--sms-note); }
+.sms-drops .sms-num { white-space: nowrap; }
 .sms-drop-words { color: var(--sms-note); white-space: nowrap; }
 .sms-quest { color: var(--sms-part); -webkit-text-fill-color: var(--sms-part); font-size: 11px; }
 .sms-routes { margin: 0; padding-left: 1.1em; }

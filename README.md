@@ -104,9 +104,10 @@ is not the same as a no.
 
 **Click a row** for the rest: every drop with its icon, its rate, how it
 behaves (pickpocket only, conditional, a fixed rate), how many of it those
-kills should yield and what that is worth, totalled — the row's Value is a sum
-nobody can check from the outside, so the panel shows the working, through the
-same code; the monster's attack, defence,
+kills should yield, what one of it sells for and what that multiplies out to,
+totalled — the row's Value is a sum nobody can check from the outside, so the
+panel shows the working, every factor stated, through the same code as the
+column; the monster's attack, defence,
 HP and meat — computed at your level, so a scaling monster's numbers are the
 ones you would actually face; every zone it appears in; its Book of Facts
 fact; and each route it has with what that route costs.
