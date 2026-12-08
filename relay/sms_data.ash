@@ -49,8 +49,19 @@ record smsDrop {
 	item thing;
 	float rate;
 	string flag;
-	int price;        // Meat each, 0 when it has no Meat value at all
-	string priceFrom; // "mall", "autosell", or "" when there is no price
+	// Both sources, on every drop, because the reader switches between them with a tick and the
+	// columns are re-worked in the browser rather than re-drawn here. "price" is the page's
+	// DEFAULT -- Irrat's file -- so that the field with the plain name is the number on screen.
+	int price;             // Meat each from Irrat's file, 0 when it has no Meat value at all
+	string priceFrom;      // "irrat", "mall", "autosell", or "" when there is no price
+	int priceMafia;        // the same drop at KoLmafia's own stored price
+	string priceMafiaFrom; // "mall", "autosell", or ""
+	// Irrat's two extra columns, and whether its file names this item at all. A price with no
+	// sales behind it is the thing KoLmafia's feed cannot tell you, so "sold" is worth carrying
+	// even when it is 0 -- especially then, since 46% of priced items sold nothing last week.
+	int sold;              // copies sold in the last week
+	int lastSold;          // what the last one went for
+	boolean inFeed;        // false means Irrat's file has no row for it, so sold/lastSold say nothing
 	// How many of the item one dropping kill gives. 1 for all but the 79 multidrops here; see
 	// "how many a multidrop gives" below for where the other number comes from and why it
 	// cannot come from item_drops_array.
@@ -340,26 +351,95 @@ smsMulti [int, int] smsMultidrops() {
 
 // --- what a drop is worth ---------------------------------------------------------------------
 
+// Two sources price this page, and they disagree where it matters most.
+//
+// KoLmafia's own stored price (historical_price) is the ASK price of the 5th cheapest copy, as
+// recorded by whoever last searched the mall for it -- MallPriceManager.NTH_CHEAPEST_COUNT. It is
+// free to read and a day old, and it is wrong in one way this page is unusually exposed to: it
+// reports a PARKED price as a market price. 36 items in that feed sit above a hundred billion
+// Meat, one of them at 999,999,999,949 against Irrat's 110,000,000 -- with nothing sold all week.
+// The Long run column multiplies a drop rate by that, so one parked item can carry a whole row.
+//
+// Irrat's file is the other, and it is not a re-pricing: it covers every item KoLmafia's feed does
+// plus eleven, the median ratio between them is exactly 1.000 and 36% of the prices are identical.
+// The disagreement is concentrated -- a third cheaper at the tenth percentile, which is the
+// selling-at-a-loss and parked-price correction -- and it carries the one thing KoLmafia's feed has
+// no column for: how many sold in the last week.
+//
+// Neither is a mall search. A search is a request to the game and the Meat columns ask after 3,861
+// items on every draw: measured at 13ms for all of them against several minutes of requests.
+//
+// Irrat's own header is clear about its scope, and it is worth repeating rather than implying: the
+// prices are for saying what an item is worth, not what you can sell it for. They ignore
+// well_stocked, ignore limits, and do not notice somebody selling at a loss. That is the right
+// trade for a page answering "is this monster worth killing".
+string SMS_PRICE_FILE = "data/irrats_item_prices.txt";
+
+record smsItemPrice {
+	int price;     // Irrat's estimate, 0 when the file has no usable one
+	int sold;      // copies sold in the last week; 0 is an answer, not a gap
+	int lastSold;  // what the last one went for
+};
+
+// item id -> Irrat's row for it, read out of the file libraryaddict/KolItemPrices installs.
+//
+// Split from the reader below for the same reason smsParseZoneList is split from smsZones: the
+// reader needs the real file and a test needs a fixture. Five tab separated columns, with a
+// "Last Updated:" line first and a block of "#" comments after it -- both fall out of the column
+// count and the id check without being named.
+//
+// A price of -1 means Irrat has none, exactly as KoLmafia's own feed writes -1 for the same thing.
+// It is stored as 0 so that every reader asks "> 0" and nobody has to remember the sentinel;
+// sold and lastSold are kept regardless, since the row still existing is itself information.
+smsItemPrice [int] smsParseItemPrices(string raw) {
+	smsItemPrice [int] found;
+	foreach i, line in raw.split_string("\n") {
+		string trimmed = line.replace_string("\r", "").to_string();
+		if (trimmed == "" || trimmed.starts_with("#")) continue;
+		string [int] f = trimmed.split_string("\t");
+		if (count(f) < 5) continue;
+		int id = f[0].to_string().to_int();
+		if (id <= 0) continue;
+		int price = f[2].to_string().to_int();
+		found[id] = new smsItemPrice(price > 0 ? price : 0,
+			f[3].to_string().to_int(), f[4].to_string().to_int());
+	}
+	return found;
+}
+
+// No cache file and no fetch, unlike the multidrop counts and the zone tree: this one is already
+// on disk, installed by the dependency in dependencies.txt and refreshed by the "git update" the
+// reader already runs. Fetching our own copy would be a second download of a file they have.
+//
+// An absent or unreadable file gives an empty map, which is the whole not-installed story: every
+// price then falls through to KoLmafia's, the page says so once, and the tick that chooses between
+// them is disabled. The worst case is the answer this page gave before Irrat's file existed.
+smsItemPrice [int] smsItemPrices() {
+	smsItemPrice [int] none;
+	buffer raw = file_to_buffer(SMS_PRICE_FILE);
+	if (raw.length() == 0) return none;
+	return smsParseItemPrices(raw.to_string());
+}
+
+// Reads the file again rather than being handed the map, the same way smsBankRead sits beside
+// smsBank: an empty map and a missing file look identical to a caller counting entries, and the
+// page has to tell "not installed" from "installed and empty" to know what to say.
+boolean smsItemPricesRead() {
+	return file_to_buffer(SMS_PRICE_FILE).length() > 0;
+}
+
 // One item's price in Meat, and where that price came from.
-//
-// The mall price is KoLmafia's own stored one (historical_price), NOT a mall
-// search: a search is a request to the game, and the Meat columns ask after
-// 3,861 items every time the page is drawn. Measured at 13ms for all of them
-// against several minutes of requests, and the stored prices here are a day
-// old, so the trade is not even a trade.
-//
-// Mall first, then autosell. An untradeable item has no mall price by
-// definition and its autosell is the only Meat anybody can get for it; a
-// tradeable one's autosell is a small fraction of its mall price and would
-// understate the row badly, which is why the order is this way round and not
-// "whichever is larger". 299 drops have neither and are worth nothing in Meat,
-// which is a true answer rather than a missing one.
 record smsPrice {
 	int price;
 	string from;
 };
 
-smsPrice smsPriceOf(item thing) {
+// KoLmafia's stored price, then autosell. An untradeable item has no mall price by definition and
+// its autosell is the only Meat anybody can get for it; a tradeable one's autosell is a small
+// fraction of its mall price and would understate the row badly, which is why the order is this
+// way round and not "whichever is larger". 299 drops have neither and are worth nothing in Meat,
+// which is a true answer rather than a missing one.
+smsPrice smsPriceMafia(item thing) {
 	int mall = historical_price(thing);
 	if (mall > 0) return new smsPrice(mall, "mall");
 	int auto = autosell_price(thing);
@@ -367,8 +447,20 @@ smsPrice smsPriceOf(item thing) {
 	return new smsPrice(0, "");
 }
 
+// The same answer from Irrat's file, falling through to the chain above when it has no price for
+// the item -- which is the 87 rows it writes as -1, anything it has never listed, and every item
+// at all when the file is not installed. So this source can never be worse covered than the other
+// one: at worst it IS the other one, and says "mall" or "autosell" when it is.
+smsPrice smsPriceIrrat(item thing, smsItemPrice [int] feed) {
+	int id = thing.to_int();
+	if (feed contains id && feed[id].price > 0) {
+		return new smsPrice(feed[id].price, "irrat");
+	}
+	return smsPriceMafia(thing);
+}
+
 // A row's drops as the Meat columns need them, and nothing else: one record
-// per drop as flag:rate:price, joined by a pipe.
+// per drop as flag:rate:price[:mafiaPrice][:count], joined by a pipe.
 //
 // The same drops are also in the page's big JSON block, which the detail panel
 // reads. This exists anyway because that block is parsed LAZILY -- it is two
@@ -381,9 +473,17 @@ smsPrice smsPriceOf(item thing) {
 // cannot come to different answers about the same drop. The rate is written to
 // two decimals, which is exact: no drop in KoLmafia's data has a third.
 //
-// A fourth field for the count, and ONLY when it is not 1: 3,782 of the 3,861
+// A fifth field for the count, and ONLY when it is not 1: 3,782 of the 3,861
 // drops here give one of the item, and writing ":1.0" on every one of them is
 // 15KB of attribute saying nothing. The script reads a missing field as 1.
+// It stays LAST because it is the optional one, and an optional field anywhere
+// else makes every field after it ambiguous to a positional reader.
+//
+// The fourth field, KoLmafia's price, is left EMPTY when the two sources agree
+// about the drop -- which they do for 36% of items, and for every item at all
+// when Irrat's file is not installed. The script reads an empty fourth field as
+// "the same as the third", so the usual drop packs ":25.00:100:" rather than
+// saying 100 twice.
 string smsDropPack(smsDrop [int] drops) {
 	buffer p;
 	foreach i, d in drops {
@@ -392,7 +492,13 @@ string smsDropPack(smsDrop [int] drops) {
 		// Greater than 1, not "not 1": an smsDrop built without the field at all leaves it at
 		// ASH's 0.0, and a count of nothing is not a count. Both cases mean the same thing to
 		// the reader and should write the same nothing.
-		if (d.each > 1.0) p.append(":" + to_string(d.each, "%.1f"));
+		boolean needEach = d.each > 1.0;
+		string mafia = d.priceMafia == d.price ? "" : d.priceMafia.to_string();
+		// The empty field is still written when a count follows it, because the count is read by
+		// position and would otherwise be read as KoLmafia's price. With nothing after it there
+		// is nothing to hold a place for, so the usual drop packs exactly as it always did.
+		if (mafia != "" || needEach) p.append(":" + mafia);
+		if (needEach) p.append(":" + to_string(d.each, "%.1f"));
 	}
 	return p.to_string();
 }
@@ -735,6 +841,10 @@ smsMon [int] smsCatalogue() {
 	smsMulti [int, int] multi = smsMultidrops();
 	smsZone [string] tree = smsZones();
 
+	// Also once: 8,561 rows parsed from a local file, against the 2,397-line monsters.txt pass
+	// above. Per row it would be 1,461 parses of the same file.
+	smsItemPrice [int] feed = smsItemPrices();
+
 	// Zone codes by slug, built once. smsSlug builds a matcher per call -- which is why this
 	// file's own comment on it says it is called a few dozen times and never per row -- and the
 	// fold below would otherwise slug all 148 codes again for every row that a bot carries.
@@ -797,7 +907,13 @@ smsMon [int] smsCatalogue() {
 		}
 
 		foreach i, d in item_drops_array(mon) {
-			smsPrice p = smsPriceOf(d.drop);
+			// Both, on every drop. The tick that chooses between them re-works the columns in
+			// the browser from what the page already sent -- the same reason +item does -- so
+			// the alternative price has to be here rather than a draw away.
+			smsPrice p = smsPriceIrrat(d.drop, feed);
+			smsPrice pm = smsPriceMafia(d.drop);
+			int dropId = d.drop.to_int();
+			boolean known = feed contains dropId;
 			// 1 unless KoLmafia's data says several, which only an `m` drop ever does. A
 			// multidrop the cache has never heard of -- one added to the game since the last
 			// fetch -- stays at 1 and keeps the marker that says it gives more than that.
@@ -810,7 +926,9 @@ smsMon [int] smsCatalogue() {
 				spec = several.spec;
 			}
 			row.drops[count(row.drops)] =
-				new smsDrop(d.drop, d.rate, d.type, p.price, p.from, each, spec);
+				new smsDrop(d.drop, d.rate, d.type, p.price, p.from, pm.price, pm.from,
+					known ? feed[dropId].sold : 0, known ? feed[dropId].lastSold : 0, known,
+					each, spec);
 		}
 
 		foreach i, b in bots {

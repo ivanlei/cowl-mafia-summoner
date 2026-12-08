@@ -127,7 +127,26 @@ string smsRowJson(smsMon row) {
 		// The flag letter as well as its words: the words are for reading, the letter is what
 		// decides whether the drop can be counted and whether +item moves it.
 		j.append(",\"fg\":\"" + smsJson(d.flag) + "\"");
+		// The page's own price and where it came from, which is Irrat's file unless it had
+		// none for the item. KoLmafia's answer follows ONLY when it differs -- 36% of prices
+		// are identical, and every one of them is when Irrat's file is not installed -- and the
+		// script reads a missing pm as "the same as p", exactly as the row attribute does.
 		j.append(",\"p\":" + d.price + ",\"pf\":\"" + smsJson(d.priceFrom) + "\"");
+		// Two separate questions, because they have different answers. The FIGURE is the same
+		// for most drops Irrat prices, so pm is only written where it is not and the script
+		// reads a missing one as "the same as p". The LABEL differs whenever Irrat is the one
+		// who priced it -- the panel says "irrat price" on one tab and "mall price" on the
+		// other -- so pmf is written on its own terms.
+		if (d.priceMafia != d.price) j.append(",\"pm\":" + d.priceMafia);
+		if (d.priceMafiaFrom != d.priceFrom) {
+			j.append(",\"pmf\":\"" + smsJson(d.priceMafiaFrom) + "\"");
+		}
+		// Only when Irrat's file has a row for the item: a drop it has never listed has no
+		// sales figure, and writing 0 for it would say "nobody bought one" where the truth is
+		// "nobody counted". The panel shows the difference, so it needs to be able to see it.
+		if (d.inFeed) {
+			j.append(",\"sv\":" + d.sold + ",\"sl\":" + d.lastSold);
+		}
 		// Only for a multidrop: the count and the range it came from. Every other drop gives
 		// one, the script reads a missing "ea" as 1, and writing both fields on all 3,861
 		// drops would be 46KB of JSON saying nothing 3,782 times.
@@ -373,6 +392,10 @@ void main() {
 	out.append("<script type='text/javascript'>var smsPwd = \"" + my_hash() + "\";</script>\n");
 	out.append("</head>\n<body>\n<div id='sms'>\n");
 
+	// Once: file_to_buffer reads the whole 245KB file, and both the note below and the price
+	// tick further down need the same answer.
+	boolean havePrices = smsItemPricesRead();
+
 	out.append("<div class='sms-head'>\n<h1>Summon my Summoner</h1>\n");
 	out.append("</div>\n");
 
@@ -384,6 +407,16 @@ void main() {
 		out.append(", and the DNA Bank has not been read yet");
 	}
 	out.append(". <span class='sms-found' hidden></span></p>\n");
+	// Said once, plainly, rather than left for the reader to wonder why the price tick is dead.
+	// Never fatal: the page draws on KoLmafia's prices, which is what it did before Irrat's
+	// file was ever read -- see smsItemPrices.
+	if (!havePrices) {
+		out.append("<p class='sms-note'>Prices here are KoLmafia&rsquo;s own stored ones."
+			+ " Irrat&rsquo;s item prices are not installed, so there is nothing to compare"
+			+ " them with and no weekly sales to show. KoLmafia installs them with this page;"
+			+ " <code>git checkout libraryaddict/KolItemPrices master</code> adds them by"
+			+ " hand.</p>\n");
+	}
 
 	out.append("<div class='sms-controls'>\n");
 	// type=search, so a browser that offers its own clear button in the field
@@ -405,6 +438,19 @@ void main() {
 		+ " min='0' max='9999' step='1' inputmode='numeric'></label>\n");
 	out.append("<label class='sms-set sms-set-tick'><input type='checkbox' id='sms-cond'>"
 		+ " count conditional drops</label>\n");
+	// Which of the two price sources the Meat columns use. It reads the way round it does
+	// because Irrat's file is the DEFAULT: the tick turns that off rather than on, so the box
+	// names what ticking it gets you. See smsPriceIrrat for why Irrat's is the default.
+	//
+	// Disabled and ticked when Irrat's file is not installed, because then every price IS
+	// KoLmafia's and a box offering a choice nobody has would be a lie. The reason is said in
+	// full beside the tally rather than only in a title nobody hovers.
+	out.append("<label class='sms-set sms-set-tick' title='"
+		+ "Unticked: Irrat&apos;s prices, which carry weekly sales and do not report a parked"
+		+ " price as a market one. Ticked: KoLmafia&apos;s own stored mall prices.'>"
+		+ "<input type='checkbox' id='sms-mafia-prices'"
+		+ (havePrices ? "" : " checked disabled")
+		+ "> KoLmafia prices</label>\n");
 	out.append("</div>\n");
 	out.append("<div id='sms-said' class='sms-said'></div>\n");
 
