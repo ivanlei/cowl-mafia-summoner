@@ -246,6 +246,40 @@ string smsTh(string label, string key, boolean numeric) {
 		+ "' tabindex='0' role='button'>" + label + "<span class='sms-arrow'></span></th>";
 }
 
+// --- KoL's section box ----------------------------------------------------------------------
+
+// A blue bar with the section's name on it in white, the section's contents under it inside a
+// thin blue border. KoL divides every page of its own that way -- "Results:", "2002 Mr. Store"
+// -- and a page of ours that invents its own heading instead is a page that does not look like
+// the game it is part of.
+//
+// A <details> and its <summary>, not the game's two-row table: the bar then folds the section
+// away by itself, with no script, and still does with scripting off. Which way each box was left
+// is remembered in a preference of its own, written by the id below -- see sms_prefs.ash.
+//
+// `heading` makes the bar the page's own <h1>. A summary may hold one heading element, and the
+// box whose name IS the page's name should not have that name twice, once as a heading above it
+// and once on the bar.
+void smsBoxStart(buffer out, string id, string title, boolean open, boolean heading) {
+	out.append("<details id='" + id + "' class='sms-box'" + (open ? " open" : "") + ">\n");
+	out.append("<summary class='sms-box-bar'>"
+		+ (heading ? "<h1>" + title + "</h1>" : title) + "</summary>\n");
+	out.append("<div class='sms-box-body'>\n");
+}
+
+void smsBoxEnd(buffer out) {
+	out.append("</div></details>\n");
+}
+
+// A box's own open-or-shut, from its preference. Unset reads as OPEN for everything but the
+// filters, which are the one section a reader has to ask for: a page that opens with its own
+// name and its own table folded away looks broken rather than tidy.
+boolean smsBoxOpen(string pref, boolean byDefault) {
+	string was = get_property(pref);
+	if (was == "") return byDefault;
+	return was == "true";
+}
+
 // --- the filters ---------------------------------------------------------------------------------
 
 // One group of ticks, from a count per value. Nothing ticked means the group
@@ -422,10 +456,7 @@ void smsFilters(buffer out, smsMon [int] all) {
 	// THE BAR CARRIES THE NAME AND NOTHING ELSE, which is how the game writes one -- no count
 	// of what is ticked, no second line. What a folded box would have said is already on the
 	// page: the tally line says "N shown." whenever anything is narrowing the table.
-	boolean open = get_property(SMS_PREF_OPEN) == "true";
-	out.append("<details id='sms-filters' class='sms-box'" + (open ? " open" : "") + ">\n");
-	out.append("<summary class='sms-box-bar'>Filters</summary>\n");
-	out.append("<div class='sms-box-body'>\n");
+	smsBoxStart(out, "sms-filters", "Filters", smsBoxOpen(SMS_PREF_OPEN, false), false);
 
 	boolean haveBank = smsBankRead();
 
@@ -492,7 +523,7 @@ void smsFilters(buffer out, smsMon [int] all) {
 
 	out.append("<div class='sms-panel-foot'><button type='button' class='sms-btn'"
 		+ " id='sms-clear'>Clear all</button></div>\n");
-	out.append("</div></details>\n");
+	smsBoxEnd(out);
 }
 
 // --- the page -----------------------------------------------------------------------------------
@@ -531,8 +562,10 @@ void main() {
 	// tick further down need the same answer.
 	boolean havePrices = smsItemPricesRead();
 
-	out.append("<div class='sms-head'>\n<h1>Summon my Summoner</h1>\n");
-	out.append("</div>\n");
+	// The page's own name, on the bar of the box that holds everything the reader sets. The bar
+	// IS the heading -- there is no <h1> above it saying the same thing twice.
+	smsBoxStart(out, "sms-header", "Summon My Summoner",
+		smsBoxOpen(SMS_PREF_HEAD, true), true);
 
 	out.append("<p class='sms-note' id='sms-tally'>" + count(all) + " monsters some route reaches"
 		+ " &mdash; " + faxable + " a bot can fax, " + wishable + " a wish can name");
@@ -603,9 +636,14 @@ void main() {
 		+ "> KoLmafia prices</label>\n");
 	out.append("</div>\n");
 	out.append("<div id='sms-said' class='sms-said'></div>\n");
+	smsBoxEnd(out);
 
 	smsFilters(out, all);
 
+	// The table, in a box of its own. Its bar says what a row does, because a row that opens a
+	// panel looks exactly like a row that does not until somebody tries one.
+	smsBoxStart(out, "sms-monsters", "Monsters (Click For Details)",
+		smsBoxOpen(SMS_PREF_MONSTERS, true), false);
 	out.append("<div class='sms-wrap'>\n");
 	out.append("<table class='sms-table' id='sms-table'><thead><tr>");
 	out.append("<th class='sms-th-plain'></th>");
@@ -627,6 +665,7 @@ void main() {
 	}
 	out.append("</tbody></table>\n</div>\n");
 	out.append("<p class='sms-note sms-empty' id='sms-empty' hidden>Nothing matches that.</p>\n");
+	smsBoxEnd(out);
 
 	// Every row's facts, in row order, parsed by the script the first time a row is
 	// opened and not before. type='application/json' rather than a variable, so the

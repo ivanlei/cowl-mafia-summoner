@@ -333,15 +333,38 @@ check(tokens.length > 0 && spaced.length === 0,
 check(/on\.join\(' '\)/.test(read('relay/sms.js')),
 	'and the script saves them joined by that same single space');
 
-// The filters are KoL's own section box: a <details> whose <summary> is the blue bar. The bar
-// carries the NAME AND NOTHING ELSE, which is how the game writes one -- a count of what is
-// ticked, or a second line, is this page's invention in the one place it is meant to look like
-// the game it is part of.
-check(/<details id='sms-filters' class='sms-box'/.test(page),
-	'the filters are a details, so the bar folds them with no script at all');
-const bar = page.match(/<summary class='sms-box-bar'>([^<]*)<\/summary>/);
-check(bar !== null && bar[1] === 'Filters',
-	'and its bar says its name and nothing else, got ' + (bar ? JSON.stringify(bar[1]) : 'no bar'));
+// Every section is KoL's own box: a <details> whose <summary> is the blue bar. The bar carries
+// the NAME AND NOTHING ELSE, which is how the game writes one -- a count of what is ticked, or
+// a second line, is this page's invention in the one place it is meant to look like the game it
+// is part of. One writer builds all three, so the shape is pinned once, here.
+check(/out\.append\("<details id='" \+ id \+ "' class='sms-box'"/.test(page),
+	'a box is a details, so its bar folds it with no script at all');
+const barSrc = page.match(/<summary class='sms-box-bar'>"\s*\+ \(heading \? "<h1>" \+ title \+ "<\/h1>" : title\)/);
+check(barSrc !== null,
+	'and its bar holds the title, alone or as the page heading, and nothing besides');
+
+// The three sections themselves, by name. Title case, as the headers on these pages are.
+const boxes = (page.match(/smsBoxStart\(out, "([a-z-]+)", "([^"]+)"/g) || [])
+	.map((m) => m.replace(/smsBoxStart\(out, "/, '').replace(/"$/, '').split('", "'));
+check(boxes.length === 3, 'the page draws three boxes, got ' + boxes.length);
+// Sorted, because this reads the source and the filters are WRITTEN above main() -- their order
+// in the file is not their order on the page and this should not care either way.
+const named = boxes.map((b) => b.join('=')).sort();
+check(JSON.stringify(named) === JSON.stringify([
+	'sms-filters=Filters',
+	'sms-header=Summon My Summoner',
+	'sms-monsters=Monsters (Click For Details)'
+]), 'named and titled as they are, got ' + JSON.stringify(named));
+
+// Each box is remembered in a field of its own, and the script sends exactly those three: a box
+// whose field the endpoint does not know is a box that forgets every time, silently.
+const boxFields = (read('relay/sms.js').match(/var BOXES = \{([^}]*)\}/) || [, ''])[1]
+	.split(',').map((bit) => bit.split(':')[0].trim()).filter(Boolean);
+const endpoint = read('relay/sms_prefs.ash');
+const missing = boxFields.filter((f) => !endpoint.includes('f contains "' + f + '"'));
+check(boxFields.length === 3 && missing.length === 0,
+	'and the endpoint reads every field the script sends'
+	+ (missing.length ? ' -- not: ' + missing.join(', ') : ''));
 check(written.has('nt'), 'and so is the one for the same routes answered the other way');
 
 // The negatives are the three routes exactly, no more and no fewer: a fourth negative with no

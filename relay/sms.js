@@ -359,9 +359,9 @@ if (typeof document !== 'undefined') (function () {
 	var body = document.getElementById('sms-body');
 	var rows = Array.prototype.slice.call(body.querySelectorAll('.sms-row'));
 	var find = document.getElementById('sms-find');
-	/* The filter box. Named for what it is rather than "panel", which on this page is the
-	 * thing a row opens. */
-	var panel = document.getElementById('sms-filters');
+	/* The page's three section boxes, by the field each one is remembered in. "Box", never
+	 * "panel", which on this page is the thing a row opens. */
+	var BOXES = { head: 'sms-header', open: 'sms-filters', monsters: 'sms-monsters' };
 	var said = document.getElementById('sms-said');
 	var found = document.querySelector('.sms-found');
 	var empty = document.getElementById('sms-empty');
@@ -473,9 +473,12 @@ if (typeof document !== 'undefined') (function () {
 		typing = setTimeout(apply, 60);
 	});
 
-	/* The box opens and shuts by itself -- it is a <details> and the bar is its summary -- so
-	 * there is nothing here to make it work. This only remembers which way it was left. */
-	panel.addEventListener('toggle', saveSoon);
+	/* Each box opens and shuts by itself -- they are <details> and their bars are summaries --
+	 * so there is nothing here to make them work. This only remembers which way each was left. */
+	Object.keys(BOXES).forEach(function (field) {
+		var box = document.getElementById(BOXES[field]);
+		if (box) box.addEventListener('toggle', saveSoon);
+	});
 
 	document.getElementById('sms-clear').addEventListener('click', function () {
 		Array.prototype.forEach.call(document.querySelectorAll('.sms-f'), function (box) {
@@ -506,9 +509,9 @@ if (typeof document !== 'undefined') (function () {
 	 * read and change it in KoLmafia itself.
 	 *
 	 * NOTHING IS READ HERE. Every remembered value is already in the HTML: the ticks ticked, the
-	 * numbers in their fields, the box open or shut. The page wrote them in from the same six
-	 * preferences while it drew (see smsFilters), which is what keeps the reader from watching
-	 * the page change its mind a moment after it appears.
+	 * numbers in their fields, each box open or shut. The page wrote them in from the same
+	 * preferences while it drew (see smsBoxStart and smsFilters), which is what keeps the reader
+	 * from watching the page change its mind a moment after it appears.
 	 *
 	 * Coalesced, because a save is a request and a reader ticking five places in a row is five
 	 * changes with one answer -- and the toolbar's own `input` events would otherwise fire one
@@ -530,12 +533,15 @@ if (typeof document !== 'undefined') (function () {
 	function saveNow() {
 		var opt = options();
 		var url = '/sms_prefs.ash?pwd=' + encodeURIComponent(smsPwd)
-			+ '&open=' + (panel.open ? '1' : '0')
 			+ '&ticks=' + encodeURIComponent(tickedNow())
 			+ '&item=' + encodeURIComponent(String(opt.item))
 			+ '&kills=' + encodeURIComponent(String(opt.kills))
 			+ '&cond=' + (opt.conditional ? '1' : '0')
 			+ '&source=' + encodeURIComponent(opt.source);
+		Object.keys(BOXES).forEach(function (field) {
+			var box = document.getElementById(BOXES[field]);
+			if (box) url += '&' + field + '=' + (box.open ? '1' : '0');
+		});
 		/* A save that does not happen costs the memory and nothing else. There is nothing worth
 		 * telling a reader about a settings file, and nothing to retry that their next change
 		 * will not retry anyway. */

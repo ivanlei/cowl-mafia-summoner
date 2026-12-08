@@ -50,7 +50,9 @@ body {
 }
 
 #sms { max-width: 1100px; margin: 0 auto; }
-#sms h1 { font-size: 18px; margin: 4px 0 6px; }
+/* The page's name is the bar of its first box, as an h1 so the page still has one heading --
+ * see smsBoxStart. It takes the bar's own type rather than a heading's: a bar is a bar. */
+#sms h1 { font: inherit; margin: 0; }
 .sms-note { color: var(--sms-note); margin: 0 0 8px; }
 .sms-found { color: var(--sms-ink); }
 
@@ -115,6 +117,9 @@ body {
  * why it still works with scripting off -- and the page remembers which way it was left in a
  * KoLmafia preference rather than in this browser. */
 .sms-box { margin: 0 0 10px; }
+/* Every bar on the page is one height and one weight, including the one that is an h1: a
+ * section's name is not more or less important for being the page's name too. */
+.sms-box > summary > h1 { display: inline; }
 
 /* The bar.
  *

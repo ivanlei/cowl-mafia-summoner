@@ -27,9 +27,11 @@ string SMS_GIT_PROJECT = "cowl-mafia-summoner";
 // localStorages are three different memories of one page; and a preference is a thing a person
 // can read and change in KoLmafia itself, which a blob of JSON in a browser is not.
 //
-// Six named preferences for that second reason too. One JSON preference holding all of it would
-// save five lines here and cost the only thing this is for.
+// Named preferences for that second reason too. One JSON preference holding all of them would
+// save seven lines here and cost the only thing this is for.
 string SMS_PREF_OPEN = "smsFiltersOpen";
+string SMS_PREF_HEAD = "smsHeaderOpen";
+string SMS_PREF_MONSTERS = "smsMonstersOpen";
 string SMS_PREF_TICKS = "smsFilterTicks";
 string SMS_PREF_ITEM = "smsItemBonus";
 string SMS_PREF_KILLS = "smsKills";

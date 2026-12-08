@@ -410,14 +410,12 @@ instead, where the root of the chain is what decides it.
 in, and any category a bot files it under — including the categories that no
 longer have a filter of their own.
 
-**Filters** live in KoL's own section box — a blue bar with the name on it, the
-ticks under it inside a thin blue border — and the bar folds the whole thing
-away. It is a `<details>`, so the folding is the browser's own and needs no
-script, and the bar carries the name and nothing else, the way the game writes
-one: no count of what is ticked, no second line. What a folded box would have
-said is already on the page, since the tally line reads *N shown.* whenever
-anything is narrowing the table. There is no *Filters* button in the toolbar
-any more; the bar is the control.
+**Filters** live in one of the page's three section boxes (below), and the bar
+folds the whole thing away. There is no *Filters* button in the toolbar any
+more; the bar is the control. The bar carries the name and nothing else, the
+way the game writes one — no count of what is ticked, no second line — and
+what a folded box would have said is already on the page, since the tally line
+reads *N shown.* whenever anything is narrowing the table.
 
 Inside, nothing is hidden from you. The places were a 20em box that scrolled,
 which is the wrong answer once the section folds: a scrolling box inside a page
@@ -453,14 +451,37 @@ be a heading above one tick, half of them repeating it word for word, so those
 places share one *Everywhere Else* heading at the end: 14 headings for 107
 names.
 
+## The three boxes
+
+The page is divided the way KoL divides its own: a blue bar with the section's
+name on it in white, the section's contents under it inside a thin blue border.
+*Summon My Summoner* holds the tally and everything you set, *Filters* holds
+the ticks, *Monsters (Click For Details)* holds the table. A page that invents
+its own headings instead is a page that does not look like the game it is part
+of.
+
+Each box is a `<details>` and its bar is the `<summary>`, so tapping a bar
+folds that section away — the browser's own folding, with no script, still
+working with scripting off — and which way each was left is remembered. The
+first bar is the page's `<h1>`: the box whose name is the page's name should
+not carry that name twice, once as a heading and once on a bar. Every bar is
+the same height and weight, the h1 included, because a section's name is not
+more or less important for being the page's name too.
+
+They open as *Summon My Summoner* and *Monsters* open and *Filters* shut: the
+filters are the one section you have to ask for, and a page that opens with its
+own name and its own table folded away looks broken rather than tidy.
+
 ## What the page remembers
 
-Six KoLmafia preferences, which is where this moved to from the browser's own
+Eight KoLmafia preferences, which is where this moved to from the browser's own
 localStorage:
 
 | preference | what it holds |
 |---|---|
-| `smsFiltersOpen` | whether the filter box was left open |
+| `smsHeaderOpen` | whether the *Summon My Summoner* box was left open |
+| `smsFiltersOpen` | whether the *Filters* box was left open |
+| `smsMonstersOpen` | whether the *Monsters* box was left open |
 | `smsFilterTicks` | the ticked filters, as their tokens separated by spaces |
 | `smsItemBonus` | the *+item* figure the Meat columns are worked out at |
 | `smsKills` | the number of kills they are worked out over |
@@ -471,7 +492,7 @@ A preference follows the **character**, not the browser, which is the whole
 reason for the move: the page opens the way you left it in a second window, in
 another browser, and in KoLmafia's own — where three localStorages were three
 different memories of one page. It is also something you can read and change in
-KoLmafia itself, which is why these are six named preferences rather than one
+KoLmafia itself, which is why these are eight named preferences rather than one
 line of JSON.
 
 The page writes them into the HTML as it draws: the ticks already ticked, the
@@ -483,9 +504,9 @@ Saving is the other direction, through `relay/sms_prefs.ash`, coalesced so that
 ticking five places in a row is one request. **That endpoint never takes a
 preference name from the request.** A relay script is reachable from any page
 open in the browser, so a `name=`/`value=` endpoint would be a way for anything
-at all to write any of KoLmafia's settings; each of the six is read from its own
-field and checked before it is written, which is also what keeps a stray newline
-out of a settings file where a preference is one line.
+at all to write any of KoLmafia's settings; each of the eight is read from its
+own field and checked before it is written, which is also what keeps a stray
+newline out of a settings file where a preference is one line.
 
 The first time you load the page after this change it carries your old
 browser-stored *+item* and *kills* over once, and takes the old key away.

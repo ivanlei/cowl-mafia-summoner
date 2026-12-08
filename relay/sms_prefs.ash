@@ -4,11 +4,11 @@
 // better place for the same reason the catalogue's caches are files rather than a browser's: it
 // follows the character instead of the browser, so the page opens the same way in a second
 // window and in KoLmafia's own browser, and it is a thing a person can read and change in
-// KoLmafia itself. See "what the page remembers" in sms_data.ash for the six names.
+// KoLmafia itself. See "what the page remembers" in sms_data.ash for the names.
 //
 // NOTHING HERE TAKES A PREFERENCE NAME FROM THE REQUEST. A relay script is reachable from any
 // page open in the browser, so a `name=`/`value=` endpoint would be a way for anything at all to
-// write any of KoLmafia's settings. Each of the six is read from its own field, by name, and
+// write any of KoLmafia's settings. Each one is read from its own field, by name, and
 // written only after it has been checked -- which is also what keeps a stray newline out of the
 // settings file, since a preference is one line in one.
 //
@@ -24,8 +24,16 @@ import "relay/sms_data.ash";
 void main() {
 	string [string] f = form_fields();
 
+	// One field per box, each named here: see the top of this file for why none of them is a
+	// preference NAME arriving in the request.
 	if (f contains "open") {
 		set_property(SMS_PREF_OPEN, f["open"] == "1" ? "true" : "false");
+	}
+	if (f contains "head") {
+		set_property(SMS_PREF_HEAD, f["head"] == "1" ? "true" : "false");
+	}
+	if (f contains "monsters") {
+		set_property(SMS_PREF_MONSTERS, f["monsters"] == "1" ? "true" : "false");
 	}
 	if (f contains "ticks") {
 		set_property(SMS_PREF_TICKS, smsCleanTicks(f["ticks"]));
