@@ -270,14 +270,12 @@ body {
 .sms-manuel-text { flex: 1 1 14em; min-width: 0; }
 .sms-modal-box h2 { font-size: 16px; margin: 0 0 2px; }
 .sms-modal-box h3 { font-size: 13px; margin: 12px 0 4px; border-bottom: 1px solid var(--sms-edge); }
-/* The Manuel's factoids are a plain bulleted list beside the monster's name, so these are too --
-   quiet, because the entry's headline is the name above them, not the facts. */
-.sms-facts { color: var(--sms-note); margin: 4px 0 0; padding-left: 17px; }
-.sms-facts li { margin: 1px 0; }
-/* The Meat, a line of its own under the facts the way the fight page writes it: the label quiet
-   and the figure in the page's own ink, since the figure is the part being read. */
-.sms-meat { color: var(--sms-note); margin: 3px 0 0; }
-.sms-meat b { color: var(--sms-ink); font-weight: 600; }
+/* The facts under the name: one label-and-value line each, the way the fight page writes them.
+   The label is quiet and the answer is in the page's own ink, because the answer is the part
+   being read. Every fact is this shape -- a bulleted list with an unbulleted line under it read
+   as a list that had lost a bullet. */
+.sms-fline { color: var(--sms-note); margin: 1px 0 0; }
+.sms-fline b { color: var(--sms-ink); font-weight: 600; }
 /* The two price sources, one tab each. Built like .sms-btn rather than as a new kind of control,
    and marked by aria-selected the same way the filter buttons use aria-pressed -- one way of
    saying "this one is on" across the page. */

@@ -642,6 +642,15 @@ if (typeof document !== 'undefined') (function () {
 	var esc = smsPure.esc;
 	var wikiHref = smsPure.wikiHref;
 
+	/* One labelled fact in the panel's head: a quiet label, the answer in the page's own ink,
+	 * and "none" for a value the monster has not got -- a line that says none is an answer,
+	 * where a line that is simply missing is a reader wondering whether the page forgot.
+	 * The value is already escaped by the caller, since some of them carry a span of their own. */
+	function factLine(out, label, value) {
+		out.push('<p class="sms-fline">' + esc(label) + ': ' + (value
+			? '<b>' + value + '</b>' : '<span class="sms-none">none</span>') + '</p>');
+	}
+
 	/* One of the Manuel's icons, with the Manuel's own words on it. alt as well as title, both
 	 * the same text, exactly as the game's own entry writes them: the title is the only thing
 	 * that says what an icon means, and on a touch screen there is no hover to read it with. */
@@ -871,34 +880,36 @@ if (typeof document !== 'undefined') (function () {
 		   the CURRENT class and path -- the Book of Facts gives a different one to a different
 		   character, so this is what it would tell you today rather than a property of the
 		   monster. */
-		var facts = [];
+		/* The facts are label-and-value lines, the way the fight page writes them: every one of
+		 * them answers a question the reader arrived with, and a question deserves the same
+		 * shape of answer whether it is a number, a range or a yes. They were Manuel-style
+		 * bullets, and the Meat was not one of them, so the block read as a list with a stray
+		 * line under it -- half bulleted is worse than either. */
+		if (!numbered) {
+			out.push('<p class="sms-none">KoLmafia has no real numbers for this one. It is one'
+				+ ' of the old Sorceress\' Tower stairs monsters, retired from the game, which a'
+				+ ' wish still reaches — those were beaten with the right item rather than in a'
+				+ ' straight fight.</p>');
+		}
 		/* The sub-type is KoLmafia's own, not a phylum: a ghost, a skeleton, a snake. 126 rows
 		 * carry one and it is the kind of thing a banish or a tracker cares about, so it stays
 		 * even though the phylum and the element have gone -- those two are what the icons
 		 * beside them say, and saying it twice is what this entry no longer does. */
-		e.st.forEach(function (t) { facts.push('This monster is also a ' + esc(t) + '.'); });
-		if (e.boss) facts.push('This monster is a boss.');
-		if (e.ik) facts.push('This monster can be instakilled.');
-		if (!numbered) {
-			facts.push('KoLmafia has no real numbers for this one. It is one of the old'
-				+ ' Sorceress\' Tower stairs monsters, retired from the game, which a wish still'
-				+ ' reaches — those were beaten with the right item rather than in a straight'
-				+ ' fight.');
-		}
-		if (e.fact) {
-			facts.push('bofa: ' + esc(e.fact) +
-				(e.fk ? ' <span class="sms-chips">(' + esc(e.fk) + ')</span>' : ''));
-		}
-		if (facts.length) {
-			out.push('<ul class="sms-facts"><li>' + facts.join('</li><li>') + '</li></ul>');
-		}
-		/* The Meat in words under the facts, where the fight page puts it, rather than as a
-		 * fourth badge: it is a range more often than not, and a 30px icon made the one number
-		 * nobody came here for the loudest thing in the panel. "none" rather than nothing at
-		 * all, because a monster that drops no Meat is an answer and a missing line is not. */
-		out.push('<p class="sms-meat">Meat: ' + (e.mh > 0
-			? '<b>' + esc(e.ml === e.mh ? e.ml : e.ml + '–' + e.mh) + '</b>'
-			: '<span class="sms-none">none</span>') + '</p>');
+		if (e.st.length) factLine(out, 'Sub-type', esc(e.st.join(', ')));
+		/* No row in today's data is a boss -- a boss is not copyable and a wish will not name
+		 * one -- so this line is here for the day KoL makes one reachable, not for show. */
+		if (e.boss) factLine(out, 'Boss', 'Yes');
+		/* Yes and No rather than a line that is there or missing: 50 of the 1,461 rows cannot
+		 * be instakilled, and on those the absence of a line is the one thing a reader must
+		 * not have to notice. */
+		factLine(out, 'Instakill', e.ik ? 'Yes' : 'No');
+		factLine(out, 'BofA', e.fact
+			? esc(e.fact) + (e.fk ? ' <span class="sms-chips">(' + esc(e.fk) + ')</span>' : '')
+			: null);
+		/* The Meat in words here rather than as a fourth badge: it is a range more often than
+		 * not, and a 30px icon made the one number nobody came here for the loudest thing in
+		 * the panel. The fight page writes it as a line too. */
+		factLine(out, 'Meat', e.mh > 0 ? esc(e.ml === e.mh ? e.ml : e.ml + '–' + e.mh) : null);
 		out.push('</div>');
 		if (numbered) out.push(manuelGrid(e));
 		out.push('</div>');

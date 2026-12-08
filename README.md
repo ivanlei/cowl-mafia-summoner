@@ -291,11 +291,17 @@ is not the same as a no.
 which is the Monster Manuel's entry rearranged: the monster's picture, then its
 name and its facts in the middle, then the Manuel's badges off to the right —
 attack, defence and HP with the game's own icon beside each, and its three
-flavour icons for phylum, element and initiative. The facts include the Book of
-Facts line, which is a factoid in the Manuel's own sense of the word, and the
-Meat, which is a line of words under them rather than a badge: it is a range
-more often than not, and a 30px icon made the one number nobody came here for
-the loudest thing in the panel.
+flavour icons for phylum, element and initiative.
+
+Every fact in the middle is one label-and-value line, as the fight page writes
+them: *Sub-type*, *Instakill*, *BofA* — the Book of Facts line, a factoid in
+the Manuel's own sense — and *Meat*. Instakill answers *Yes* or *No* rather
+than appearing and disappearing, because the 50 rows of 1,461 that cannot be
+instakilled are the ones where a missing line is the thing a reader must not
+have to notice; a fact the monster has not got reads *none* for the same
+reason. The Meat is one of those lines rather than a fourth badge: it is a
+range more often than not, and a 30px icon made the one number nobody came
+here for the loudest thing in the panel.
 
 The phylum and the element are **not** written out in words beside all that.
 The two icons say them, each carrying the Manuel's own sentence as its title,
