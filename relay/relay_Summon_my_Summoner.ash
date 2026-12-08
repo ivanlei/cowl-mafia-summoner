@@ -212,8 +212,6 @@ void smsRow(buffer out, int at, smsMon row) {
 	out.append("<td class='sms-name'><a class='sms-wiki' target='_blank' rel='noreferrer'"
 		+ " href='" + smsWiki(row) + "'>" + smsAttr(row.name) + "</a></td>");
 	out.append("<td class='sms-zone'>" + smsZoneCell(row) + "</td>");
-	out.append("<td class='sms-num'>" + (count(row.drops) == 0
-		? "<span class='sms-none'>&mdash;</span>" : to_string(count(row.drops))) + "</td>");
 	// Written empty and filled by the script before the first paint, because their two inputs
 	// are the reader's and the server has no idea what they will be. A row with no drops is an
 	// em dash the script never touches.
@@ -461,7 +459,10 @@ void main() {
 	out.append("<th class='sms-th-plain'></th>");
 	out.append(smsTh("Monster", "name", false));
 	out.append(smsTh("Where", "zone", false));
-	out.append(smsTh("Drops", "drops", true));
+	// No Drops count column: a tally of drop KINDS is not a quantity anybody acts on -- two
+	// worthless drops outrank one worth a million -- and the two Meat columns beside it answer
+	// the question it was standing in for. The panel still lists every drop, and the "drops
+	// something" filter still finds the rows that have any.
 	out.append(smsTh("Likely", "likely", true));
 	out.append(smsTh("Long run", "longrun", true));
 	out.append(smsTh("Fax", "fax", false));

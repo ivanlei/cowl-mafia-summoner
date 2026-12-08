@@ -316,7 +316,7 @@ if (typeof document !== 'undefined') (function () {
 	/* Which cell is which, by name. Declared up here rather than beside the sorting, because the
 	 * Meat columns are written into their cells as well as sorted on. */
 	var COLUMN = {
-		name: 1, zone: 2, drops: 3, likely: 4, longrun: 5, fax: 6, wish: 7, mimic: 8, sword: 9
+		name: 1, zone: 2, likely: 3, longrun: 4, fax: 5, wish: 6, mimic: 7, sword: 8
 	};
 
 	/* The facet tokens a row carries, read once and padded at both ends: see smsPure.matches.
@@ -513,7 +513,6 @@ if (typeof document !== 'undefined') (function () {
 	}
 
 	function valueOf(tr, key) {
-		if (key === 'drops') return Number(cellText(tr, COLUMN.drops)) || 0;
 		/* Off the row, not off the cell: the cell says "1,000,000 +" and the number behind it is
 		 * already to hand. */
 		if (key === 'likely') return tr._l;

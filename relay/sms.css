@@ -170,8 +170,9 @@ body {
 .sms-th:hover { color: var(--sms-big); }
 .sms-arrow { color: var(--sms-note); font-size: 10px; margin-left: 3px; }
 /* Qualified by the table, because ".sms-table th, .sms-table td" above is a class AND a type
- * and so outranks a bare ".sms-num": for as long as the Drops column has existed its figures
- * have quietly been left-aligned, and nobody noticed on a single digit. A Meat column running
+ * and so outranks a bare ".sms-num": for as long as the drop-count column that used to sit
+ * here existed its figures were quietly left-aligned, and nobody noticed on a single digit. A
+ * Meat column running
  * from 0 to 25,000,000 is where it shows -- figures you cannot line up are figures you cannot
  * compare, which is the whole job of the column. */
 .sms-table th.sms-num, .sms-table td.sms-num { text-align: right; }

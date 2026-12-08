@@ -382,8 +382,8 @@ check(heads.length > 0 && heads.length === Object.keys(map).length,
 const outOfStep = heads.filter((key, i) => map[key] !== i + 1);
 check(outOfStep.length === 0, 'every heading is at the index the script reads it from'
 	+ (outOfStep.length ? ' -- out of step: ' + outOfStep.join(', ') : ''));
-check(map.likely === 4 && map.longrun === 5,
-	'and the two Meat columns are the fourth and fifth cells, right after Drops');
+check(map.likely === 3 && map.longrun === 4,
+	'and the two Meat columns are the third and fourth cells, right after Where');
 
 // Every row cache the sort comparator reads has to be SEEDED on every row, including the 127 that
 // drop nothing and so never reach the loop that fills the totals in. An undefined cache compares

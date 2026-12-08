@@ -105,9 +105,13 @@ not fights.
 ## What is on the page
 
 One row for every monster some route reaches and that has an id of its own —
-**1,461** — with its picture, its name linked to the wiki, where it lives, how
-many things it drops, what those drops are worth twice over, the three route
-columns and the Sword column. The ~900 monsters no route reaches get no row:
+**1,461** — with its picture, its name linked to the wiki, where it lives, what
+its drops are worth twice over, the three route columns and the Sword column.
+There was a Drops column, a count of the kinds of thing it drops, and it is
+gone: a tally is not a quantity anybody acts on, since two worthless drops
+outrank one worth a million, and the two Meat columns next to it already
+answered the question it was standing in for. Every drop is still listed in the
+panel, and the *drops something* filter still finds the rows that have any. The ~900 monsters no route reaches get no row:
 three columns saying no explain nothing.
 
 A monster's phylum and what it attacks with are *not* columns. They were, and
