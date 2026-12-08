@@ -86,8 +86,7 @@ string smsSearchable(smsMon row) {
 // which is why the whole catalogue can sit in the page at once.
 string smsRowJson(smsMon row) {
 	buffer j;
-	j.append("{\"id\":" + row.id);
-	j.append(",\"n\":\"" + smsJson(row.name) + "\"");
+	j.append("{\"n\":\"" + smsJson(row.name) + "\"");
 	j.append(",\"img\":\"" + smsJson(row.image) + "\"");
 	j.append(",\"ph\":\"" + smsJson(row.phylum) + "\"");
 	j.append(",\"el\":\"" + smsJson(row.element) + "\"");
@@ -97,7 +96,6 @@ string smsRowJson(smsMon row) {
 	j.append(",\"ik\":" + (row.instakill ? "1" : "0"));
 	j.append(",\"fact\":\"" + smsJson(smsPlain(row.fact)) + "\"");
 	j.append(",\"fk\":\"" + smsJson(row.factKind) + "\"");
-	j.append(",\"sw\":" + (row.canSword ? "1" : "0"));
 	j.append(",\"ret\":" + (row.retired ? "1" : "0"));
 
 	j.append(",\"st\":[");

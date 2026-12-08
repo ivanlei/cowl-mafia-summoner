@@ -296,6 +296,34 @@ check(rowFlags.has('retired'), 'the retired flag is one of them');
 // inserting a column in one file and not the other does -- and sorting silently sorts a
 // different column, with no error anywhere.
 const script = read('relay/sms.js');
+
+// Every field the page writes into a row's JSON has to be a field the panel reads. One that is
+// not costs the reader bytes on every one of 1,461 rows and tells nobody, which is how "id",
+// "sw", "bots" and "cats" went on being written for a while after the last thing that read them
+// was deleted. Checked in that direction only: a reader with no writer is a bug the panel shows
+// you the moment a row is opened, and `e` is the event object in half this script, so the set of
+// things counted as read is deliberately generous.
+const jsonBody = (page.match(/string smsRowJson\(smsMon row\) \{([\s\S]*?)\n\}/) || [])[1] || '';
+// The split point is the "d" key itself, which is a ROW key holding the array, so it goes with
+// the keys before it and the drop's own keys are everything after it.
+const dropMark = '\\"d\\":[';
+const dropsAt = jsonBody.indexOf(dropMark);
+const keysIn = (text) => new Set((text.match(/\\"([a-z]+)\\":/g) || [])
+	.map((m) => m.replace(/\\"/g, '').replace(':', '')));
+const splitAt = dropsAt < 0 ? jsonBody.length : dropsAt + dropMark.length;
+const rowKeys = keysIn(jsonBody.slice(0, splitAt));
+const dropKeys = keysIn(jsonBody.slice(splitAt));
+check(rowKeys.size > 0 && dropKeys.size > 0,
+	'smsRowJson was found and split into its row keys and its drop keys, got '
+	+ rowKeys.size + ' and ' + dropKeys.size);
+const readsRow = new Set((script.match(/\be\.([a-z]+)\b/g) || []).map((m) => m.slice(2)));
+const readsDrop = new Set((script.match(/\bd\.([a-z]+)\b/g) || []).map((m) => m.slice(2)));
+const deadRow = [...rowKeys].filter((k) => !readsRow.has(k));
+check(deadRow.length === 0, "every field a row's JSON carries is one the panel reads"
+	+ (deadRow.length ? ' -- written and never read: ' + deadRow.join(', ') : ''));
+const deadDrop = [...dropKeys].filter((k) => !readsDrop.has(k));
+check(deadDrop.length === 0, 'and the same for every field of a drop'
+	+ (deadDrop.length ? ' -- written and never read: ' + deadDrop.join(', ') : ''));
 const heads = (page.match(/smsTh\("[^"]*",\s*"([a-z]+)"/g) || [])
 	.map((m) => m.replace(/.*"([a-z]+)"$/, '$1'));
 const literal = (script.match(/var COLUMN = \{([^}]*)\}/) || [])[1] || '';
