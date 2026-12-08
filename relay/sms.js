@@ -650,18 +650,17 @@ if (typeof document !== 'undefined') (function () {
 			+ ' alt="' + esc(words) + '" title="' + esc(words) + '" loading="lazy">';
 	}
 
-	/* The Manuel's stat grid: three numbers down the left with an icon each and a flavour icon
-	 * beside them -- phylum, element, initiative -- plus a fourth row the Manuel has not got,
-	 * the Meat, because this page is answering what a monster is worth and the Meat is part of
-	 * that answer. A flavour the game has no icon for leaves its cell empty rather than
-	 * inventing a picture, so the numbers stay in a column either way. */
+	/* The Manuel's stat grid, and only what the Manuel puts in it: three numbers down the left
+	 * with an icon each, and a flavour icon beside them -- phylum, element, initiative. The
+	 * Meat had a fourth row here with the game's meat icon on it, which made the Meat the
+	 * loudest thing in the panel; it is a line in the text now, where the fight page keeps it.
+	 * A flavour the game has no icon for leaves its cell empty rather than inventing a picture,
+	 * so the numbers stay in a column either way. */
 	function manuelGrid(e) {
 		var rows = [
 			['nicesword', 'Attack Power', e.atk, smsPure.manuelPhylum(e.ph)],
 			['whiteshield', 'Defence', e.def, smsPure.manuelElement(e.el)],
-			['hp', 'Hit Points', e.hp, smsPure.manuelInit(e.init)],
-			['meat', 'Meat', e.mh > 0 ? (e.ml === e.mh ? e.ml : e.ml + '–' + e.mh) : 'none',
-				null]
+			['hp', 'Hit Points', e.hp, smsPure.manuelInit(e.init)]
 		];
 		var out = ['<div class="sms-manuel-grid">'];
 		rows.forEach(function (r) {
@@ -893,6 +892,13 @@ if (typeof document !== 'undefined') (function () {
 		if (facts.length) {
 			out.push('<ul class="sms-facts"><li>' + facts.join('</li><li>') + '</li></ul>');
 		}
+		/* The Meat in words under the facts, where the fight page puts it, rather than as a
+		 * fourth badge: it is a range more often than not, and a 30px icon made the one number
+		 * nobody came here for the loudest thing in the panel. "none" rather than nothing at
+		 * all, because a monster that drops no Meat is an answer and a missing line is not. */
+		out.push('<p class="sms-meat">Meat: ' + (e.mh > 0
+			? '<b>' + esc(e.ml === e.mh ? e.ml : e.ml + '–' + e.mh) + '</b>'
+			: '<span class="sms-none">none</span>') + '</p>');
 		out.push('</div>');
 		if (numbered) out.push(manuelGrid(e));
 		out.push('</div>');
