@@ -68,8 +68,9 @@ question is what a summon costs you:
 | wish | one of three monster summons a day, from a genie bottle or a pocket wish |
 | DNA Bank extract | 100 familiar experience and one of 11 daily egg slots |
 
-The row says whether each route reaches the monster; the panel behind a click
-says what it would cost.
+The row says whether each route reaches the monster. What each one costs is
+the table above and not repeated per monster: the answer is the same for every
+row, so the panel behind a click says nothing about it.
 
 **The three routes do not reach the same monsters.** A fax and an extraction
 both need a *copyable* monster; a wish does not, and 209 copyable monsters

@@ -270,7 +270,5 @@ body {
 .sms-drops .sms-num { text-align: right; white-space: nowrap; }
 .sms-drop-words { color: var(--sms-note); white-space: nowrap; }
 .sms-quest { color: var(--sms-part); -webkit-text-fill-color: var(--sms-part); font-size: 11px; }
-.sms-routes { margin: 0; padding-left: 1.1em; }
-.sms-routes li { margin: 2px 0; }
 .sms-fact { color: var(--sms-note); margin: 4px 0 0; font-style: italic; }
 .sms-chips { color: var(--sms-note); }

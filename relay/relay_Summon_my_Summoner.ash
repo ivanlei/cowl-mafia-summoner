@@ -94,15 +94,11 @@ string smsRowJson(smsMon row) {
 	j.append(",\"atk\":" + row.atk + ",\"def\":" + row.def + ",\"hp\":" + row.hp);
 	j.append(",\"ml\":" + row.meatLow + ",\"mh\":" + row.meatHigh);
 	j.append(",\"boss\":" + (row.boss ? "1" : "0"));
-	j.append(",\"wish\":" + (row.wishable ? "1" : "0"));
 	j.append(",\"ik\":" + (row.instakill ? "1" : "0"));
 	j.append(",\"fact\":\"" + smsJson(smsPlain(row.fact)) + "\"");
 	j.append(",\"fk\":\"" + smsJson(row.factKind) + "\"");
-	j.append(",\"fax\":" + (row.canFax ? "1" : "0"));
-	j.append(",\"copy\":" + (row.copyable ? "1" : "0"));
 	j.append(",\"sw\":" + (row.canSword ? "1" : "0"));
 	j.append(",\"ret\":" + (row.retired ? "1" : "0"));
-	j.append(",\"s\":" + row.samples);
 
 	j.append(",\"st\":[");
 	foreach i, t in row.subTypes {
@@ -118,16 +114,6 @@ string smsRowJson(smsMon row) {
 	foreach i, g in row.groups {
 		if (i > 0) j.append(",");
 		j.append("\"" + smsJson(g) + "\"");
-	}
-	j.append("],\"bots\":[");
-	foreach i, b in row.bots {
-		if (i > 0) j.append(",");
-		j.append("\"" + smsJson(b) + "\"");
-	}
-	j.append("],\"cats\":[");
-	foreach i, c in row.botCats {
-		if (i > 0) j.append(",");
-		j.append("\"" + smsJson(c) + "\"");
 	}
 	j.append("],\"d\":[");
 	foreach i, d in row.drops {
@@ -160,7 +146,8 @@ string smsRowJson(smsMon row) {
 // --- the table ----------------------------------------------------------------------------------
 
 // Where it lives, in the width of a column: one zone, and a count of the rest.
-// The whole list is in the panel, and all of it is in the find box either way.
+// The whole list is in the panel's Where It Lives, and all of it is in the find
+// box either way.
 string smsZoneCell(smsMon row) {
 	if (count(row.zones) == 0) return "<span class='sms-none'>nowhere</span>";
 	string first = row.zones[0];
@@ -354,8 +341,8 @@ void smsFilters(buffer out, smsMon [int] all) {
 	// same places, and a worse one: onlyfax's "Twitch Tower" named 5 monsters where the Tower
 	// holds 59, one of its 5 lives in the Defiled Cyrpt instead, and easyfax files all 466 of
 	// its own under the literal "None". Where a category does name a real zone of KoLmafia's it
-	// now feeds the places above (see the fold in smsCatalogue); the rest are still searchable
-	// in the find box and still named in the panel's Filed under line.
+	// now feeds the places above (see the fold in smsCatalogue); the rest are still in the find
+	// box, which is the only place left that knows them.
 
 	out.append("<div class='sms-panel-foot'><button type='button' class='sms-btn'"
 		+ " id='sms-clear'>Clear all</button></div>\n");
