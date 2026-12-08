@@ -199,6 +199,20 @@ void main() {
 	smsZonePlaces(tree, "SomeNewZone", unknown);
 	check(unknown contains "SomeNewZone", "an unknown code is its own place, so nothing is lost");
 
+	// The sub-headings the filter box groups the places under: a place name -> the name at the
+	// top of its chain, which is the one division already in the data and the thing
+	// smsZonePlaces leaves out of the names on purpose.
+	string [string] roots = smsPlaceRoots(tree);
+	check(roots["Christmas 2017"] == "Removed Areas",
+		"a retired zone is headed by the root that says so, got " + roots["Christmas 2017"]);
+	check(roots["Spookyraven (Second Floor)"] == "Seaside Town"
+		&& roots["Spookyraven Manor"] == "Seaside Town",
+		"a floor and the manor above it land under the same heading, three levels up");
+	check(roots["Seaside Town"] == "Seaside Town",
+		"a root heads itself, which is what puts town proper in with the rest of town");
+	check(count(roots) == count(tree),
+		"every zone in the tree has a heading, got " + count(roots) + " of " + count(tree));
+
 	// Nothing in, nothing out, and no error -- the shapes the page sees when the fetch fails or
 	// the cache was never written.
 	check(count(smsParseZoneList("")) == 0, "no zone list parses to no zones");

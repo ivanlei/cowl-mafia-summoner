@@ -111,7 +111,7 @@ There was a Drops column, a count of the kinds of thing it drops, and it is
 gone: a tally is not a quantity anybody acts on, since two worthless drops
 outrank one worth a million, and the two Meat columns next to it already
 answered the question it was standing in for. Every drop is still listed in the
-panel, and the *drops something* filter still finds the rows that have any. The
+panel, and the *has drops* filter still finds the rows that have any. The
 ~900 monsters no route reaches get no row: three columns saying no explain
 nothing.
 
@@ -372,7 +372,7 @@ monsters whose zone really is Town do live in town proper.
 | Spookyraven Manor | 56 | **50** | 0 — no such group |
 | Elemental International Airport | 48 | **48** | 0 — no such group |
 
-That leaves **106 groups, the largest 58**. (The right-hand figures count the
+That leaves **107 groups, the largest 58**. (The right-hand figures count the
 page's own rows; the left-hand ones every copyable monster, which is a slightly
 wider set, so they sit a little above.)
 
@@ -410,11 +410,33 @@ instead, where the root of the chain is what decides it.
 in, and any category a bot files it under — including the categories that no
 longer have a filter of their own.
 
-**Filters** group by what you can summon it with — *fax*, *wish*, *mimic*,
-*locked*, *none*, all one group, so ticking two shows rows with *either* — then
-a handful of flags (can be instakilled, has a fact, lives nowhere, drops
-something, retired from the game) and where it lives, which is the 106 groups
-above. Ticks within a group are *any*; across groups, *all*.
+**Filters** are four groups, and the rule throughout is that ticks within a
+group are *any* while ticks across groups are *all*.
+
+*Can summon with* — **fax**, **wish**, **mimic**, **locked**, **none** — is one
+group, so ticking two shows the rows with either. *Cannot summon with* —
+**fax**, **wish**, **mimic** — is the same three routes answered the other way,
+and it is a **second** group rather than three more ticks in the first for
+exactly that rule: asked inside the first group, *wish* and *can't fax* would
+OR and narrow nothing, where as two groups they ask for the wishable monsters
+no bot carries, which is the question somebody ticking both has in mind. The
+mimic tick in either group waits until the DNA Bank has been read, since an
+unread bank is not a no.
+
+*Also* is the flags: **has drops**, **has BofA**, **can instakill**, **must
+summon** (it lives nowhere, so a summon is the only way to meet it) and
+**retired**.
+
+*Where it lives* is the 107 places above, in one group — a monster lives in one
+or two of them, so splitting them across groups would AND a tick from each and
+show nothing — sub-headed inside it by the root of each place's chain, which is
+the division already in the data and the one thing the place names themselves
+leave out on purpose. That is what gathers the 24 Christmas years and White
+Wednesday under *Removed Areas* and the Spookyraven floors, the Monorail and
+the Airport under *Seaside Town*. The 18 roots that name a single place would
+be a heading above one tick, half of them repeating it word for word, so those
+places share one *Everywhere Else* heading at the end: 14 headings for 107
+names.
 
 ## Refresh the DNA Bank
 

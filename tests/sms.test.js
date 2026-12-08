@@ -74,6 +74,19 @@ check(sms.matches(wishOnly, picked('rt-fax', 'rt-wish'))
 check(!sms.matches(wishOnly, picked('rt-wish', 'zg-the-bat-hole')),
 	'and a place still narrows it, because that is a different group');
 
+// The can't-fax/can't-wish/can't-mimic ticks are a group of their own for exactly that reason.
+// Asked inside the rt- group, "wishable" and "no bot faxes it" would OR and answer with every
+// row that is either; as two groups they AND and answer with the wishable rows no bot faxes,
+// which is the question somebody ticking both is asking.
+const wishNoFax = row('rt-wish nt-fax nt-mimic fl-retired');
+check(sms.matches(wishNoFax, picked('rt-wish', 'nt-fax')),
+	'wishable AND not faxable narrows to the rows that are both');
+check(!sms.matches(beanbat, picked('rt-wish', 'nt-fax')),
+	'and leaves out a row a bot can fax');
+check(sms.matches(wishNoFax, picked('nt-fax', 'nt-mimic'))
+	&& !sms.matches(wishNoFax, picked('nt-wish')),
+	'the three negatives OR among themselves, like the three routes they answer');
+
 // A token must match whole. Without the padding, " zg-the-sea " would be found inside
 // " zg-the-sealed-tomb " and a filter would quietly show rows it was never asked for.
 check(!sms.matches(row('zg-the-sealed-tomb'), picked('zg-the-sea')),
@@ -303,11 +316,23 @@ const written = new Set();
 });
 // The prefixes the page builds with a slug after them, which the regexes above cannot see whole.
 ['zg', 'fl'].forEach((p) => written.add(p));
-const known = new Set(['rt', 'zg', 'fl']);
+const known = new Set(['rt', 'nt', 'zg', 'fl']);
 const strays = Array.from(written).filter((g) => !known.has(g));
 check(strays.length === 0, 'every filter prefix the page writes is one of ours'
 	+ (strays.length ? ' -- stray: ' + strays.join(', ') : ''));
 check(written.has('rt'), 'and the route prefix is among them, so the group really exists');
+check(written.has('nt'), 'and so is the one for the same routes answered the other way');
+
+// The negatives are the three routes exactly, no more and no fewer: a fourth negative with no
+// positive beside it, or a route whose negative was forgotten, is a filter box that answers one
+// half of a question and not the other.
+const routeWords = (t) => new Set((page.match(new RegExp("'" + t + "-([a-z]+)'", 'g')) || [])
+	.map((m) => m.slice(t.length + 2, -1)));
+const negatives = Array.from(routeWords('nt')).sort();
+check(negatives.join(',') === 'fax,mimic,wish',
+	'the negatives are fax, wish and mimic, got ' + negatives.join(','));
+check(negatives.every((w) => routeWords('rt').has(w)),
+	'and every one of them answers a route the page also offers the other way');
 
 // A prefix being right is not the same as a token being right, and this is where that cost
 // something: the flags group offered fl-can-be-instakilled, fl-drops-something,

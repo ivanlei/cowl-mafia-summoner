@@ -37,6 +37,17 @@ string smsFacets(smsMon row) {
 	if (row.samples > 0) f.append(" rt-locked");
 	if (!row.canFax && !row.wishable && row.samples != 0) f.append(" rt-none");
 
+	// The same three routes answered the other way, and a SECOND group ("nt-") rather than three
+	// more ticks in the first, because the filter ORs within a group and ANDs across them: in one
+	// group "wish" and "can't fax" would ask for either and narrow nothing, where as two groups
+	// they ask for the wishable monsters a bot cannot fax, which is the question.
+	if (!row.canFax) f.append(" nt-fax");
+	if (!row.wishable) f.append(" nt-wish");
+	// Reading an unknown as "cannot", the same way rt-none does. Before the DNA Bank has been
+	// read every row's samples is -1, so every row carries this one -- which is why the tick is
+	// not offered until the bank has been read (see smsFilters).
+	if (row.samples != 0) f.append(" nt-mimic");
+
 	foreach i, g in row.groups {
 		f.append(" zg-" + smsSlug(g));
 	}
@@ -285,6 +296,71 @@ void smsFilterGroupTokens(buffer out, string heading, string prefix, int [string
 	out.append("</div></div>\n");
 }
 
+// One sub-heading's worth of place ticks. Tokens from the slug of the label, exactly as
+// smsFilterGroup derives them, since a place's row derives its own the same way.
+void smsPlaceCluster(buffer out, string prefix, string heading, int [string] counts) {
+	out.append("<div class='sms-places'><div class='sms-sub-head'>" + smsAttr(heading)
+		+ "</div>\n");
+	foreach label, n in counts {
+		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='"
+			+ prefix + "-" + smsSlug(label) + "'> " + smsAttr(label)
+			+ " <span class='sms-count'>" + n + "</span></label>\n");
+	}
+	out.append("</div>\n");
+}
+
+// The places, which are ONE group to the filter and sub-headed inside it.
+//
+// One group because a monster lives in one or two places: split into two groups, a tick from
+// each would be ANDed and ask for a monster in both. Sub-headed because a hundred-odd names in
+// one alphabetical strip is a thing to scroll rather than to read, and the root of each place's
+// chain -- which smsZonePlaces leaves out of the names on purpose -- is the division already in
+// the data. See smsPlaceRoots.
+void smsFilterPlaces(buffer out, string heading, string prefix, int [string] counts,
+	string [string] rootOf) {
+	if (count(counts) == 0) return;
+	// No tree, so no roots: every place is the raw zone code smsZonePlaces fell back to, and
+	// there would be a heading of one above every tick. The flat list is what that path showed
+	// before the sub-headings existed and is still the right answer for it.
+	if (count(rootOf) == 0) {
+		smsFilterGroup(out, heading, prefix, counts, true);
+		return;
+	}
+
+	// Both levels in key order, so the headings and the names under each read alphabetically
+	// without a sort anywhere.
+	int [string, string] byRoot;
+	int [string] sized;
+	foreach label, n in counts {
+		string top = (rootOf contains label) ? rootOf[label] : label;
+		byRoot[top, label] = n;
+		sized[top] = sized[top] + 1;
+	}
+	// A root naming one single place is not worth a heading: 18 of the 31 are, half of them
+	// repeating the tick underneath word for word ("Astral Plane" over "Astral Plane"). They
+	// gather under one heading at the end instead, where they still read alphabetically.
+	string loner = "Everywhere Else";
+	int [string, string] clustered;
+	foreach top, label, n in byRoot {
+		if (sized[top] > 1) clustered[top, label] = n;
+		else clustered[loner, label] = n;
+	}
+
+	out.append("<div class='sms-group'><div class='sms-group-head'>" + heading + "</div>\n");
+	out.append("<div class='sms-ticks sms-ticks-tall'>\n");
+	// The columns live INSIDE the scrolling box, never on it: see sms.css.
+	out.append("<div class='sms-ticks-cols'>\n");
+	foreach top in clustered {
+		if (top == loner) continue;
+		smsPlaceCluster(out, prefix, top, clustered[top]);
+	}
+	// Last rather than in its alphabetical place among the roots, because it is the leftovers
+	// of the division rather than one more part of it.
+	if (clustered contains loner) smsPlaceCluster(out, prefix, loner, clustered[loner]);
+	out.append("</div>\n");
+	out.append("</div></div>\n");
+}
+
 void smsFilters(buffer out, smsMon [int] all) {
 	int [string] areas;
 	// Keyed by the token a row carries, not by the prose beside the tick; see
@@ -296,6 +372,9 @@ void smsFilters(buffer out, smsMon [int] all) {
 	int withMimic = 0;
 	int locked = 0;
 	int neither = 0;
+	int noFax = 0;
+	int noWish = 0;
+	int noMimic = 0;
 
 	foreach i, row in all {
 		foreach j, g in row.groups {
@@ -312,16 +391,19 @@ void smsFilters(buffer out, smsMon [int] all) {
 		if (row.samples == 0) withMimic = withMimic + 1;
 		if (row.samples > 0) locked = locked + 1;
 		if (!row.canFax && !row.wishable && row.samples != 0) neither = neither + 1;
+		if (!row.canFax) noFax = noFax + 1;
+		if (!row.wishable) noWish = noWish + 1;
+		if (row.samples != 0) noMimic = noMimic + 1;
 	}
 
 	flagText["boss"] = "a boss";
-	flagText["instakill"] = "can be instakilled";
-	flagText["fact"] = "has a Book of Facts fact";
-	flagText["nozone"] = "lives nowhere";
-	flagText["drops"] = "drops something";
+	flagText["instakill"] = "can instakill";
+	flagText["fact"] = "has BofA";
+	flagText["nozone"] = "must summon";
+	flagText["drops"] = "has drops";
 	// Its zone's root is Removed: gone from the game, so a summon is the only way to meet it
 	// ever again. 264 rows, which is why it is a flag and not a place group of its own.
-	flagText["retired"] = "retired from the game";
+	flagText["retired"] = "retired";
 
 	out.append("<div id='sms-panel' class='sms-panel' hidden>\n");
 
@@ -351,8 +433,29 @@ void smsFilters(buffer out, smsMon [int] all) {
 	}
 	out.append("</div></div>\n");
 
+	// The same three routes answered the other way. A group of its own, not three more ticks
+	// above: see the nt- tokens in smsFacets for why that is the difference between a useful
+	// question and one that narrows nothing.
+	out.append("<div class='sms-group'><div class='sms-group-head'>Cannot Summon With</div>\n");
+	out.append("<div class='sms-ticks'>\n");
+	out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='nt-fax'>"
+		+ " fax <span class='sms-count'>" + noFax + "</span></label>\n");
+	out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='nt-wish'>"
+		+ " wish <span class='sms-count'>" + noWish + "</span></label>\n");
+	// Unread, the bank makes this every row on the page, which is not an answer; same reason
+	// the mimic tick above waits for it.
+	if (haveBank) {
+		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='nt-mimic'>"
+			+ " mimic <span class='sms-count'>" + noMimic + "</span></label>\n");
+	}
+	out.append("</div></div>\n");
+
 	smsFilterGroupTokens(out, "Also", "fl", flags, flagText, false);
-	smsFilterGroup(out, "Where It Lives", "zg", areas, true);
+	// smsZones() a second time -- the catalogue has already read it -- rather than a global
+	// holding the tree between the two. The cache file it just wrote is fresh by definition, so
+	// this is a reread and a parse of a 200-line file and never a fetch, which is a cheaper price
+	// than hidden state that the tests would then have to arrange.
+	smsFilterPlaces(out, "Where It Lives", "zg", areas, smsPlaceRoots(smsZones()));
 	// There is no group for a bot's own categories any more. They were a second grouping of the
 	// same places, and a worse one: onlyfax's "Twitch Tower" named 5 monsters where the Tower
 	// holds 59, one of its 5 lives in the Defiled Cyrpt instead, and easyfax files all 466 of

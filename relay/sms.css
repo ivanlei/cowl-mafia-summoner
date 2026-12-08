@@ -135,7 +135,10 @@ body {
  * no height limit at all, which is what makes "16em auto" fill the WIDTH and then grow down. */
 .sms-ticks-tall {
 	display: block;
-	max-height: 13em;
+	/* 13em while the places were one flat alphabetical strip, where the height only decided how
+	 * much of a scroll it took. With the sub-headings it decides how many of them are on screen
+	 * at once, and 13em showed one and a half. */
+	max-height: 20em;
 	overflow-y: auto;
 	padding-right: 4px;
 }
@@ -144,6 +147,10 @@ body {
  * Psychoses" measures 277px in a 208px column -- and break-inside keeps the two lines together
  * instead of splitting one tick across two columns. */
 .sms-ticks-tall .sms-tick { display: block; white-space: normal; break-inside: avoid; }
+/* One sub-heading and its places, kept whole in one column: a heading at the foot of a column
+ * with its own names at the head of the next is worse than an uneven pair of columns. */
+.sms-places { break-inside: avoid; margin-bottom: 7px; }
+.sms-sub-head { font-weight: 600; color: var(--sms-note); margin-bottom: 1px; }
 .sms-tick { cursor: pointer; white-space: nowrap; }
 .sms-count { color: var(--sms-note); font-size: 11px; }
 .sms-panel-foot { margin-top: 8px; }

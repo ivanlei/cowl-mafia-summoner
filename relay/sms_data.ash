@@ -651,6 +651,28 @@ void smsZonePlaces(smsZone [string] tree, string code, boolean [string] into) {
 	}
 }
 
+// Every place name smsZonePlaces can produce -> the name at the top of its chain.
+//
+// What the filter box's sub-headings are built from. The places are one group to the filter and
+// have to stay one -- a monster lives in one or two of them, so ANDing a tick from one half of a
+// split against a tick from the other would ask for a monster in both and show nothing -- but a
+// hundred-odd names in one alphabetical strip is a thing to scroll rather than to read. The
+// division already in the data is the root that smsZonePlaces deliberately leaves OUT of the
+// names themselves (see its own comment): the Christmas years and White Wednesday under Removed
+// Areas, the Spookyraven floors and the Monorail under Seaside Town.
+//
+// Keyed by the name, since a name is all a row carries. No two zones in the tree share a
+// description today, so that key is unambiguous; if two ever did, the later line in zonelist
+// would decide the sub-heading and nothing else would change.
+string [string] smsPlaceRoots(smsZone [string] tree) {
+	string [string] roots;
+	foreach code, z in tree {
+		string top = smsZoneRoot(tree, code);
+		roots[z.desc] = (tree contains top) ? tree[top].desc : top;
+	}
+	return roots;
+}
+
 // --- where a monster is found -----------------------------------------------------------------
 
 // monster -> the zones it appears in, and the wider areas those sit in.
