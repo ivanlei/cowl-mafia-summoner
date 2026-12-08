@@ -1,0 +1,8 @@
+# Irrat's item prices, which the Meat columns are worked out from by default.
+# Without it the page still draws, on KoLmafia's own stored prices, and says so.
+#
+# The branch is named on purpose. KoLmafia's project id is "<user>-<repo>-<branch>"
+# and getRepoId() appends nothing when the branch is absent, so a line without
+# "master" resolves to a folder nobody has -- and mafia clones a SECOND copy
+# beside the checkout already there.
+github libraryaddict/KolItemPrices master

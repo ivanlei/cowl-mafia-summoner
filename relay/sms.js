@@ -52,22 +52,38 @@ var smsPure = (function () {
 
 	/* --- what a kill is worth -------------------------------------------------------------- */
 
-	/* A row's drops, as the Meat columns read them out of the data-d attribute: flag:rate:price
-	 * per drop, pipe between. See smsDropPack for why the column has its own copy rather than
-	 * waiting on the big JSON block. */
+	/* A row's drops, as the Meat columns read them out of the data-d attribute:
+	 * flag:rate:price:mafiaPrice per drop, pipe between. See smsDropPack for why the column has
+	 * its own copy rather than waiting on the big JSON block. */
 	function unpack(packed) {
 		if (!packed) return [];
 		return packed.split('|').map(function (one) {
 			var bits = one.split(':');
+			var price = Number(bits[2]) || 0;
 			return {
 				flag: bits[0],
 				rate: Number(bits[1]) || 0,
-				price: Number(bits[2]) || 0,
-				/* The count is written only when it is not 1, so a missing fourth field is
+				/* The page's own price, which is Irrat's unless its file had none for the
+				 * item. */
+				price: price,
+				/* KoLmafia's, written only when it differs -- so an empty or absent fourth
+				 * field means the two sources agree, not that there is no price. Reading it as
+				 * 0 would zero the Meat columns for 36% of drops the moment the tick went on.
+				 * It is written empty rather than left off only when a count follows it, which
+				 * needs the place held. */
+				priceMafia: bits[3] === '' || bits[3] === undefined ? price
+					: Number(bits[3]) || 0,
+				/* The count is written only when it is not 1, so a missing fifth field is
 				 * not a missing answer -- it is the ordinary drop that gives one. */
-				each: Number(bits[3]) || 1
+				each: Number(bits[4]) || 1
 			};
 		});
+	}
+
+	/* Which of a drop's two prices a given source means. One function, so the columns, the panel
+	 * and the tests cannot come to different views of what "mafia" means. */
+	function priceAt(drop, source) {
+		return source === 'mafia' ? drop.priceMafia : drop.price;
 	}
 
 	/* The chance of one drop landing on one kill at a given +item%, exactly as KoLmafia's own
@@ -129,7 +145,13 @@ var smsPure = (function () {
 	 * the Tin of Submardines is 1,113,299 against 2,200 at +250% and 25 kills, and all but 2,200
 	 * of that is a 0.1% key nobody is going to see.
 	 *
-	 * `opt` is {item, kills, conditional}. Conditional drops are left out unless asked for: they
+	 * `opt` is {item, kills, conditional, source}. `source` picks which of the two prices every
+	 * drop carries is multiplied -- 'mafia' for KoLmafia's own stored ones, anything else for the
+	 * page's default, Irrat's. Nothing else in here changes with it: the rates, the rounding and
+	 * the skip reasons are the same arithmetic either way, so the two sources can disagree about
+	 * a price and never about a chance.
+	 *
+	 * Conditional drops are left out unless asked for: they
 	 * are 602 of the 3,861 drops here but 48% of all the Meat, because they are quest items with
 	 * mall prices, and they only fall at all while their quest is open. Counting them by default
 	 * would put a few hundred thousand Meat against monsters that, today, drop nothing of the
@@ -164,12 +186,13 @@ var smsPure = (function () {
 				skipped.multi = true;
 				likelySkipped.multi = true;
 			}
-			mean += chance * opt.kills * each * d.price;
+			var price = priceAt(d, opt.source);
+			mean += chance * opt.kills * each * price;
 			var whole = likelyCount(chance, opt.kills, each);
-			likely += whole * d.price;
+			likely += whole * price;
 			/* Only worth marking when there was Meat to lose: a drop nobody can sell rounding to
 			 * nothing costs the reader nothing either. */
-			if (whole === 0 && d.price > 0) likelySkipped.unlikely = true;
+			if (whole === 0 && price > 0) likelySkipped.unlikely = true;
 		});
 		return {
 			mean: mean,
@@ -244,6 +267,7 @@ var smsPure = (function () {
 		matches: matches,
 		mimicOrder: mimicOrder,
 		unpack: unpack,
+		priceAt: priceAt,
 		dropChance: dropChance,
 		likelyCount: likelyCount,
 		killValue: killValue,
@@ -403,6 +427,7 @@ if (typeof document !== 'undefined') (function () {
 	var itemIn = document.getElementById('sms-item');
 	var killsIn = document.getElementById('sms-kills');
 	var condIn = document.getElementById('sms-cond');
+	var mafiaIn = document.getElementById('sms-mafia-prices');
 
 	var STORE = 'sms-worth';
 
@@ -420,6 +445,10 @@ if (typeof document !== 'undefined') (function () {
 		if (typeof was.item === 'number') itemIn.value = String(was.item);
 		if (typeof was.kills === 'number') killsIn.value = String(was.kills);
 		condIn.checked = !!was.conditional;
+		/* Never un-tick a DISABLED tick. The page ticks and disables it when Irrat's prices are
+		 * not installed, and a remembered 'irrat' from a machine that had them would otherwise
+		 * set the page to a source it has not got. */
+		if (!mafiaIn.disabled) mafiaIn.checked = was.source === 'mafia';
 	}
 
 	function saveSettings(opt) {
@@ -436,7 +465,8 @@ if (typeof document !== 'undefined') (function () {
 		return {
 			item: isFinite(item) ? item : 0,
 			kills: isFinite(kills) && kills > 0 ? Math.floor(kills) : 0,
-			conditional: condIn.checked
+			conditional: condIn.checked,
+			source: mafiaIn.checked ? 'mafia' : 'irrat'
 		};
 	}
 
@@ -465,7 +495,7 @@ if (typeof document !== 'undefined') (function () {
 		}
 	}
 
-	[itemIn, killsIn, condIn].forEach(function (el) {
+	[itemIn, killsIn, condIn, mafiaIn].forEach(function (el) {
 		el.addEventListener('input', value);
 		el.addEventListener('change', value);
 	});
@@ -552,10 +582,16 @@ if (typeof document !== 'undefined') (function () {
 	 * smsPure.dropChance, so the two cannot disagree. */
 	function dropTable(drops, opt) {
 		if (!drops.length) return '<p class="sms-none">It drops nothing.</p>';
+		/* Irrat's file is the only one of the two that knows how many copies moved, so those
+		 * columns appear on its tab and nowhere else. An empty pair of columns on KoLmafia's
+		 * tab would be a question rather than an answer. */
+		var volume = opt.source !== 'mafia';
 		var out = ['<table class="sms-drops">'];
 		out.push('<thead><tr><th></th><th>Item</th><th class="sms-num">Rate</th><th></th>' +
 			'<th class="sms-num">Per ' + (opt.kills === 1 ? 'kill' : opt.kills + ' kills') +
-			'</th><th class="sms-num">Meat each</th><th class="sms-num">Likely</th>' +
+			'</th><th class="sms-num">Meat each</th>' +
+			(volume ? '<th class="sms-num">Sold/wk</th><th class="sms-num">Last sold</th>' : '') +
+			'<th class="sms-num">Likely</th>' +
 			'<th class="sms-num">Long run</th></tr></thead><tbody>');
 		var total = 0;
 		var likelyTotal = 0;
@@ -577,13 +613,18 @@ if (typeof document !== 'undefined') (function () {
 			}
 			if (left) { skipped[left] = true; likelySkipped[left] = true; }
 			var got = chance === null ? 0 : chance * opt.kills * each;
-			var meat = got * d.p;
+			/* The price this tab is about. "pm" is written only when the two sources disagree,
+			 * so a missing one means KoLmafia's price IS the one above -- the same shorthand
+			 * the row attribute uses, and the same trap if it were read as zero. */
+			var price = opt.source === 'mafia' && typeof d.pm === 'number' ? d.pm : d.p;
+			var from = opt.source === 'mafia' ? (d.pmf || d.pf) : d.pf;
+			var meat = got * price;
 			total += meat;
 			/* Through the same function the row's Likely column uses, so the working and the
 			 * total it explains cannot drift apart. */
 			var whole = chance === null ? 0 : smsPure.likelyCount(chance, opt.kills, each);
-			likelyTotal += whole * d.p;
-			if (chance !== null && whole === 0 && d.p > 0) likelySkipped.unlikely = true;
+			likelyTotal += whole * price;
+			if (chance !== null && whole === 0 && price > 0) likelySkipped.unlikely = true;
 
 			out.push('<tr><td><img src="/images/itemimages/' + esc(d.img) + '" alt=""></td>');
 			/* The count as the data writes it rather than as its mean: a row that gives 8-12
@@ -612,25 +653,39 @@ if (typeof document !== 'undefined') (function () {
 			 *
 			 * No price is not a missing answer: an untradeable item nobody can autosell is
 			 * genuinely worth no Meat, and 299 of the drops here are that. */
-			out.push('<td class="sms-num sms-aside"' + (d.p > 0
-				? ' title="' + esc(d.pf + ' price') + '"' : '') + '>' +
-				(d.p > 0 ? smsPure.meatText(d.p)
+			out.push('<td class="sms-num sms-aside"' + (price > 0
+				? ' title="' + esc(from + ' price') + '"' : '') + '>' +
+				(price > 0 ? smsPure.meatText(price)
 					: '<span class="sms-none">&mdash;</span>') + '</td>');
+			/* Zero sold is the point of this column, not a gap in it, so it reads as a plain 0
+			 * -- 46% of priced items sold nothing last week, and those are exactly the prices
+			 * worth distrusting. A dash means something else entirely: Irrat's file has no row
+			 * for the item, so nobody counted rather than nobody bought. */
+			if (volume) {
+				var counted = typeof d.sv === 'number';
+				out.push('<td class="sms-num sms-aside">' + (counted
+					? smsPure.countText(d.sv)
+					: '<span class="sms-none">&mdash;</span>') + '</td>');
+				out.push('<td class="sms-num sms-aside">' + (counted && d.sl > 0
+					? smsPure.meatText(d.sl)
+					: '<span class="sms-none">&mdash;</span>') + '</td>');
+			}
 			/* A zero here is the point of the column rather than a gap in it, so it is written
 			 * as a zero and the title says how many items that nothing stands for. */
 			out.push('<td class="sms-num"' +
-				(chance === null || d.p === 0 ? '' : ' title="' +
+				(chance === null || price === 0 ? '' : ' title="' +
 					esc(smsPure.countText(whole) + (whole === 1 ? ' item' : ' items')) + '"') +
-				'>' + (chance === null || d.p === 0
-					? '<span class="sms-none">&mdash;</span>' : smsPure.meatText(whole * d.p)) +
+				'>' + (chance === null || price === 0
+					? '<span class="sms-none">&mdash;</span>' : smsPure.meatText(whole * price)) +
 				'</td>');
 			out.push('<td class="sms-num sms-aside">' +
-				(chance === null || d.p === 0
+				(chance === null || price === 0
 					? '<span class="sms-none">&mdash;</span>' : smsPure.meatText(meat)) +
 				'</td></tr>');
 		});
-		out.push('</tbody><tfoot><tr><td colspan="6">Worth, at +' + esc(opt.item) +
-			'% item drop</td><td class="sms-num">' + smsPure.meatText(likelyTotal) +
+		out.push('</tbody><tfoot><tr><td colspan="' + (volume ? 8 : 6) + '">Worth, at +' +
+			esc(opt.item) + '% item drop</td><td class="sms-num">' +
+			smsPure.meatText(likelyTotal) +
 			'</td><td class="sms-num sms-aside">' + smsPure.meatText(total) + '</td></tr>');
 		out.push('</tfoot></table>');
 		/* The panel leads with Likely, so it is Likely's omissions the words underneath explain. */
@@ -639,9 +694,47 @@ if (typeof document !== 'undefined') (function () {
 		return out.join('');
 	}
 
+	/* The drops of whichever monster is open, kept so a tab click can re-price the table without
+	 * going back to the row and re-parsing its JSON. */
+	var shownDrops = null;
+
+	/* The same drops at both prices, one tab each.
+	 *
+	 * A tab is a LOOK, not a setting: clicking one re-draws this table and nothing else. The tick
+	 * in the toolbar is the only thing that re-prices the 1,461 rows behind the modal, and a
+	 * reader comparing two sources inside a popup has not asked for the page to move under it.
+	 * The tab that opens is the one the tick selects, so the popup and the row's own Meat cells
+	 * never disagree at first sight.
+	 *
+	 * No strip at all when Irrat's prices are not installed: both tabs would be the same numbers
+	 * with no sales column, which is a choice that does not exist. The disabled tick is the same
+	 * judgement in the toolbar. */
+	function dropTabs(drops, source) {
+		if (mafiaIn.disabled) return dropTable(drops, tabOptions('mafia'));
+		var tab = function (key, label) {
+			var on = source === key;
+			return '<button type="button" class="sms-tab" role="tab" data-src="' + key +
+				'" aria-selected="' + (on ? 'true' : 'false') +
+				'" tabindex="' + (on ? '0' : '-1') + '">' + label + '</button>';
+		};
+		return '<div class="sms-tabs" role="tablist">' +
+			tab('irrat', 'Irrat') + tab('mafia', 'KoLmafia') + '</div>' +
+			'<div id="sms-drops" role="tabpanel">' +
+			dropTable(drops, tabOptions(source)) + '</div>';
+	}
+
+	/* The toolbar's settings with one source swapped in. Not a mutation of options(): the tick
+	 * stays where the reader left it. */
+	function tabOptions(source) {
+		var opt = options();
+		opt.source = source;
+		return opt;
+	}
+
 	function show(tr) {
 		var e = factsFor(tr);
 		if (!e) return;
+		shownDrops = e.d;
 		var out = [];
 		out.push('<div class="sms-modal-head">');
 		out.push('<img src="/images/adventureimages/' + esc(e.img) + '" alt="">');
@@ -688,7 +781,7 @@ if (typeof document !== 'undefined') (function () {
 			out.push('</p>');
 		}
 
-		out.push('<h3>Drops</h3>' + dropTable(e.d, options()));
+		out.push('<h3>Drops</h3>' + dropTabs(e.d, options().source));
 
 		out.push('<h3>Where It Lives</h3>');
 		if (e.z.length) {
@@ -728,6 +821,21 @@ if (typeof document !== 'undefined') (function () {
 			e.preventDefault();
 			show(tr);
 		}
+	});
+	/* Delegated, because the strip is rewritten with the rest of the modal on every open. */
+	modalBody.addEventListener('click', function (e) {
+		var tab = e.target.closest ? e.target.closest('.sms-tab') : null;
+		if (!tab || !shownDrops) return;
+		var want = tab.getAttribute('data-src');
+		var strip = tab.parentNode;
+		var tabs = strip.querySelectorAll('.sms-tab');
+		for (var i = 0; i < tabs.length; i += 1) {
+			var on = tabs[i] === tab;
+			tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
+			tabs[i].tabIndex = on ? 0 : -1;
+		}
+		document.getElementById('sms-drops').innerHTML =
+			dropTable(shownDrops, tabOptions(want));
 	});
 	document.getElementById('sms-close').addEventListener('click', hide);
 	document.getElementById('sms-modal-back').addEventListener('click', hide);

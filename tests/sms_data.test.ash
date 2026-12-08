@@ -337,14 +337,34 @@ void main() {
 	// The exact strings tests/sms.test.js parses back. The two files are the two halves of one
 	// format: ASH writes it into the row's attribute, the browser reads it out, and nothing in
 	// between would notice them drifting apart. Pinned on both sides with the same literals.
+	// The arguments are (item, rate, flag, price, priceFrom, priceMafia, priceMafiaFrom, ...),
+	// so each of these carries BOTH sources' prices, as a real row does.
 	smsDrop [int] packMe;
-	packMe[0] = new smsDrop($item[seal-clubbing club], 25.0, "", 100, "mall");
+	packMe[0] = new smsDrop($item[seal-clubbing club], 25.0, "", 100, "irrat", 100, "mall");
 	check(smsDropPack(packMe) == ":25.00:100",
 		"an ordinary drop packs as flag, rate, price, got " + smsDropPack(packMe));
-	packMe[0] = new smsDrop($item[seal-clubbing club], 0.33, "f", 7180727, "mall");
-	packMe[1] = new smsDrop($item[seal-clubbing club], 100.0, "c", 1001, "mall");
+	packMe[0] = new smsDrop($item[seal-clubbing club], 0.33, "f", 7180727, "irrat", 7180727, "mall");
+	packMe[1] = new smsDrop($item[seal-clubbing club], 100.0, "c", 1001, "irrat", 1001, "mall");
 	check(smsDropPack(packMe) == "f:0.33:7180727|c:100.00:1001",
 		"two drops pack pipe separated, got " + smsDropPack(packMe));
+
+	// KoLmafia's price as a fourth field, and ONLY when the two sources disagree about the drop.
+	// 36% of prices are identical and every one of them is when Irrat's file is not installed,
+	// so writing the figure twice would be ~27KB of attribute repeating itself. The script reads
+	// an absent fourth field as "the same as the third" -- read as 0 instead, ticking the box
+	// would zero a third of the page.
+	packMe.clear();
+	packMe[0] = new smsDrop($item[seal-clubbing club], 25.0, "", 100, "irrat", 90, "mall");
+	check(smsDropPack(packMe) == ":25.00:100:90",
+		"a drop the two sources price differently packs both, got " + smsDropPack(packMe));
+	// A parked price at full width. KoLmafia's feed carries 36 items above a hundred billion
+	// Meat and its ceiling is 999,999,999,999, so the figure has to pack whole rather than
+	// overflow or round -- none of those items is a monster drop today, but the widest real
+	// disagreement on the page is already 44,444,444 against Irrat's 20,000,000.
+	packMe[0] = new smsDrop($item[seal-clubbing club], 0.33, "f", 110000000, "irrat",
+		999999999949, "mall");
+	check(smsDropPack(packMe) == "f:0.33:110000000:999999999949",
+		"and a parked mall price packs whole, got " + smsDropPack(packMe));
 	// Two decimals, and exactly two: a 0.33% drop rounded to 0.3% is a tenth off on the richest
 	// rows on the page, and no drop in KoLmafia's data has a third decimal to lose.
 	check(smsDropPack(packMe).contains_text("0.33"), "a rate keeps both of its decimals");
@@ -354,23 +374,65 @@ void main() {
 	// nothing. A drop built without the field at all leaves it at ASH's 0.0 and must pack the
 	// same as a 1 -- the first version wrote ":0.0" on every ordinary drop in the catalogue.
 	smsDrop [int] countMe;
-	countMe[0] = new smsDrop($item[time residue], 100.0, "m", 3300, "mall", 3.0, "3");
-	check(smsDropPack(countMe) == "m:100.00:3300:3.0",
+	countMe[0] = new smsDrop($item[time residue], 100.0, "m", 3300, "irrat", 3300, "mall",
+		0, 0, true, 3.0, "3");
+	check(smsDropPack(countMe) == "m:100.00:3300::3.0",
 		"a multidrop packs its count too, got " + smsDropPack(countMe));
-	countMe[0] = new smsDrop($item[time residue], 100.0, "m", 3300, "mall", 1.5, "1-2");
-	check(smsDropPack(countMe) == "m:100.00:3300:1.5",
+	countMe[0] = new smsDrop($item[time residue], 100.0, "m", 3300, "irrat", 3300, "mall",
+		0, 0, true, 1.5, "1-2");
+	check(smsDropPack(countMe) == "m:100.00:3300::1.5",
 		"a range packs its midpoint, not its spec, got " + smsDropPack(countMe));
-	countMe[0] = new smsDrop($item[seal-clubbing club], 25.0, "", 100, "mall", 1.0, "");
+	countMe[0] = new smsDrop($item[seal-clubbing club], 25.0, "", 100, "irrat", 100, "mall",
+		0, 0, true, 1.0, "");
 	check(smsDropPack(countMe) == ":25.00:100",
 		"a count of one writes nothing, got " + smsDropPack(countMe));
+	// The place-holding empty field is the whole reason the count sits last. With a count after
+	// it the colon has to be there or the count is read as KoLmafia's price; with nothing after
+	// it there is no place to hold, which is why the three cases above pack three different
+	// shapes from the same two prices.
+	countMe[0] = new smsDrop($item[time residue], 100.0, "m", 3300, "irrat", 2900, "mall",
+		0, 0, true, 3.0, "3");
+	check(smsDropPack(countMe) == "m:100.00:3300:2900:3.0",
+		"both prices and a count, got " + smsDropPack(countMe));
 
-	// smsPriceOf cannot be pinned against a fixture -- the prices are the game's and they move
-	// daily -- so the invariant is checked instead, over every drop in the real catalogue: the
-	// source a drop claims is the source its price actually came from. That catches the fallback
-	// order silently inverting, which is the way this would go wrong.
+	// --- Irrat's price file ------------------------------------------------------------------
+
+	// Against a fixture, because the real file is somebody else's data and moves daily. The
+	// shapes it has to survive are all in there: the "Last Updated:" line, a block of comments,
+	// a price of -1 and a row with no id.
+	string priceRaw = file_to_buffer("sms_item_prices_sample.txt").to_string();
+	check(priceRaw.length() > 200, "the price fixture loaded");
+	smsItemPrice [int] feed = smsParseItemPrices(priceRaw);
+	// Five of the six data rows: the one with no id in the first column is dropped rather than
+	// filed under 0, which is the same rule the bot lists follow.
+	check(count(feed) == 5, "5 rows parse, got " + count(feed));
+	check(feed contains 48 && feed[48].price == 140 && feed[48].sold == 37
+		&& feed[48].lastSold == 135, "a row's price, weekly sales and last sold are all read");
+	// Zero sold is an answer and has to survive as one: it is the 46% of priced items that
+	// nobody bought, which is the whole reason this file is worth reading.
+	check(feed contains 1650 && feed[1650].sold == 0 && feed[1650].price == 2400000,
+		"a priced item that sold nothing keeps both facts");
+	// -1 is how Irrat writes "no price", the same way KoLmafia's own feed does. Stored as 0 so
+	// every reader can ask "> 0" and nobody has to remember the sentinel -- read literally it
+	// would be a drop worth minus one Meat, which would subtract from a row's Long run.
+	check(feed contains 1595 && feed[1595].price == 0,
+		"a -1 price reads as no price, got " + (feed contains 1595 ? feed[1595].price : -999));
+	// The rest of that row still says something, so it is kept: the item exists and sold three.
+	check(feed contains 1595 && feed[1595].sold == 3 && feed[1595].lastSold == 7200,
+		"and its sales are kept anyway, since the row existing is itself information");
+	// The not-installed path. An empty file is not an error and not an empty answer dressed up
+	// as a real one -- it is the whole reason smsItemPricesRead exists beside this.
+	check(count(smsParseItemPrices("")) == 0, "an empty file parses to nothing, without erroring");
+	check(count(smsParseItemPrices("Last Updated:\t1796688000\n# nothing else\n")) == 0,
+		"and so does a file with only its header");
+
+	// Neither price function can be pinned against a fixture -- the prices are the game's and
+	// they move daily -- so the invariant is checked instead: the source a drop claims is the
+	// source its price actually came from. That catches the fallback order silently inverting,
+	// which is the way this would go wrong.
 	int checked; int wrong; string firstWrong;
 	foreach thing in $items[seal-clubbing club, seal tooth, Mer-kin rollpin] {
-		smsPrice got = smsPriceOf(thing);
+		smsPrice got = smsPriceMafia(thing);
 		checked = checked + 1;
 		boolean ok;
 		if (got.from == "mall") ok = got.price == historical_price(thing) && got.price > 0;
@@ -385,6 +447,32 @@ void main() {
 	check(checked == 3 && wrong == 0,
 		"a price says where it came from and came from where it says" + (wrong > 0
 			? ", but " + firstWrong : ""));
+
+	// The same invariant for the Irrat source, where there is one more link in the chain. Done
+	// against a fixture feed rather than the installed file, so it holds on a machine that has
+	// never installed Irrat's prices -- which is the case the fallback exists for.
+	smsItemPrice [int] fake;
+	fake[$item[seal-clubbing club].to_int()] = new smsItemPrice(4242, 7, 4000);
+	smsPrice irr = smsPriceIrrat($item[seal-clubbing club], fake);
+	check(irr.from == "irrat" && irr.price == 4242,
+		"a price Irrat has comes from Irrat, got " + irr.from + " at " + irr.price);
+	// An item the feed names but has no price for falls through, rather than reading as free.
+	fake[$item[seal tooth].to_int()] = new smsItemPrice(0, 0, 0);
+	smsPrice fell = smsPriceIrrat($item[seal tooth], fake);
+	check(fell.from != "irrat" && fell.price == smsPriceMafia($item[seal tooth]).price,
+		"a row with no price falls through to KoLmafia's answer, got " + fell.from);
+	// And with no feed at all, every price IS KoLmafia's -- the not-installed page, which must
+	// be exactly the page this was before Irrat's file was ever read.
+	smsItemPrice [int] empty;
+	int same; int differed;
+	foreach thing in $items[seal-clubbing club, seal tooth, Mer-kin rollpin] {
+		smsPrice a = smsPriceIrrat(thing, empty);
+		smsPrice b = smsPriceMafia(thing);
+		if (a.price == b.price && a.from == b.from) same = same + 1;
+		else differed = differed + 1;
+	}
+	check(same == 3 && differed == 0,
+		"with no feed installed the Irrat source is the KoLmafia source, " + differed + " differed");
 
 	// What Refresh writes and smsBank() reads back. Tab separated so a monster's name, which can
 	// hold anything, never has to appear in it at all.

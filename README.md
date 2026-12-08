@@ -18,8 +18,21 @@ command for installing a script project, which a terminal has no idea about:
 git checkout https://github.com/ivanlei/cowl-mafia-summoner
 ```
 
-It arrives in the relay menu as **Summon my Summoner**. Nothing else is needed:
-no other script, no shared stylesheet, no build step and no CDN.
+It arrives in the relay menu as **Summon my Summoner**. There is no shared
+stylesheet, no build step and no CDN — but one other project comes along with
+it. `dependencies.txt` at the root names `libraryaddict/KolItemPrices`, which
+mafia reads on checkout and again whenever that file changes in an update, so
+Irrat's price file arrives with this page and the Meat columns have their
+default source. A copy you already have is left where it is:
+`ScriptManager.installDependency` returns the moment the project's folder
+exists and clones only when it does not.
+
+The branch on that line is deliberate. Mafia's project id is
+`<user>-<repo>-<branch>` and `GitManager.getRepoId()` appends nothing when the
+branch is null, so a line reading only `github libraryaddict/KolItemPrices`
+looks for a `libraryaddict-KolItemPrices` nobody has — and clones a *second*
+copy beside the `libraryaddict-KolItemPrices-master` already there. Anyone
+writing a dependency line of their own wants the branch on it.
 
 Mafia copies only the folders it knows — `scripts`, `data`, `images`, `relay`,
 `ccs`, `planting` — so what lands is `relay/` and nothing else. The tests and
@@ -41,6 +54,14 @@ in the CLI, and the lists arrive in `data/`.
 **The Mimic column reads `?` until the bank has been read**, which is the
 Refresh button below, and that needs a Chest Mimic as your familiar. A `?` is
 not a *no*: it says this page has not looked.
+
+**The Meat columns want Irrat's price file**, `data/irrats_item_prices.txt`,
+which the dependency above installs. It is read off the disk rather than
+fetched — `git update` is what keeps it current — so it costs the page no
+request. Without it the page still draws every number, on KoLmafia's own
+stored prices instead, with the *KoLmafia prices* tick ticked and disabled and
+a line at the top saying why. Nothing is estimated and nothing is missing in
+that state; it is the coarser of the two sources, described below.
 
 **The page reaches the network, which a relay page usually does not.** Twice,
 for two of KoLmafia's own data files: `monsters.txt` for how many of an item a
@@ -106,7 +127,9 @@ disagree, which is why there are two of them. Set **+item** to the item drop
 bonus you will be wearing for these fights and **kills** to how many you mean
 to get. Nothing is read off your character: +item is what you will be wearing
 *then*, which is rarely what you have on while reading this page, and a number
-of kills is a plan rather than a fact. Both are remembered across a reload.
+of kills is a plan rather than a fact. Both are remembered across a reload, as
+is the **KoLmafia prices** tick beside them, which picks which of the two price
+sources below the Meat is worked out from.
 
 A drop's chance is KoLmafia's own formula — its rate raised by +item and
 capped at 100%.
@@ -117,10 +140,15 @@ capped at 100%.
   what one batch of this size most likely hands you.
 
 The gap between them is a rare drop of an expensive item. At +250% and 25
-kills the Tin of Submardines is **1,113,299** long run and **2,200** likely:
-all but 2,200 of that is a 0.1% sardine can key listed at 44 million, which
+kills the Tin of Submardines is **502,188** long run and **2,200** likely:
+all but 2,200 of that is a 0.1% sardine can key priced at 20 million, which
 you will see once in forty batches. Sorting by Long run puts those rows at the
 top of the page; sorting by Likely puts monsters you can actually farm there.
+
+That row is also the plainest look at the two price sources. Tick *KoLmafia
+prices* and its Long run becomes **1,113,299**, because mafia's feed holds the
+same key at 44 million — and Irrat's file adds what mafia's cannot: nobody
+bought one last week, and the last one that sold went for 19,999,999.
 
 The rounding is not arbitrary. For a drop rate *p* over *n* kills the count is
 Binomial(*n*, *p*), whose median is always floor(*np*) or ceil(*np*) — so
@@ -128,7 +156,7 @@ rounding picks the right one of the two. Checked against the exact median
 summed from the pmf over 64 rate/kill pairs: rounding is wrong 8 times and
 flooring 15, never by more than one item. Because rounding goes up as well as
 down, Likely can exceed Long run on a row whose drops sit just past a half
-(the ghastly organist reads 1,027,638 against 999,093).
+(the ghastly organist reads 1,008,000 against 980,000).
 
 **A multidrop gives several of the item, and the count is not in KoLmafia's
 API.** Krakrox the Barbarian's row in mafia's own monster data reads `3 time
@@ -158,10 +186,46 @@ midpoint and the panel still shows `×8-12`, since the data was never more
 precise than that. Krakrox at 25 kills reads 247,500 rather than the 82,500 he
 read before.
 
-Prices are KoLmafia's stored mall prices, not a mall search: a search is a
-request to the game and this asks after 3,861 items every time the page is
-drawn. Where there is no mall price, an untradeable item's autosell stands in;
-299 drops have neither and are honestly worth nothing.
+**Prices come from one of two sources and the *KoLmafia prices* tick picks
+which.** Neither is a mall search: a search is a request to the game, and this
+asks after 3,861 items every time the page is drawn. Unticked, which is the
+default, the figure is Irrat's — `data/irrats_item_prices.txt`, from the
+`libraryaddict/KolItemPrices` the Install section installs for you. Ticked, it
+is KoLmafia's own stored mall price: the ask on the 5th cheapest copy, as
+recorded by whoever last searched for one.
+
+Irrat's is the default for two reasons, both measured over the two files as
+they stand today:
+
+- **Mafia's feed reports a parked price as a market price.** 36 of its items
+  are above 100 billion Meat. Long run multiplies a drop rate by that figure,
+  so one item nobody is really selling can carry a whole row — the sardine can
+  key above is the mild version of it.
+- **Mafia's feed has no volume at all.** 3,930 of Irrat's 8,561 items — 46% —
+  sold nothing in the last week, and mafia's feed cannot tell you which, so a
+  price nobody has ever paid reads exactly like one somebody pays daily.
+
+It is not a wholesale re-pricing, which is the other half of why it can be the
+default: the median ratio between the two is exactly 1.000, 36% of prices are
+identical and 92% are within a factor of two. The disagreement is concentrated
+at the cheap end and at the parked prices, which is the correction worth
+having, and is why the popup shows both rather than only the winner.
+
+Irrat's own header is explicit that its prices are for valuation and not for
+maximising profit: they ignore `well_stocked` and store limits. That is the
+right trade for a page answering "is this worth summoning". Its `last checked`
+column also refreshes only every three days for an item whose price has not
+moved, so a figure can be older than it looks — and neither source shows its
+age here.
+
+Either way the fallback is the same chain, one link longer for Irrat: its
+price, then KoLmafia's stored mall price, then an untradeable item's autosell,
+then nothing. So the Irrat source can never be worse covered than the tick —
+the 87 items its file writes as `-1`, and anything missing from it, fall
+through to the exact figure the tick would give. On today's 3,861 drops that
+middle link never fires: every drop mafia prices, Irrat prices too. 73 are an
+autosell either way, and 299 have no price from either and are honestly worth
+nothing.
 
 Some things are *not* counted, and a **+** beside a number says so — hover it
 for which. The two columns carry their own marker, because Likely leaves out
@@ -203,9 +267,9 @@ bosses and not one of them is copyable. Both halves are still tested, because
 that is a fact about this week's `monsters.txt` and not a rule.
 
 Worth knowing against the exclusions above: the sword **does** copy conditional
-and pickpocket-only drops out of the marked table. A row's Value with the tick
-off is therefore a floor for what the sword route would actually yield, not an
-estimate of it.
+and pickpocket-only drops out of the marked table. A row's Value with *count
+conditional drops* off is therefore a floor for what the sword route would
+actually yield, not an estimate of it.
 
 **The Wish column** is KoLmafia's `NOWISH` flag, which is how the game states
 it too: the wiki keeps a list of the monsters you *cannot* wish for rather than
@@ -222,7 +286,15 @@ behaves (pickpocket only, conditional, a fixed rate), how many of it those
 kills should yield, what one of it sells for, and both of the totals that
 multiplies out to — the row's two numbers are sums nobody can check from the
 outside, so the panel shows the working, every factor stated, through the same
-code as the columns; the monster's attack, defence,
+code as the columns. That drop table is a tab per price source, so the two can
+be read against each other on one monster without re-pricing the 1,461 rows
+behind the panel. A tab opens on whichever source the tick has selected, so the
+panel and the row's own cells agree at first sight, and clicking the other tab
+changes nothing else — not the row, not the tick. Irrat's tab carries the two
+columns its file has and mafia's feed has not: how many sold in the last week,
+and what the last one went for. A drop that sold nothing reads `0`, which is
+the whole point of the column, while one Irrat's file has no row for at all
+reads `—`. Then the monster's attack, defence,
 HP and meat — computed at your level, so a scaling monster's numbers are the
 ones you would actually face; every zone it appears in; its Book of Facts
 fact; and each route it has with what that route costs.
@@ -380,9 +452,14 @@ It pins the Value arithmetic in the same way: the +item formula and its 100%
 cap, a fixed-rate drop refusing to scale, every flag that cannot be counted
 and the marker each one raises, and the two number formats — because a 0.1%
 drop over one kill printed as "0" next to 44,444 Meat is the panel
-contradicting itself. And because a column was inserted in the middle of the
-table, it checks that the headings the page writes and the column map the
-script sorts by are the *same list*: out of step, sorting silently sorts a
+contradicting itself. The pack each row carries its drops in now has an
+optional field in the *middle* — a second price, written only where the two
+sources disagree — so the ASH that writes that pack and the script that reads
+it are pinned against each other over both forms of it, empty field and all,
+and `killValue` is pinned at each source against the same skipped set. And
+because a column was inserted in the middle of the table, it checks that the
+headings the page writes and the column map the script sorts by are the *same
+list*: out of step, sorting silently sorts a
 different column and nothing anywhere says so.
 
 ## Licence

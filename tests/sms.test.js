@@ -105,6 +105,20 @@ const two = sms.unpack('f:0.33:7180727|c:100.00:1001');
 check(two.length === 2 && two[0].flag === 'f' && two[0].rate === 0.33 && two[1].flag === 'c',
 	'two drops unpack in order, with their flags');
 
+// Two prices per drop, and the shorthand between them. KoLmafia's is written only where the two
+// sources disagree -- 36% of prices are identical, and every one of them is on a machine with no
+// Irrat file -- so an absent or empty fourth field means "the same", never "nothing". Read as 0
+// instead, ticking the box would zero a third of the page, which is the bug this pins.
+check(one[0].priceMafia === 100, 'a drop with no fourth field prices the same from both sources');
+check(sms.unpack(':25.00:100:')[0].priceMafia === 100, 'and so does an empty fourth field');
+const gap = sms.unpack('f:0.33:110000000:999999999949');
+check(gap[0].price === 110000000 && gap[0].priceMafia === 999999999949,
+	"the parked-price case: Irrat's figure and KoLmafia's, both whole");
+check(sms.priceAt(gap[0], 'irrat') === 110000000 && sms.priceAt(gap[0], 'mafia') === 999999999949,
+	'and priceAt picks the one its source names');
+check(sms.priceAt(gap[0], undefined) === 110000000,
+	"no source named is the page's default, which is Irrat's");
+
 // The formula is KoLmafia's own: rate x (100 + item) / 100, capped at 100%.
 check(sms.dropChance('', 25, 0) === 0.25, 'at +0% a 25% drop is a quarter');
 check(sms.dropChance('', 25, 100) === 0.5, 'at +100% it is a half');
@@ -201,12 +215,40 @@ check(sms.likelyCount(0.25, 25, 0) === 6, 'a count of nothing is read as one, no
 check(sms.likelyCount(0.25, 25) === sms.likelyCount(0.25, 25, 1),
 	'no count at all and a count of one are the same answer');
 
-// The pack carries a count only where it is not 1, which is 79 drops of 3,861.
-const several = sms.unpack('m:100.00:3300:3.0');
-check(several[0].each === 3, 'a fourth field is the count');
+// The pack carries a count only where it is not 1, which is 79 drops of 3,861. It is the FIFTH
+// field, behind KoLmafia's price, because the optional field has to be the last one -- and when
+// a count follows an agreed price the empty fourth field is still written, to hold the place.
+const several = sms.unpack('m:100.00:3300::3.0');
+check(several[0].each === 3, 'a fifth field is the count');
+check(several[0].priceMafia === 3300, 'and the empty fourth field is not read as the count');
 check(sms.unpack(':25.00:100')[0].each === 1, 'and a missing one is the ordinary single drop');
-const mixed = sms.unpack(':25.00:100|m:100.00:3300:1.5');
+const mixed = sms.unpack(':25.00:100|m:100.00:3300::1.5');
 check(mixed[0].each === 1 && mixed[1].each === 1.5, 'one drop can carry it and the next not');
+const bothAndCount = sms.unpack('m:100.00:3300:2900:3.0');
+check(bothAndCount[0].price === 3300 && bothAndCount[0].priceMafia === 2900
+	&& bothAndCount[0].each === 3, 'two prices and a count all read in their own places');
+
+// The tick re-prices every row from what the page already sent, so killValue has to read the
+// source and nothing else about it may move: same rates, same rounding, same markers. 40 kills of
+// a 25% drop is 10 of the item either way, so the two totals differ by exactly the price ratio.
+const twoPriced = { flag: '', rate: 25, price: 100, priceMafia: 90 };
+const atIrrat = sms.killValue([twoPriced], { item: 0, kills: 40, conditional: false,
+	source: 'irrat' });
+const atMafia = sms.killValue([twoPriced], { item: 0, kills: 40, conditional: false,
+	source: 'mafia' });
+check(atIrrat.mean === 1000 && atMafia.mean === 900,
+	'the two sources price the same ten items at 1000 and 900');
+check(atIrrat.likely === 1000 && atMafia.likely === 900, 'and Likely follows the same way');
+check(atIrrat.skipped.join() === atMafia.skipped.join(),
+	'and neither source leaves anything out the other keeps');
+// The marker for a drop that rounds away is about Meat lost, so it has to follow the source too:
+// a drop worth nothing from one source and something from the other is only worth marking once.
+const oneSided = { flag: '', rate: 0.1, price: 7180727, priceMafia: 0 };
+check(sms.killValue([oneSided], { item: 0, kills: 1, conditional: false, source: 'irrat' })
+	.likelySkipped.indexOf('unlikely') >= 0, 'a rich drop rounding away is marked');
+check(sms.killValue([oneSided], { item: 0, kills: 1, conditional: false, source: 'mafia' })
+	.likelySkipped.indexOf('unlikely') < 0,
+	'and the same drop with no price from the other source is not');
 
 // A drop with no Meat on it rounding away is not something the reader lost, so it raises no mark.
 const worthless = { flag: '', rate: 0.1, price: 0 };

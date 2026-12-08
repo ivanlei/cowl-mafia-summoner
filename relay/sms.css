@@ -214,7 +214,13 @@ body {
 .sms-modal-back { position: absolute; inset: 0; background: var(--sms-shade); }
 .sms-modal-box {
 	position: relative;
-	max-width: 44em;
+	/* 46em, not 44: the Irrat tab's drops table carries two columns the other one does not and
+	   at 44em it was 8px too wide, so the box grew a horizontal scrollbar -- measured in a real
+	   WebKit, where it shows and the Chromium pane's own layout does not say so. The box is
+	   shrink-to-fit, so a popup that does not need the width does not take it. Measured: the
+	   Irrat tab scrolls sideways below 620px of viewport and the other below 500, so an iPad in
+	   portrait (768) is clear and a phone is not -- which a ten-column table may be. */
+	max-width: 46em;
 	max-height: 86vh;
 	overflow-y: auto;
 	padding: 14px 18px 16px;
@@ -244,6 +250,30 @@ body {
 .sms-stats { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 0; }
 .sms-stat { white-space: nowrap; }
 .sms-stat b { font-weight: normal; color: var(--sms-note); }
+/* The two price sources, one tab each. Built like .sms-btn rather than as a new kind of control,
+   and marked by aria-selected the same way the filter buttons use aria-pressed -- one way of
+   saying "this one is on" across the page. */
+.sms-tabs { display: flex; gap: 4px; margin: 0 0 6px; }
+.sms-tab {
+	font: inherit;
+	padding: 2px 10px;
+	cursor: pointer;
+	color: var(--sms-note);
+	/* Beside every colour this page sets on text, for the reason .sms-none states: a text fill
+	   is what actually paints glyphs, and something in iPadOS Safari's stack sets one. */
+	-webkit-text-fill-color: var(--sms-note);
+	background: var(--sms-panel);
+	border: 1px solid var(--sms-edge);
+	border-radius: 3px;
+}
+.sms-tab:hover { background: var(--sms-hover); }
+.sms-tab[aria-selected="true"] {
+	color: var(--sms-ink);
+	-webkit-text-fill-color: var(--sms-ink);
+	border-color: var(--sms-rule);
+	font-weight: bold;
+}
+
 .sms-drops { border-collapse: collapse; width: 100%; }
 .sms-drops td, .sms-drops th { padding: 1px 6px 1px 0; vertical-align: middle; }
 .sms-drops th { text-align: left; font-weight: normal; color: var(--sms-note); }

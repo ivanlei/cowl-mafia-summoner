@@ -1,0 +1,17 @@
+Last Updated:	1796688000
+
+# Hand-written in the shape of Irrat's irrats_item_prices.txt. No account's state can be in
+# here. The parser never resolves an id to an item, so these are numbers and nothing else,
+# chosen to cover the shapes it has to tell apart: a plain row, a price of -1, a row that
+# sold nothing, and a row with no id at all.
+#
+# The real file opens with that "Last Updated:" line and a block of comments, both of which
+# have to fall out of the parse without being named -- the first has two columns, not five.
+#
+# Item ID	Last Checked	Price	Sold in last week	Price last sold
+48	1796472081	140	37	135
+1650	1796472081	2400000	0	2250000
+1595	1796472081	-1	3	7200
+1526	1796558442	100	1587	100
+	1796472081	999	1	999
+12457	1796688048	24000	84	25000
