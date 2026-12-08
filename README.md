@@ -27,7 +27,34 @@ their fixtures stay behind in the checkout under `git/`, which is right for
 using the page and not enough for working on it: `tools/dev-install.sh` is what
 puts those where KoLmafia's CLI and the tests can read them.
 
-## Why both routes on one page
+## What it needs
+
+A KoLmafia new enough to install script projects. Type `git list` in the CLI:
+if it answers, you are fine, and if it calls the command unknown, update first.
+
+**The Fax columns need KoLmafia to have the bots' lists**, which it downloads
+the first time you ask it about a fax and not before. Until then the page is
+not wrong so much as uninformed — every Fax cell reads *no*, because as far as
+the data goes no bot carries anything. Open the Fax panel once, or run `faxbot`
+in the CLI, and the lists arrive in `data/`.
+
+**The Mimic column reads `?` until the bank has been read**, which is the
+Refresh button below, and that needs a Chest Mimic as your familiar. A `?` is
+not a *no*: it says this page has not looked.
+
+**The page reaches the network, which a relay page usually does not.** Twice,
+for two of KoLmafia's own data files: `monsters.txt` for how many of an item a
+multidrop gives, and `zonelist.txt` for what a zone is called and what it sits
+inside. Neither is in this repository, both are fetched from KoLmafia's own
+source, each is cached for a week in `data/`, and a failed fetch is never fatal
+— the page falls back to what it showed before either existed. Nothing else
+here talks to anything; the Refresh button is the only thing that touches the
+game.
+
+Drawing all 1,461 rows takes about eight tenths of a second, the fetch
+included.
+
+## Why all three routes on one page
 
 The DNA Bank has no relay page at all, and KoLmafia stores nothing about it. As
 measured on 2026-12-06, its extract list runs to **1,443** monsters, **1,434**
