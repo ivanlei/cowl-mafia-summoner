@@ -42,14 +42,12 @@ string smsFacets(smsMon row) {
 	foreach i, g in row.groups {
 		f.append(" zg-" + smsSlug(g));
 	}
-	foreach i, c in row.botCats {
-		f.append(" bc-" + smsSlug(c));
-	}
 	if (row.boss) f.append(" fl-boss");
 	if (row.instakill) f.append(" fl-instakill");
 	if (row.fact != "") f.append(" fl-fact");
 	if (count(row.zones) == 0) f.append(" fl-nozone");
 	if (count(row.drops) > 0) f.append(" fl-drops");
+	if (row.retired) f.append(" fl-retired");
 	return f.to_string().substring(1, f.length());
 }
 
@@ -105,6 +103,7 @@ string smsRowJson(smsMon row) {
 	j.append(",\"fax\":" + (row.canFax ? "1" : "0"));
 	j.append(",\"copy\":" + (row.copyable ? "1" : "0"));
 	j.append(",\"sw\":" + (row.canSword ? "1" : "0"));
+	j.append(",\"ret\":" + (row.retired ? "1" : "0"));
 	j.append(",\"s\":" + row.samples);
 
 	j.append(",\"st\":[");
@@ -258,12 +257,37 @@ void smsFilterGroup(buffer out, string heading, string prefix, int [string] coun
 	out.append("</div></div>\n");
 }
 
+// The same thing for a group whose token is NOT the slug of its label.
+//
+// smsFilterGroup derives the token from the label, which is right wherever the ROW derives its
+// token the same way from the same text -- a phylum, an element, a place all do. The flags do
+// not: a row says " fl-boss" and the label beside the tick is prose, so deriving the tick's
+// token from "can be instakilled" produced fl-can-be-instakilled against a row carrying
+// fl-instakill, and every tick in that group matched nothing at all. Counts come in keyed by the
+// token, with the prose alongside, so the two halves cannot drift again -- and
+// tests/sms.test.js pins that the tokens here are exactly the ones smsFacets writes.
+void smsFilterGroupTokens(buffer out, string heading, string prefix, int [string] counts,
+	string [string] labels, boolean tall) {
+	if (count(counts) == 0) return;
+	out.append("<div class='sms-group'><div class='sms-group-head'>" + heading + "</div>\n");
+	out.append("<div class='sms-ticks" + (tall ? " sms-ticks-tall" : "") + "'>\n");
+	foreach token, n in counts {
+		string label = labels contains token ? labels[token] : token;
+		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='"
+			+ prefix + "-" + token + "'> " + smsAttr(label)
+			+ " <span class='sms-count'>" + n + "</span></label>\n");
+	}
+	out.append("</div></div>\n");
+}
+
 void smsFilters(buffer out, smsMon [int] all) {
 	int [string] phyla;
 	int [string] elements;
 	int [string] areas;
-	int [string] cats;
+	// Keyed by the token a row carries, not by the prose beside the tick; see
+	// smsFilterGroupTokens.
 	int [string] flags;
+	string [string] flagText;
 	int withFax = 0;
 	int withWish = 0;
 	int withMimic = 0;
@@ -276,20 +300,27 @@ void smsFilters(buffer out, smsMon [int] all) {
 		foreach j, g in row.groups {
 			areas[g] = areas[g] + 1;
 		}
-		foreach j, c in row.botCats {
-			cats[c] = cats[c] + 1;
-		}
-		if (row.boss) flags["a boss"] = flags["a boss"] + 1;
-		if (row.instakill) flags["can be instakilled"] = flags["can be instakilled"] + 1;
-		if (row.fact != "") flags["has a Book of Facts fact"] = flags["has a Book of Facts fact"] + 1;
-		if (count(row.zones) == 0) flags["lives nowhere"] = flags["lives nowhere"] + 1;
-		if (count(row.drops) > 0) flags["drops something"] = flags["drops something"] + 1;
+		if (row.boss) flags["boss"] = flags["boss"] + 1;
+		if (row.instakill) flags["instakill"] = flags["instakill"] + 1;
+		if (row.fact != "") flags["fact"] = flags["fact"] + 1;
+		if (count(row.zones) == 0) flags["nozone"] = flags["nozone"] + 1;
+		if (count(row.drops) > 0) flags["drops"] = flags["drops"] + 1;
+		if (row.retired) flags["retired"] = flags["retired"] + 1;
 		if (row.canFax) withFax = withFax + 1;
 		if (row.wishable) withWish = withWish + 1;
 		if (row.samples == 0) withMimic = withMimic + 1;
 		if (row.samples > 0) locked = locked + 1;
 		if (!row.canFax && !row.wishable && row.samples != 0) neither = neither + 1;
 	}
+
+	flagText["boss"] = "a boss";
+	flagText["instakill"] = "can be instakilled";
+	flagText["fact"] = "has a Book of Facts fact";
+	flagText["nozone"] = "lives nowhere";
+	flagText["drops"] = "drops something";
+	// Its zone's root is Removed: gone from the game, so a summon is the only way to meet it
+	// ever again. 264 rows, which is why it is a flag and not a place group of its own.
+	flagText["retired"] = "retired from the game";
 
 	out.append("<div id='sms-panel' class='sms-panel' hidden>\n");
 
@@ -321,12 +352,14 @@ void smsFilters(buffer out, smsMon [int] all) {
 
 	smsFilterGroup(out, "Phylum", "ph", phyla, true);
 	smsFilterGroup(out, "Attacks With", "el", elements, false);
-	smsFilterGroup(out, "Also", "fl", flags, false);
+	smsFilterGroupTokens(out, "Also", "fl", flags, flagText, false);
 	smsFilterGroup(out, "Where It Lives", "zg", areas, true);
-	// Kept beside ours rather than instead of them: a bot's own grouping says
-	// something no game datum does -- which monsters its operator thought belong
-	// together -- and the bots do not agree with each other about it.
-	smsFilterGroup(out, "A Bot's Own Category", "bc", cats, true);
+	// There is no group for a bot's own categories any more. They were a second grouping of the
+	// same places, and a worse one: onlyfax's "Twitch Tower" named 5 monsters where the Tower
+	// holds 59, one of its 5 lives in the Defiled Cyrpt instead, and easyfax files all 466 of
+	// its own under the literal "None". Where a category does name a real zone of KoLmafia's it
+	// now feeds the places above (see the fold in smsCatalogue); the rest are still searchable
+	// in the find box and still named in the panel's Filed under line.
 
 	out.append("<div class='sms-panel-foot'><button type='button' class='sms-btn'"
 		+ " id='sms-clear'>Clear all</button></div>\n");

@@ -739,6 +739,13 @@ if (typeof document !== 'undefined') (function () {
 			out.push('<p class="sms-none">Nowhere you can walk to &mdash; a summon is the only' +
 				' way to meet it.</p>');
 		}
+		/* Said here rather than left to the zone names: a reader who does not recognise
+		   "Christmas 2017" as gone from the game cannot tell this row from a live one, and
+		   for a retired monster the summon is not a shortcut but the only route there is. */
+		if (e.ret) {
+			out.push('<p class="sms-none">Retired from the game &mdash; whatever it says' +
+				' above is where it used to live.</p>');
+		}
 
 		out.push('<h3>How To Summon It</h3>' + routes(e));
 

@@ -259,12 +259,36 @@ const written = new Set();
 	written.add(sms.groupOf(m.slice(7, -1)));
 });
 // The prefixes the page builds with a slug after them, which the regexes above cannot see whole.
-['ph', 'el', 'zg', 'bc', 'fl'].forEach((p) => written.add(p));
-const known = new Set(['rt', 'ph', 'el', 'zg', 'bc', 'fl']);
+['ph', 'el', 'zg', 'fl'].forEach((p) => written.add(p));
+const known = new Set(['rt', 'ph', 'el', 'zg', 'fl']);
 const strays = Array.from(written).filter((g) => !known.has(g));
 check(strays.length === 0, 'every filter prefix the page writes is one of ours'
 	+ (strays.length ? ' -- stray: ' + strays.join(', ') : ''));
 check(written.has('rt'), 'and the route prefix is among them, so the group really exists');
+
+// A prefix being right is not the same as a token being right, and this is where that cost
+// something: the flags group offered fl-can-be-instakilled, fl-drops-something,
+// fl-has-a-book-of-facts-fact and fl-lives-nowhere, because its ticks derived their token from
+// the prose label, while every row carried fl-instakill, fl-drops, fl-fact and fl-nozone. All
+// four prefixes were 'fl' and the check above passed. Every tick in the group matched nothing,
+// and an empty table looks exactly like a filter that worked.
+const rowFlags = new Set((page.match(/f\.append\("\s+fl-([a-z0-9-]+)"\)/g) || [])
+	.map((m) => m.replace(/.*fl-/, '').replace(/"\)$/, '')));
+const countedFlags = new Set((page.match(/flags\["([a-z0-9-]+)"\]/g) || [])
+	.map((m) => m.replace(/.*\["/, '').replace(/"\]$/, '')));
+const labelledFlags = new Set((page.match(/flagText\["([a-z0-9-]+)"\]/g) || [])
+	.map((m) => m.replace(/.*\["/, '').replace(/"\]$/, '')));
+check(rowFlags.size > 0 && countedFlags.size > 0 && labelledFlags.size > 0,
+	'the flag tokens were found in all three places, got ' + rowFlags.size + ', '
+	+ countedFlags.size + ' and ' + labelledFlags.size);
+const flagGap = [...rowFlags].filter((f) => !countedFlags.has(f))
+	.concat([...countedFlags].filter((f) => !rowFlags.has(f)));
+check(flagGap.length === 0, 'every flag a row carries is a flag the panel counts, and back'
+	+ (flagGap.length ? ' -- out of step: ' + flagGap.join(', ') : ''));
+const unlabelled = [...countedFlags].filter((f) => !labelledFlags.has(f));
+check(unlabelled.length === 0, 'and every counted flag has prose to put beside its tick'
+	+ (unlabelled.length ? ' -- unlabelled: ' + unlabelled.join(', ') : ''));
+check(rowFlags.has('retired'), 'the retired flag is one of them');
 
 // The script sorts and writes cells BY INDEX, so the order of the table's headings in the page
 // and the COLUMN map in the script have to be the same list. Get them out of step -- which

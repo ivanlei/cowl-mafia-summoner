@@ -193,15 +193,70 @@ HP and meat — computed at your level, so a scaling monster's numbers are the
 ones you would actually face; every zone it appears in; its Book of Facts
 fact; and each route it has with what that route costs.
 
+**Where it lives is one axis, and it is named the way a person would name it.**
+KoLmafia's own zone list is a tree, and a monster is filed under its zone's name
+plus every name above it that is not a root's.
+
+Both halves of that rule earn their place. Climbing all the way up puts 265 of
+these monsters under *Seaside Town*, a filter that tells a reader nothing.
+Stopping at the monster's own zone loses *Spookyraven Manor* altogether, because
+the Manor has no locations of its own — its floors are four separate zones
+(`Manor0` to `Manor3`) under a parent that is only a parent. Keeping a root when
+it is the monster's *own* zone is right, and is not the same thing: the ~20
+monsters whose zone really is Town do live in town proper.
+
+| place group | climbing all the way | **this rule** | own zone only |
+|---|---|---|---|
+| Seaside Town | 265 | **21** | 21 |
+| Removed Areas | 264 | **gone** | 0 |
+| Big Mountains | 96 | **21** | 21 |
+| Time-Twitching Tower | 59 | **58** | 58 |
+| Spookyraven Manor | 56 | **50** | 0 — no such group |
+| Elemental International Airport | 48 | **48** | 0 — no such group |
+
+That leaves **106 groups, the largest 58**. (The right-hand figures count the
+page's own rows; the left-hand ones every copyable monster, which is a slightly
+wider set, so they sit a little above.)
+
+**The zone's name is the one thing ASH will not tell you about a location.** The
+location proxy offers `zone`, `parent`, `parentdesc` and `root`; `zone` is
+KoLmafia's internal code, and `parentdesc` is the description of the *parent*, so
+a Time-Twitching Tower location reports "Seaside Town" and the tower disappears.
+"Time-Twitching Tower" is the description of the location's own zone, which lives
+in `AdventureDatabase.ZONE_DESCRIPTIONS` and is exposed to no script, and
+`file_to_array("zonelist.txt")` returns nothing. So the tree is fetched from
+KoLmafia's own `zonelist.txt` by the same route and for the same reasons as the
+multidrop counts above, cached a week in `data/sms_zonelist.txt` — 7.5KB, 148
+zones — and a failed fetch is never fatal: the old cache stands however stale,
+and with no cache at all a group falls back to the raw zone code, which is what
+the page showed before this existed.
+
+**There is no group for the bots' own categories any more**, because it was a
+second grouping of the same places and a worse one. onlyfax's *Twitch Tower*
+named **5** monsters where the Tower holds 58; one of those 5 lives in the
+Defiled Cyrpt instead; and easyfax files all **466** of its monsters under the
+literal category `None`. Where a category *does* name one of KoLmafia's zones it
+now feeds the places above — matched on the slug, so there is no alias table to
+go stale, which is how three Crimbo 2017 monsters KoLmafia has no location for
+reach *Christmas 2017* and could reach it no other way. Every category is still
+searchable in the find box and still named in the panel's *Filed under* line.
+
+**Retired content is a flag rather than a place.** *Removed Areas* is the parent
+of Christmas 2023, 2022, 2017 and Past Events, and it is a root — so the rule
+drops it, as it drops Seaside Town, and for the same reason: 264 rows is not a
+filter. But a monster whose zone is gone from the game can be met by summoning
+and by nothing else, which is this page's whole subject, so it joins the flags
+instead, where the root of the chain is what decides it.
+
 **Find** matches a monster's name, anything it drops, any zone or area it is
-in, and any category a bot files it under.
+in, and any category a bot files it under — including the categories that no
+longer have a filter of their own.
 
 **Filters** group by how it can be summoned — the three routes are one group,
-so ticking two shows rows with *either* — then phylum, what it attacks with,
-where it lives, a handful of flags (a boss, can be instakilled, has a fact), and the bots' own categories, which are kept beside
-ours rather than instead of them: a bot's grouping says something no game
-datum does, and the bots do not agree with each other about it. Ticks within
-a group are *any*; across groups, *all*.
+so ticking two shows rows with *either* — then phylum, what it attacks with, a
+handful of flags (can be instakilled, has a fact, lives nowhere, drops
+something, retired from the game) and where it lives, which is the 106 groups
+above. Ticks within a group are *any*; across groups, *all*.
 
 ## Refresh the DNA Bank
 
@@ -240,13 +295,21 @@ CLI after `tools/dev-install.sh`:
 call scripts/sms_data.test.ash
 ```
 
-That pins the two things this script reads but did not write. A fax bot's list,
+That pins the things this script reads but did not write. A fax bot's list,
 in both shapes the bots write it: an id in square brackets at the front of the
 command, or an id hidden in an HTML comment inside the name of a file that is
 escaped twice over. And the DNA Bank's page, which carries **two** lists of
 monsters — the bank's, and the contents of your own egg. The test reads the
 bank's and checks that the other is ignored, because that is the one mistake
 here that would put your own state on the page.
+
+It pins the zone tree and the place rule too — that a Twitch location lands in
+the Tower and **not** in Seaside Town above it, that a Manor floor lands in both
+itself and a Spookyraven Manor which has no locations of its own, that a root
+kept as a monster's own zone survives, and that a zone code the tree has never
+heard of becomes its own group rather than disappearing. That last one is a
+stale cache meeting a new zone, which is the case nobody notices until it
+happens.
 
 It also pins the drop pack the Meat columns read — the exact strings
 `tests/sms.test.js` parses back, so the two halves of that format cannot drift
@@ -259,6 +322,14 @@ rule — any within a group, all across groups — along with the agreement
 between the page and its script about what a filter token is called. The two
 files have to spell a prefix the same way, and a tick whose prefix the script
 does not know filters nothing while looking perfectly fine.
+
+A prefix being right is not the same as a token being right, which cost
+something here: the flags group derived each tick's token from the prose beside
+it and offered `fl-can-be-instakilled` against rows carrying `fl-instakill`. All
+four prefixes were `fl`, the check above passed, and every tick in that group
+showed an empty table — which looks exactly like a filter that worked. The flag
+counts are now keyed by the token itself, with the prose alongside, and the test
+pins all three places that token appears against each other.
 
 It pins the Value arithmetic in the same way: the +item formula and its 100%
 cap, a fixed-rate drop refusing to scale, every flag that cannot be counted
@@ -274,8 +345,9 @@ different column and nothing anywhere says so.
 0BSD — see `LICENSE`. Two things in here are not ours:
 
 - Monster names, item names and zone names are Asymmetric Publications'. The
-  fixtures under `testdata/` are written by hand in the shape of the real
-  pages rather than captured from the game, so no account's state is in here.
+  fixtures under `testdata/` are written by hand in the shape of the real pages
+  and of KoLmafia's own data files, rather than captured or copied, so no
+  account's state is in here and no game data of any size either.
 - The page shows KoL's own monster and item pictures by fetching them through
   your session as it draws. None of that is redistributed here; this
   repository holds no game art.

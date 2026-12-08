@@ -1,0 +1,23 @@
+2
+# Hand-written in the shape of KoLmafia's own zonelist.txt, which this page fetches rather than
+# ships: see "what a zone is called" in relay/sms_data.ash for why the real file cannot be read
+# from disk. Not a copy -- the real one is 148 zones and this needs seven, one for each thing the
+# parser and the place rule have to get right:
+#
+#   Town        a ROOT, written the way zonelist writes one: its own parent
+#   Manor       a parent with no locations of its own, which is the whole reason the rule climbs
+#   Manor2      a child of that parent, so the chain is three deep
+#   Twitch      a zone directly under a root, the Time-Twitching Tower case
+#   Speakeasy   the optional fourth column, the item that opens the zone
+#   Removed     the root that means retired content
+#   Crimbo17    a zone under it, so a monster there is gone from the game
+#
+# The leading 2 is the version line the real file opens with, and is data to nobody.
+# zone	parent	description	[item or path]
+Town	Town	Seaside Town
+Manor	Town	Spookyraven Manor
+Manor2	Manor	Spookyraven (Second Floor)
+Twitch	Town	Time-Twitching Tower
+Speakeasy	Town	Speakeasy	deed to Oliver's Place
+Removed	Removed	Removed Areas
+Crimbo17	Removed	Christmas 2017
