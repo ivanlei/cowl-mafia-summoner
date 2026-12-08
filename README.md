@@ -410,7 +410,22 @@ instead, where the root of the chain is what decides it.
 in, and any category a bot files it under — including the categories that no
 longer have a filter of their own.
 
-**Filters** are four groups, and the rule throughout is that ticks within a
+**Filters** live in KoL's own section box — a blue bar with the name on it, the
+ticks under it inside a thin blue border — and the bar folds the whole thing
+away. It is a `<details>`, so the folding is the browser's own and needs no
+script, and the bar carries the name and nothing else, the way the game writes
+one: no count of what is ticked, no second line. What a folded box would have
+said is already on the page, since the tally line reads *N shown.* whenever
+anything is narrowing the table. There is no *Filters* button in the toolbar
+any more; the bar is the control.
+
+Inside, nothing is hidden from you. The places were a 20em box that scrolled,
+which is the wrong answer once the section folds: a scrolling box inside a page
+that also scrolls hides its own contents from anyone who does not notice it has
+a scrollbar, and ticks nobody can see are ticks nobody uses. Open, the box is
+about 700px of filters; shut, it is one bar.
+
+Filters are four groups, and the rule throughout is that ticks within a
 group are *any* while ticks across groups are *all*.
 
 *Can summon with* — **fax**, **wish**, **mimic**, **locked**, **none** — is one
@@ -437,6 +452,43 @@ the Airport under *Seaside Town*. The 18 roots that name a single place would
 be a heading above one tick, half of them repeating it word for word, so those
 places share one *Everywhere Else* heading at the end: 14 headings for 107
 names.
+
+## What the page remembers
+
+Six KoLmafia preferences, which is where this moved to from the browser's own
+localStorage:
+
+| preference | what it holds |
+|---|---|
+| `smsFiltersOpen` | whether the filter box was left open |
+| `smsFilterTicks` | the ticked filters, as their tokens separated by spaces |
+| `smsItemBonus` | the *+item* figure the Meat columns are worked out at |
+| `smsKills` | the number of kills they are worked out over |
+| `smsConditional` | whether conditional drops are counted |
+| `smsPriceSource` | `irrat` or `mafia` |
+
+A preference follows the **character**, not the browser, which is the whole
+reason for the move: the page opens the way you left it in a second window, in
+another browser, and in KoLmafia's own — where three localStorages were three
+different memories of one page. It is also something you can read and change in
+KoLmafia itself, which is why these are six named preferences rather than one
+line of JSON.
+
+The page writes them into the HTML as it draws: the ticks already ticked, the
+numbers already in their fields, the box already open or shut. So the page
+arrives filtered rather than drawing all 1,461 rows and hiding 1,200 of them a
+moment later.
+
+Saving is the other direction, through `relay/sms_prefs.ash`, coalesced so that
+ticking five places in a row is one request. **That endpoint never takes a
+preference name from the request.** A relay script is reachable from any page
+open in the browser, so a `name=`/`value=` endpoint would be a way for anything
+at all to write any of KoLmafia's settings; each of the six is read from its own
+field and checked before it is written, which is also what keeps a stray newline
+out of a settings file where a preference is one line.
+
+The first time you load the page after this change it carries your old
+browser-stored *+item* and *kills* over once, and takes the old key away.
 
 ## Refresh the DNA Bank
 

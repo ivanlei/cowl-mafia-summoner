@@ -26,12 +26,18 @@
 	--sms-part:   light-dark(#9a6700, #d4a72c);
 	--sms-bad:    light-dark(#a00, #f0756d);
 	--sms-shade:  light-dark(rgba(0,0,0,.45), rgba(0,0,0,.65));
+	/* KoL's section bar, and what is written on it. Named for the bar rather than for the
+	 * colour, because dark mode's is not blue: the game's own is a flat `bgcolor=blue`, which
+	 * beside a dark page is a hole in it. */
+	--sms-bar:     light-dark(blue, #1b347d);
+	--sms-bar-ink: light-dark(#fff, #e9ecef);
 }
 
-/* The hidden attribute is how everything on this page shows and hides -- rows, the badge, the
- * panel. A class of our own that sets display loses to it in a way that looks like the script
- * not running: .sms-badge had display:inline-block and so stayed on screen saying "0" while
- * hidden was set the whole time. Stated once here, it cannot happen to the next one. */
+/* The hidden attribute is how everything on this page shows and hides -- rows, the tally's
+ * "N shown.", the empty line. A class of our own that sets display loses to it in a way that
+ * looks like the script not running: the filter count badge that used to sit on a Filters button
+ * had display:inline-block and so stayed on screen saying "0" while hidden was set the whole
+ * time. Stated once here, it cannot happen to the next one. */
 [hidden] { display: none !important; }
 
 body {
@@ -93,55 +99,95 @@ body {
 	border-radius: 3px;
 }
 .sms-btn:hover { background: var(--sms-hover); }
-.sms-btn[aria-pressed="true"] { border-color: var(--sms-rule); font-weight: bold; }
-.sms-badge {
-	display: inline-block;
-	min-width: 1.1em;
-	padding: 0 4px;
-	margin-left: 3px;
-	text-align: center;
-	border-radius: 8px;
-	background: var(--sms-big);
-	color: #fff;
-	font-size: 11px;
-}
 .sms-said { color: var(--sms-note); margin: 0 0 8px; min-height: 1.2em; }
 .sms-said.sms-bad-said { color: var(--sms-bad); }
 .sms-said.sms-ok-said { color: var(--sms-ok); }
 
-/* --- the filter panel --------------------------------------------------------------------- */
+/* --- the filter box ------------------------------------------------------------------------ */
 
-.sms-panel {
-	background: var(--sms-panel);
-	border: 1px solid var(--sms-edge);
-	border-radius: 4px;
+/* KoL divides every page of its own the same way: a blue bar with the section's name centred on
+ * it in white, and the section's contents under it inside a thin blue border. "Results:", "2002
+ * Mr. Store" -- all one two-row table. A page of ours that invents its own heading instead is a
+ * page that does not look like the game it is part of.
+ *
+ * NOT A TABLE, AND COLLAPSIBLE: a <details> and its <summary>, so tapping the bar folds the
+ * section away and leaves the bar. The folding is the browser's own, with no script, which is
+ * why it still works with scripting off -- and the page remembers which way it was left in a
+ * KoLmafia preference rather than in this browser. */
+.sms-box { margin: 0 0 10px; }
+
+/* The bar.
+ *
+ * CENTRED THE WAY KoL CENTRES IT, which is why the marker is positioned rather than laid out: a
+ * row with a triangle at the start pushes the title off centre by the width of the triangle, and
+ * the title is the thing the eye is looking for. Out of the flow, the mark sits at the left edge
+ * and the title stays centred in the bar itself.
+ *
+ * THE MARK IS DRAWN HERE because a summary is display:list-item by default and the triangle is
+ * its list marker -- any other display takes it away, in WebKit and in Blink both. So the
+ * list-style and the -webkit- pseudo are both turned off (one of them is not enough for both
+ * engines) and ::before puts back a chevron this file controls and can turn for [open]. Drawn
+ * from two borders rather than written as U+25B6, which has emoji presentation by default and
+ * comes out as Apple Color Emoji's blue rounded button in Safari and in every WKWebView. */
+.sms-box > summary {
+	background: var(--sms-bar);
+	color: var(--sms-bar-ink);
+	cursor: pointer;
+	font-weight: bold;
+	list-style: none;
+	padding: 4px 26px;
+	position: relative;
+	text-align: center;
+}
+.sms-box > summary::-webkit-details-marker { display: none; }
+.sms-box > summary::before {
+	border-bottom: 1.5px solid currentColor;
+	border-right: 1.5px solid currentColor;
+	content: "";
+	height: 6px;
+	left: 9px;
+	opacity: 0.8;
+	position: absolute;
+	top: 50%;
+	transform: translateY(-50%) rotate(-45deg);
+	transition: transform 0.12s ease;
+	width: 6px;
+}
+.sms-box[open] > summary::before { transform: translateY(-50%) rotate(45deg); }
+
+/* NO HOVER ON THE BAR. KoL's own bars do not move under a pointer, and a bar that lightens is
+ * this page telling the reader it is not one of the game's.
+ *
+ * The contents sit inside KoL's thin border, with no top border of their own: the bar is the
+ * box's top edge and a line between them is a seam the game does not have. The border takes the
+ * BAR's colour rather than the page's edge grey, which is the one place this follows KoL over
+ * the page's own furniture -- the blue surround is as much of the box as the bar is, and a grey
+ * one reads as a different widget wearing a blue hat. */
+.sms-box-body {
+	/* No background of its own, because KoL's box has none: the border is the box. The grey
+	 * this inherited from the panel it replaced made it a card with a blue hat. */
+	border: 1px solid var(--sms-bar);
+	border-top: 0;
 	padding: 8px 10px;
-	margin: 0 0 10px;
 }
 .sms-group + .sms-group { margin-top: 10px; border-top: 1px solid var(--sms-edge); padding-top: 8px; }
 .sms-group-head { font-weight: bold; margin-bottom: 4px; }
 .sms-ticks { display: flex; flex-wrap: wrap; gap: 2px 14px; }
-/* A group with two dozen values gets a scrolling box of its own rather than pushing the table off
- * the screen. Columns rather than rows, so an alphabetical list still reads downwards.
+/* A group with two dozen values reads in columns rather than rows, so an alphabetical list still
+ * reads downwards.
  *
- * The scrolling box and the columns have to be two elements, which is not a tidiness point. Put
- * max-height on the multi-column element itself and CSS does the one thing nobody wants: it keeps
- * the height and adds more columns to the RIGHT. With 106 places that was a 3,250px strip inside a
- * 1,078px box -- 28 ticks visible, 78 off the side, and since macOS hides the scrollbar until you
- * scroll there was nothing on screen to say they existed. The list looked like it stopped in the
- * middle of the Cs.
+ * IT SHOWS ALL OF ITSELF. This was a 20em box that scrolled, on the reasoning that a hundred
+ * ticks would otherwise push the table off the screen -- but the whole section now folds into a
+ * bar, which answers that better than a window onto a list does: a scrolling box inside a page
+ * that also scrolls hides its own contents from a reader who never notices it has a scrollbar.
+ * Ticks the reader cannot see are ticks the reader does not use.
  *
- * So the outer box owns the height and scrolls downwards, and the inner one owns the columns with
- * no height limit at all, which is what makes "16em auto" fill the WIDTH and then grow down. */
-.sms-ticks-tall {
-	display: block;
-	/* 13em while the places were one flat alphabetical strip, where the height only decided how
-	 * much of a scroll it took. With the sub-headings it decides how many of them are on screen
-	 * at once, and 13em showed one and a half. */
-	max-height: 20em;
-	overflow-y: auto;
-	padding-right: 4px;
-}
+ * Two elements rather than one, still, and that is not a tidiness point: a height on the
+ * multi-column element is the one thing that makes it keep the height and add columns to the
+ * RIGHT. With 106 places that was a 3,250px strip inside a 1,078px box -- 28 ticks visible, 78
+ * off the side, and nothing on screen to say they existed. With no height at all, "16em auto"
+ * fills the WIDTH and grows down, which is what both of these want. */
+.sms-ticks-tall { display: block; }
 .sms-ticks-cols { columns: 16em auto; column-gap: 14px; }
 /* A label longer than its column wraps rather than being cut off -- "The Suspicious-Looking Guy's
  * Psychoses" measures 277px in a 208px column -- and break-inside keeps the two lines together
@@ -289,8 +335,7 @@ body {
 .sms-fline { color: var(--sms-ink); margin: 1px 0 0; }
 .sms-fline b { font-weight: 600; }
 /* The two price sources, one tab each. Built like .sms-btn rather than as a new kind of control,
-   and marked by aria-selected the same way the filter buttons use aria-pressed -- one way of
-   saying "this one is on" across the page. */
+   and marked by aria-selected, which is the state the control actually has: these are tabs. */
 .sms-tabs { display: flex; gap: 4px; margin: 0 0 6px; }
 .sms-tab {
 	font: inherit;

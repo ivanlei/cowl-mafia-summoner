@@ -321,6 +321,27 @@ const strays = Array.from(written).filter((g) => !known.has(g));
 check(strays.length === 0, 'every filter prefix the page writes is one of ours'
 	+ (strays.length ? ' -- stray: ' + strays.join(', ') : ''));
 check(written.has('rt'), 'and the route prefix is among them, so the group really exists');
+
+// What is ticked is remembered as one space-separated line in a KoLmafia preference, so a token
+// with a space in it would come back as two tokens nobody has heard of and the filter it stands
+// for would quietly stop being remembered.
+const tokens = (page.match(/value='([a-z]+-[a-z0-9-]*)'/g) || []).map((m) => m.slice(7, -1));
+const spaced = tokens.filter((t) => !/^[a-z0-9-]+$/.test(t));
+check(tokens.length > 0 && spaced.length === 0,
+	'every filter token is one word, which is what lets the saved list be space-separated'
+	+ (spaced.length ? ' -- not: ' + spaced.join(', ') : ''));
+check(/on\.join\(' '\)/.test(read('relay/sms.js')),
+	'and the script saves them joined by that same single space');
+
+// The filters are KoL's own section box: a <details> whose <summary> is the blue bar. The bar
+// carries the NAME AND NOTHING ELSE, which is how the game writes one -- a count of what is
+// ticked, or a second line, is this page's invention in the one place it is meant to look like
+// the game it is part of.
+check(/<details id='sms-filters' class='sms-box'/.test(page),
+	'the filters are a details, so the bar folds them with no script at all');
+const bar = page.match(/<summary class='sms-box-bar'>([^<]*)<\/summary>/);
+check(bar !== null && bar[1] === 'Filters',
+	'and its bar says its name and nothing else, got ' + (bar ? JSON.stringify(bar[1]) : 'no bar'));
 check(written.has('nt'), 'and so is the one for the same routes answered the other way');
 
 // The negatives are the three routes exactly, no more and no fewer: a fourth negative with no

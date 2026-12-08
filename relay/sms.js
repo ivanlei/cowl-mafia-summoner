@@ -359,8 +359,9 @@ if (typeof document !== 'undefined') (function () {
 	var body = document.getElementById('sms-body');
 	var rows = Array.prototype.slice.call(body.querySelectorAll('.sms-row'));
 	var find = document.getElementById('sms-find');
-	var panel = document.getElementById('sms-panel');
-	var badge = document.getElementById('sms-badge');
+	/* The filter box. Named for what it is rather than "panel", which on this page is the
+	 * thing a row opens. */
+	var panel = document.getElementById('sms-filters');
 	var said = document.getElementById('sms-said');
 	var found = document.querySelector('.sms-found');
 	var empty = document.getElementById('sms-empty');
@@ -438,12 +439,6 @@ if (typeof document !== 'undefined') (function () {
 			if (ok) shown += 1;
 		}
 
-		if (want.n > 0) {
-			badge.textContent = String(want.n);
-			badge.hidden = false;
-		} else {
-			badge.hidden = true;
-		}
 		if (want.n > 0 || needle !== '') {
 			found.textContent = shown + ' shown.';
 			found.hidden = false;
@@ -466,7 +461,9 @@ if (typeof document !== 'undefined') (function () {
 	}
 
 	document.addEventListener('change', function (e) {
-		if (e.target && e.target.classList.contains('sms-f')) apply();
+		if (!e.target || !e.target.classList.contains('sms-f')) return;
+		apply();
+		saveSoon();
 	});
 
 	var typing = null;
@@ -476,10 +473,9 @@ if (typeof document !== 'undefined') (function () {
 		typing = setTimeout(apply, 60);
 	});
 
-	document.getElementById('sms-filters').addEventListener('click', function () {
-		panel.hidden = !panel.hidden;
-		this.setAttribute('aria-pressed', panel.hidden ? 'false' : 'true');
-	});
+	/* The box opens and shuts by itself -- it is a <details> and the bar is its summary -- so
+	 * there is nothing here to make it work. This only remembers which way it was left. */
+	panel.addEventListener('toggle', saveSoon);
 
 	document.getElementById('sms-clear').addEventListener('click', function () {
 		Array.prototype.forEach.call(document.querySelectorAll('.sms-f'), function (box) {
@@ -487,6 +483,7 @@ if (typeof document !== 'undefined') (function () {
 		});
 		find.value = '';
 		apply();
+		saveSoon();
 	});
 
 	/* --- the Meat columns ----------------------------------------------------------------- */
@@ -502,10 +499,59 @@ if (typeof document !== 'undefined') (function () {
 
 	var STORE = 'sms-worth';
 
-	/* Remembered across reloads, because Refresh reloads the page and retyping both numbers
-	 * afterwards is the kind of small annoyance that stops a page being used. Wrapped because
-	 * localStorage throws rather than returning null in a private window. */
-	function loadSettings() {
+	/* Remembered in KoLmafia's own preferences, which is where this moved to from the browser's
+	 * localStorage. A preference follows the CHARACTER rather than the browser, so the page
+	 * opens the way it was left in a second window, in another browser and in KoLmafia's own --
+	 * where three localStorages were three different memories of one page -- and a person can
+	 * read and change it in KoLmafia itself.
+	 *
+	 * NOTHING IS READ HERE. Every remembered value is already in the HTML: the ticks ticked, the
+	 * numbers in their fields, the box open or shut. The page wrote them in from the same six
+	 * preferences while it drew (see smsFilters), which is what keeps the reader from watching
+	 * the page change its mind a moment after it appears.
+	 *
+	 * Coalesced, because a save is a request and a reader ticking five places in a row is five
+	 * changes with one answer -- and the toolbar's own `input` events would otherwise fire one
+	 * per keystroke. */
+	var saving = null;
+	function saveSoon() {
+		if (saving) clearTimeout(saving);
+		saving = setTimeout(saveNow, 400);
+	}
+
+	function tickedNow() {
+		var on = [];
+		Array.prototype.forEach.call(document.querySelectorAll('.sms-f'), function (box) {
+			if (box.checked) on.push(box.value);
+		});
+		return on.join(' ');
+	}
+
+	function saveNow() {
+		var opt = options();
+		var url = '/sms_prefs.ash?pwd=' + encodeURIComponent(smsPwd)
+			+ '&open=' + (panel.open ? '1' : '0')
+			+ '&ticks=' + encodeURIComponent(tickedNow())
+			+ '&item=' + encodeURIComponent(String(opt.item))
+			+ '&kills=' + encodeURIComponent(String(opt.kills))
+			+ '&cond=' + (opt.conditional ? '1' : '0')
+			+ '&source=' + encodeURIComponent(opt.source);
+		/* A save that does not happen costs the memory and nothing else. There is nothing worth
+		 * telling a reader about a settings file, and nothing to retry that their next change
+		 * will not retry anyway. */
+		try {
+			fetch(url, { credentials: 'same-origin' }).catch(function () {});
+		} catch (err) {
+			/* No fetch, no memory. */
+		}
+	}
+
+	/* The one time the old browser memory is read: a reader who had already set these numbers
+	 * before they moved into preferences should not come back to an empty page and have to
+	 * remember what they had typed. Runs only when nothing has ever been saved the new way, and
+	 * takes its own key away afterwards, so it happens once per browser and never again. */
+	function bridgeOldSettings() {
+		if (typeof smsRemembered !== 'undefined' && smsRemembered) return;
 		var was = null;
 		try {
 			was = JSON.parse(window.localStorage.getItem(STORE));
@@ -520,14 +566,13 @@ if (typeof document !== 'undefined') (function () {
 		 * not installed, and a remembered 'irrat' from a machine that had them would otherwise
 		 * set the page to a source it has not got. */
 		if (!mafiaIn.disabled) mafiaIn.checked = was.source === 'mafia';
-	}
-
-	function saveSettings(opt) {
 		try {
-			window.localStorage.setItem(STORE, JSON.stringify(opt));
+			window.localStorage.removeItem(STORE);
 		} catch (err) {
-			/* A full or forbidden store costs the memory, not the column. */
+			/* Left behind, and read once more next time: no worse than this call not happening. */
 		}
+		value();
+		saveNow();
 	}
 
 	function options() {
@@ -554,7 +599,6 @@ if (typeof document !== 'undefined') (function () {
 
 	function value() {
 		var opt = options();
-		saveSettings(opt);
 		for (var i = 0; i < rows.length; i += 1) {
 			var tr = rows[i];
 			if (!tr._d.length) continue;
@@ -566,9 +610,16 @@ if (typeof document !== 'undefined') (function () {
 		}
 	}
 
+	/* Re-priced at once, remembered a moment later: value() runs on every keystroke and the
+	 * save is coalesced behind it, so typing "250" is one request rather than three. */
+	function valueAndSave() {
+		value();
+		saveSoon();
+	}
+
 	[itemIn, killsIn, condIn, mafiaIn].forEach(function (el) {
-		el.addEventListener('input', value);
-		el.addEventListener('change', value);
+		el.addEventListener('input', valueAndSave);
+		el.addEventListener('change', valueAndSave);
 	});
 
 	/* --- sorting --------------------------------------------------------------------------- */
@@ -1027,7 +1078,9 @@ if (typeof document !== 'undefined') (function () {
 		});
 	});
 
-	loadSettings();
 	value();
-	stripe();
+	/* apply(), not stripe(): the page can arrive with filters already ticked, and until this
+	 * runs those ticks are a claim the table has not been held to. It stripes at the end. */
+	apply();
+	bridgeOldSettings();
 }());

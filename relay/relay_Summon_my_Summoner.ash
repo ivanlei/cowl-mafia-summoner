@@ -251,7 +251,8 @@ string smsTh(string label, string key, boolean numeric) {
 // One group of ticks, from a count per value. Nothing ticked means the group
 // does not narrow anything, which is what lets a group hold a hundred places
 // without the page opening with a hundred decisions already made.
-void smsFilterGroup(buffer out, string heading, string prefix, int [string] counts, boolean tall) {
+void smsFilterGroup(buffer out, string heading, string prefix, int [string] counts, boolean tall,
+	boolean [string] picked) {
 	if (count(counts) == 0) return;
 	out.append("<div class='sms-group'><div class='sms-group-head'>" + heading + "</div>\n");
 	out.append("<div class='sms-ticks" + (tall ? " sms-ticks-tall" : "") + "'>\n");
@@ -261,8 +262,9 @@ void smsFilterGroup(buffer out, string heading, string prefix, int [string] coun
 	// An int-keyed-by-string map comes out of KoLmafia in key order, which is the
 	// order a reader looks for a name in.
 	foreach label, n in counts {
+		string token = prefix + "-" + smsSlug(label);
 		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='"
-			+ prefix + "-" + smsSlug(label) + "'> " + smsAttr(label)
+			+ token + "'" + smsTicked(picked, token) + "> " + smsAttr(label)
 			+ " <span class='sms-count'>" + n + "</span></label>\n");
 	}
 	if (tall) out.append("</div>\n");
@@ -279,7 +281,7 @@ void smsFilterGroup(buffer out, string heading, string prefix, int [string] coun
 // token, with the prose alongside, so the two halves cannot drift again -- and
 // tests/sms.test.js pins that the tokens here are exactly the ones smsFacets writes.
 void smsFilterGroupTokens(buffer out, string heading, string prefix, int [string] counts,
-	string [string] labels, boolean tall) {
+	string [string] labels, boolean tall, boolean [string] picked) {
 	if (count(counts) == 0) return;
 	out.append("<div class='sms-group'><div class='sms-group-head'>" + heading + "</div>\n");
 	out.append("<div class='sms-ticks" + (tall ? " sms-ticks-tall" : "") + "'>\n");
@@ -289,8 +291,8 @@ void smsFilterGroupTokens(buffer out, string heading, string prefix, int [string
 	foreach token, n in counts {
 		string label = labels contains token ? labels[token] : token;
 		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='"
-			+ prefix + "-" + token + "'> " + smsAttr(label)
-			+ " <span class='sms-count'>" + n + "</span></label>\n");
+			+ prefix + "-" + token + "'" + smsTicked(picked, prefix + "-" + token) + "> "
+			+ smsAttr(label) + " <span class='sms-count'>" + n + "</span></label>\n");
 	}
 	if (tall) out.append("</div>\n");
 	out.append("</div></div>\n");
@@ -298,12 +300,14 @@ void smsFilterGroupTokens(buffer out, string heading, string prefix, int [string
 
 // One sub-heading's worth of place ticks. Tokens from the slug of the label, exactly as
 // smsFilterGroup derives them, since a place's row derives its own the same way.
-void smsPlaceCluster(buffer out, string prefix, string heading, int [string] counts) {
+void smsPlaceCluster(buffer out, string prefix, string heading, int [string] counts,
+	boolean [string] picked) {
 	out.append("<div class='sms-places'><div class='sms-sub-head'>" + smsAttr(heading)
 		+ "</div>\n");
 	foreach label, n in counts {
+		string token = prefix + "-" + smsSlug(label);
 		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='"
-			+ prefix + "-" + smsSlug(label) + "'> " + smsAttr(label)
+			+ token + "'" + smsTicked(picked, token) + "> " + smsAttr(label)
 			+ " <span class='sms-count'>" + n + "</span></label>\n");
 	}
 	out.append("</div>\n");
@@ -317,13 +321,13 @@ void smsPlaceCluster(buffer out, string prefix, string heading, int [string] cou
 // chain -- which smsZonePlaces leaves out of the names on purpose -- is the division already in
 // the data. See smsPlaceRoots.
 void smsFilterPlaces(buffer out, string heading, string prefix, int [string] counts,
-	string [string] rootOf) {
+	string [string] rootOf, boolean [string] picked) {
 	if (count(counts) == 0) return;
 	// No tree, so no roots: every place is the raw zone code smsZonePlaces fell back to, and
 	// there would be a heading of one above every tick. The flat list is what that path showed
 	// before the sub-headings existed and is still the right answer for it.
 	if (count(rootOf) == 0) {
-		smsFilterGroup(out, heading, prefix, counts, true);
+		smsFilterGroup(out, heading, prefix, counts, true, picked);
 		return;
 	}
 
@@ -352,16 +356,21 @@ void smsFilterPlaces(buffer out, string heading, string prefix, int [string] cou
 	out.append("<div class='sms-ticks-cols'>\n");
 	foreach top in clustered {
 		if (top == loner) continue;
-		smsPlaceCluster(out, prefix, top, clustered[top]);
+		smsPlaceCluster(out, prefix, top, clustered[top], picked);
 	}
 	// Last rather than in its alphabetical place among the roots, because it is the leftovers
 	// of the division rather than one more part of it.
-	if (clustered contains loner) smsPlaceCluster(out, prefix, loner, clustered[loner]);
+	if (clustered contains loner) smsPlaceCluster(out, prefix, loner, clustered[loner], picked);
 	out.append("</div>\n");
 	out.append("</div></div>\n");
 }
 
 void smsFilters(buffer out, smsMon [int] all) {
+	// What was ticked last time, so the page draws itself already filtered. Read once here and
+	// handed to every writer below rather than left to the script to re-tick on load: a page
+	// that draws all 1,461 rows and then hides 1,200 of them a moment later is a flinch the
+	// reader sees every single time.
+	boolean [string] picked = smsPickedTicks(get_property(SMS_PREF_TICKS));
 	int [string] areas;
 	// Keyed by the token a row carries, not by the prose beside the tick; see
 	// smsFilterGroupTokens.
@@ -405,29 +414,44 @@ void smsFilters(buffer out, smsMon [int] all) {
 	// ever again. 264 rows, which is why it is a flag and not a place group of its own.
 	flagText["retired"] = "retired";
 
-	out.append("<div id='sms-panel' class='sms-panel' hidden>\n");
+	// KoL's own section box: a blue bar with the section's name on it in white, the contents
+	// under it inside a thin blue border. A <details>, so the bar folds the box away by itself
+	// with no script at all, and a reader who never opens the filters pays one bar's height for
+	// them instead of a screenful.
+	//
+	// THE BAR CARRIES THE NAME AND NOTHING ELSE, which is how the game writes one -- no count
+	// of what is ticked, no second line. What a folded box would have said is already on the
+	// page: the tally line says "N shown." whenever anything is narrowing the table.
+	boolean open = get_property(SMS_PREF_OPEN) == "true";
+	out.append("<details id='sms-filters' class='sms-box'" + (open ? " open" : "") + ">\n");
+	out.append("<summary class='sms-box-bar'>Filters</summary>\n");
+	out.append("<div class='sms-box-body'>\n");
 
 	boolean haveBank = smsBankRead();
 
 	out.append("<div class='sms-group'><div class='sms-group-head'>Can Summon With</div>\n");
 	out.append("<div class='sms-ticks'>\n");
-	out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-fax'>"
-		+ " fax <span class='sms-count'>" + withFax + "</span></label>\n");
-	out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-wish'>"
-		+ " wish <span class='sms-count'>" + withWish + "</span></label>\n");
+	out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-fax'"
+		+ smsTicked(picked, "rt-fax") + "> fax <span class='sms-count'>" + withFax
+		+ "</span></label>\n");
+	out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-wish'"
+		+ smsTicked(picked, "rt-wish") + "> wish <span class='sms-count'>" + withWish
+		+ "</span></label>\n");
 	// Before the bank has been read every one of its counts is zero, and a tick
 	// offering nought monsters reads as "the bank holds nothing" rather than as
 	// "this page has not looked". Say which it is instead of offering the tick.
 	if (haveBank) {
-		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-mimic'>"
-			+ " mimic <span class='sms-count'>" + withMimic + "</span></label>\n");
+		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-mimic'"
+			+ smsTicked(picked, "rt-mimic") + "> mimic <span class='sms-count'>" + withMimic
+			+ "</span></label>\n");
 		if (locked > 0) {
-			out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-locked'>"
-				+ " locked <span class='sms-count'>" + locked
-				+ "</span></label>\n");
+			out.append("<label class='sms-tick'><input type='checkbox' class='sms-f'"
+				+ " value='rt-locked'" + smsTicked(picked, "rt-locked")
+				+ "> locked <span class='sms-count'>" + locked + "</span></label>\n");
 		}
-		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-none'>"
-			+ " none <span class='sms-count'>" + neither + "</span></label>\n");
+		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-none'"
+			+ smsTicked(picked, "rt-none") + "> none <span class='sms-count'>" + neither
+			+ "</span></label>\n");
 	} else {
 		out.append("<span class='sms-none'>Refresh the DNA Bank to filter on it too.</span>\n");
 	}
@@ -438,24 +462,27 @@ void smsFilters(buffer out, smsMon [int] all) {
 	// question and one that narrows nothing.
 	out.append("<div class='sms-group'><div class='sms-group-head'>Cannot Summon With</div>\n");
 	out.append("<div class='sms-ticks'>\n");
-	out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='nt-fax'>"
-		+ " fax <span class='sms-count'>" + noFax + "</span></label>\n");
-	out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='nt-wish'>"
-		+ " wish <span class='sms-count'>" + noWish + "</span></label>\n");
+	out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='nt-fax'"
+		+ smsTicked(picked, "nt-fax") + "> fax <span class='sms-count'>" + noFax
+		+ "</span></label>\n");
+	out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='nt-wish'"
+		+ smsTicked(picked, "nt-wish") + "> wish <span class='sms-count'>" + noWish
+		+ "</span></label>\n");
 	// Unread, the bank makes this every row on the page, which is not an answer; same reason
 	// the mimic tick above waits for it.
 	if (haveBank) {
-		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='nt-mimic'>"
-			+ " mimic <span class='sms-count'>" + noMimic + "</span></label>\n");
+		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='nt-mimic'"
+			+ smsTicked(picked, "nt-mimic") + "> mimic <span class='sms-count'>" + noMimic
+			+ "</span></label>\n");
 	}
 	out.append("</div></div>\n");
 
-	smsFilterGroupTokens(out, "Also", "fl", flags, flagText, false);
+	smsFilterGroupTokens(out, "Also", "fl", flags, flagText, false, picked);
 	// smsZones() a second time -- the catalogue has already read it -- rather than a global
 	// holding the tree between the two. The cache file it just wrote is fresh by definition, so
 	// this is a reread and a parse of a 200-line file and never a fetch, which is a cheaper price
 	// than hidden state that the tests would then have to arrange.
-	smsFilterPlaces(out, "Where It Lives", "zg", areas, smsPlaceRoots(smsZones()));
+	smsFilterPlaces(out, "Where It Lives", "zg", areas, smsPlaceRoots(smsZones()), picked);
 	// There is no group for a bot's own categories any more. They were a second grouping of the
 	// same places, and a worse one: onlyfax's "Twitch Tower" named 5 monsters where the Tower
 	// holds 59, one of its 5 lives in the Defiled Cyrpt instead, and easyfax files all 466 of
@@ -465,7 +492,7 @@ void smsFilters(buffer out, smsMon [int] all) {
 
 	out.append("<div class='sms-panel-foot'><button type='button' class='sms-btn'"
 		+ " id='sms-clear'>Clear all</button></div>\n");
-	out.append("</div>\n");
+	out.append("</div></details>\n");
 }
 
 // --- the page -----------------------------------------------------------------------------------
@@ -491,7 +518,13 @@ void main() {
 	out.append("<meta charset='utf-8'>\n");
 	out.append("<meta name='viewport' content='width=device-width, initial-scale=1'>\n");
 	out.append(smsStyleLink("sms.css") + "\n");
-	out.append("<script type='text/javascript'>var smsPwd = \"" + my_hash() + "\";</script>\n");
+	out.append("<script type='text/javascript'>var smsPwd = \"" + my_hash() + "\";"
+		// Whether this page has ever saved its settings the way it saves them now. The script
+		// reads it for one purpose only: to carry a reader's old browser-stored numbers over
+		// the first time, instead of greeting them with an empty toolbar. See
+		// bridgeOldSettings.
+		+ " var smsRemembered = " + (get_property(SMS_PREF_ITEM) == "" ? "false" : "true")
+		+ ";</script>\n");
 	out.append("</head>\n<body>\n<div id='sms'>\n");
 
 	// Once: file_to_buffer reads the whole 245KB file, and both the note below and the price
@@ -526,20 +559,30 @@ void main() {
 	out.append("<label class='sms-find'>Find <input type='search' id='sms-find'"
 		+ " placeholder='monster, item, zone or category' autocomplete='off'"
 		+ " spellcheck='false'></label>\n");
-	out.append("<button type='button' class='sms-btn' id='sms-filters'>Filters"
-		+ " <span class='sms-badge' id='sms-badge' hidden>0</span></button>\n");
+	// No Filters button: the box below has KoL's own bar, and the bar is the control. The badge
+	// that sat on this button counting what was ticked went with it, by the same rule that keeps
+	// the bar to a name -- and the tally line's "N shown." already says when something is
+	// narrowing the table, which is what the badge was really for.
 	out.append("<button type='button' class='sms-btn' id='sms-refresh'>Refresh the DNA Bank"
 		+ "</button>\n");
 	// The two numbers the Meat columns are worked out from. Both are the reader's own and neither
 	// is read off the character: +item is what they will be WEARING for these fights, which is
 	// usually not what they have on while looking at this page, and the number of kills is a
-	// plan rather than a fact. The script remembers both across a reload.
-	out.append("<label class='sms-set'>+item <input type='number' id='sms-item' value='0'"
-		+ " min='-100' max='10000' step='25' inputmode='numeric'>%</label>\n");
-	out.append("<label class='sms-set'>kills <input type='number' id='sms-kills' value='1'"
-		+ " min='0' max='9999' step='1' inputmode='numeric'></label>\n");
-	out.append("<label class='sms-set sms-set-tick'><input type='checkbox' id='sms-cond'>"
-		+ " count conditional drops</label>\n");
+	// plan rather than a fact. Both are remembered, in KoLmafia's own preferences, and written
+	// into the page here rather than put back by the script for the reason the filters are:
+	// a figure that changes a moment after the page draws is a figure the reader has to
+	// double-take at.
+	string wasItem = get_property(SMS_PREF_ITEM);
+	string wasKills = get_property(SMS_PREF_KILLS);
+	out.append("<label class='sms-set'>+item <input type='number' id='sms-item' value='"
+		+ (wasItem == "" ? "0" : wasItem.to_int().to_string())
+		+ "' min='-100' max='10000' step='25' inputmode='numeric'>%</label>\n");
+	out.append("<label class='sms-set'>kills <input type='number' id='sms-kills' value='"
+		+ (wasKills == "" ? "1" : wasKills.to_int().to_string())
+		+ "' min='0' max='9999' step='1' inputmode='numeric'></label>\n");
+	out.append("<label class='sms-set sms-set-tick'><input type='checkbox' id='sms-cond'"
+		+ (get_property(SMS_PREF_COND) == "true" ? " checked" : "")
+		+ "> count conditional drops</label>\n");
 	// Which of the two price sources the Meat columns use. It reads the way round it does
 	// because Irrat's file is the DEFAULT: the tick turns that off rather than on, so the box
 	// names what ticking it gets you. See smsPriceIrrat for why Irrat's is the default.
@@ -551,7 +594,12 @@ void main() {
 		+ "Unticked: Irrat&apos;s prices, which carry weekly sales and do not report a parked"
 		+ " price as a market one. Ticked: KoLmafia&apos;s own stored mall prices.'>"
 		+ "<input type='checkbox' id='sms-mafia-prices'"
-		+ (havePrices ? "" : " checked disabled")
+		// Never restored onto a DISABLED tick: with Irrat's file missing the page ticks this
+		// one and means it, and a remembered "irrat" from a machine that had the file would
+		// otherwise set the page to a source it has not got.
+		+ (havePrices
+			? (get_property(SMS_PREF_SOURCE) == "mafia" ? " checked" : "")
+			: " checked disabled")
 		+ "> KoLmafia prices</label>\n");
 	out.append("</div>\n");
 	out.append("<div id='sms-said' class='sms-said'></div>\n");
