@@ -258,6 +258,74 @@ var smsPure = (function () {
 		return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 	}
 
+	/* Monster Manuel's own icons, and its own words for them.
+	 *
+	 * A Manuel entry is the monster's picture, three numbers down the middle with an icon each,
+	 * three flavour icons beside them -- phylum, element, initiative -- and its facts as a list
+	 * to the right. The panel is built that way now (see manuelGrid), so these maps are what it
+	 * is built from. Both columns were read off the real Manuel, questlog.php?which=6, rather
+	 * than guessed: that is why the element titles carry their weaknesses word for word, two
+	 * spaces after the stop and all, and why the articles are uneven -- "a Beast", "an Orc",
+	 * "Undead" with none at all. Every phylum in the game is here; mer-kin is the only one no
+	 * page in that sample reached, so its wording follows the pattern its icon file does.
+	 *
+	 * The files are KoLmafia's own /images/itemimages/, where the monster pictures already come
+	 * from, so none of this fetches anything or needs a CDN. */
+	var MANUEL_PHYLUM = {
+		beast: ['beastflavor', 'This monster is a Beast'],
+		bug: ['stinkbug', 'This monster is a Bug'],
+		constellation: ['star', 'This monster is a Constellation'],
+		construct: ['sprocket', 'This monster is a Construct'],
+		demon: ['demonflavor', 'This monster is a Demon'],
+		dude: ['happy', 'This monster is a Dude'],
+		elemental: ['rrainbow', 'This monster is an Elemental'],
+		elf: ['elfflavor', 'This monster is an Elf'],
+		fish: ['fish', 'This monster is a Fish'],
+		goblin: ['goblinflavor', 'This monster is a Goblin'],
+		hippy: ['hippyflavor', 'This monster is a Hippy'],
+		hobo: ['hoboflavor', 'This monster is a Hobo'],
+		horror: ['skull', 'This monster is a Horror'],
+		humanoid: ['statue', 'This monster is a Humanoid'],
+		'mer-kin': ['merkinflavor', 'This monster is a Mer-kin'],
+		orc: ['frattyflavor', 'This monster is an Orc'],
+		penguin: ['bowtie', 'This monster is a Penguin'],
+		pirate: ['pirateflavor', 'This monster is a Pirate'],
+		plant: ['leafflavor', 'This monster is a Plant'],
+		slime: ['sebashield', 'This monster is a Slime'],
+		undead: ['spookyflavor', 'This monster is Undead'],
+		weird: ['weirdflavor', 'This monster is Weird']
+	};
+	var MANUEL_ELEMENT = {
+		none: ['circle', 'This monster has no particular elemental alignment.'],
+		cold: ['snowflake', 'This monster is Cold.  Cold is weak against Hot and Spooky.'],
+		hot: ['fire', 'This monster is Hot.  Hot is weak against Sleaze and Stench.'],
+		sleaze: ['wink', 'This monster is Sleazy.  Sleaze is weak against Cold and Spooky.'],
+		spooky: ['skull', 'This monster is Spooky.  Spooky is weak against Hot and Stench.'],
+		stench: ['stench', 'This monster is Stinky.  Stench is weak against Cold and Sleaze.']
+	};
+
+	/* {icon, title} for a flavour cell, or null when the game has no icon for the value -- a
+	 * phylum KoLmafia knows and the Manuel has never had an entry for leaves the cell empty
+	 * rather than inventing a picture for it. */
+	function manuelPhylum(phylum) {
+		var row = MANUEL_PHYLUM[String(phylum || '').toLowerCase()];
+		return row ? { icon: row[0], title: row[1] } : null;
+	}
+	function manuelElement(element) {
+		var key = String(element || '').toLowerCase();
+		var row = MANUEL_ELEMENT[key === '' ? 'none' : key];
+		return row ? { icon: row[0], title: row[1] } : null;
+	}
+	/* The Manuel's three initiative states and its own thresholds: 10000 always wins, -10000
+	 * never does, and everything between is the percentage, signed the way the game writes it. */
+	function manuelInit(init) {
+		var n = Number(init);
+		if (init === '' || init === null || !isFinite(n)) return null;
+		if (n >= 10000) return { icon: 'lightningbolt', title: 'Always wins initiative' };
+		if (n <= -10000) return { icon: 'snail', title: 'Never wins initiative' };
+		return { icon: 'watch', title: 'Initiative ' + (n >= 0 ? '+' : '') + n + '%' };
+	}
+
 	function wikiHref(name) {
 		return 'https://wiki.kingdomofloathing.com/index.php?go=Go&search=' + encodeURIComponent(name);
 	}
@@ -275,6 +343,9 @@ var smsPure = (function () {
 		meatText: meatText,
 		countText: countText,
 		rateText: rateText,
+		manuelPhylum: manuelPhylum,
+		manuelElement: manuelElement,
+		manuelInit: manuelInit,
 		esc: esc,
 		wikiHref: wikiHref
 	};
@@ -288,8 +359,9 @@ if (typeof document !== 'undefined') (function () {
 	var body = document.getElementById('sms-body');
 	var rows = Array.prototype.slice.call(body.querySelectorAll('.sms-row'));
 	var find = document.getElementById('sms-find');
-	var panel = document.getElementById('sms-panel');
-	var badge = document.getElementById('sms-badge');
+	/* The page's three section boxes, by the field each one is remembered in. "Box", never
+	 * "panel", which on this page is the thing a row opens. */
+	var BOXES = { head: 'sms-header', open: 'sms-filters', monsters: 'sms-monsters' };
 	var said = document.getElementById('sms-said');
 	var found = document.querySelector('.sms-found');
 	var empty = document.getElementById('sms-empty');
@@ -316,7 +388,7 @@ if (typeof document !== 'undefined') (function () {
 	/* Which cell is which, by name. Declared up here rather than beside the sorting, because the
 	 * Meat columns are written into their cells as well as sorted on. */
 	var COLUMN = {
-		name: 1, zone: 2, drops: 3, likely: 4, longrun: 5, fax: 6, wish: 7, mimic: 8, sword: 9
+		name: 1, zone: 2, likely: 3, longrun: 4, fax: 5, wish: 6, mimic: 7, sword: 8
 	};
 
 	/* The facet tokens a row carries, read once and padded at both ends: see smsPure.matches.
@@ -367,12 +439,6 @@ if (typeof document !== 'undefined') (function () {
 			if (ok) shown += 1;
 		}
 
-		if (want.n > 0) {
-			badge.textContent = String(want.n);
-			badge.hidden = false;
-		} else {
-			badge.hidden = true;
-		}
 		if (want.n > 0 || needle !== '') {
 			found.textContent = shown + ' shown.';
 			found.hidden = false;
@@ -395,7 +461,9 @@ if (typeof document !== 'undefined') (function () {
 	}
 
 	document.addEventListener('change', function (e) {
-		if (e.target && e.target.classList.contains('sms-f')) apply();
+		if (!e.target || !e.target.classList.contains('sms-f')) return;
+		apply();
+		saveSoon();
 	});
 
 	var typing = null;
@@ -405,9 +473,11 @@ if (typeof document !== 'undefined') (function () {
 		typing = setTimeout(apply, 60);
 	});
 
-	document.getElementById('sms-filters').addEventListener('click', function () {
-		panel.hidden = !panel.hidden;
-		this.setAttribute('aria-pressed', panel.hidden ? 'false' : 'true');
+	/* Each box opens and shuts by itself -- they are <details> and their bars are summaries --
+	 * so there is nothing here to make them work. This only remembers which way each was left. */
+	Object.keys(BOXES).forEach(function (field) {
+		var box = document.getElementById(BOXES[field]);
+		if (box) box.addEventListener('toggle', saveSoon);
 	});
 
 	document.getElementById('sms-clear').addEventListener('click', function () {
@@ -416,6 +486,7 @@ if (typeof document !== 'undefined') (function () {
 		});
 		find.value = '';
 		apply();
+		saveSoon();
 	});
 
 	/* --- the Meat columns ----------------------------------------------------------------- */
@@ -431,10 +502,62 @@ if (typeof document !== 'undefined') (function () {
 
 	var STORE = 'sms-worth';
 
-	/* Remembered across reloads, because Refresh reloads the page and retyping both numbers
-	 * afterwards is the kind of small annoyance that stops a page being used. Wrapped because
-	 * localStorage throws rather than returning null in a private window. */
-	function loadSettings() {
+	/* Remembered in KoLmafia's own preferences, which is where this moved to from the browser's
+	 * localStorage. A preference follows the CHARACTER rather than the browser, so the page
+	 * opens the way it was left in a second window, in another browser and in KoLmafia's own --
+	 * where three localStorages were three different memories of one page -- and a person can
+	 * read and change it in KoLmafia itself.
+	 *
+	 * NOTHING IS READ HERE. Every remembered value is already in the HTML: the ticks ticked, the
+	 * numbers in their fields, each box open or shut. The page wrote them in from the same
+	 * preferences while it drew (see smsBoxStart and smsFilters), which is what keeps the reader
+	 * from watching the page change its mind a moment after it appears.
+	 *
+	 * Coalesced, because a save is a request and a reader ticking five places in a row is five
+	 * changes with one answer -- and the toolbar's own `input` events would otherwise fire one
+	 * per keystroke. */
+	var saving = null;
+	function saveSoon() {
+		if (saving) clearTimeout(saving);
+		saving = setTimeout(saveNow, 400);
+	}
+
+	function tickedNow() {
+		var on = [];
+		Array.prototype.forEach.call(document.querySelectorAll('.sms-f'), function (box) {
+			if (box.checked) on.push(box.value);
+		});
+		return on.join(' ');
+	}
+
+	function saveNow() {
+		var opt = options();
+		var url = '/sms_prefs.ash?pwd=' + encodeURIComponent(smsPwd)
+			+ '&ticks=' + encodeURIComponent(tickedNow())
+			+ '&item=' + encodeURIComponent(String(opt.item))
+			+ '&kills=' + encodeURIComponent(String(opt.kills))
+			+ '&cond=' + (opt.conditional ? '1' : '0')
+			+ '&source=' + encodeURIComponent(opt.source);
+		Object.keys(BOXES).forEach(function (field) {
+			var box = document.getElementById(BOXES[field]);
+			if (box) url += '&' + field + '=' + (box.open ? '1' : '0');
+		});
+		/* A save that does not happen costs the memory and nothing else. There is nothing worth
+		 * telling a reader about a settings file, and nothing to retry that their next change
+		 * will not retry anyway. */
+		try {
+			fetch(url, { credentials: 'same-origin' }).catch(function () {});
+		} catch (err) {
+			/* No fetch, no memory. */
+		}
+	}
+
+	/* The one time the old browser memory is read: a reader who had already set these numbers
+	 * before they moved into preferences should not come back to an empty page and have to
+	 * remember what they had typed. Runs only when nothing has ever been saved the new way, and
+	 * takes its own key away afterwards, so it happens once per browser and never again. */
+	function bridgeOldSettings() {
+		if (typeof smsRemembered !== 'undefined' && smsRemembered) return;
 		var was = null;
 		try {
 			was = JSON.parse(window.localStorage.getItem(STORE));
@@ -449,14 +572,13 @@ if (typeof document !== 'undefined') (function () {
 		 * not installed, and a remembered 'irrat' from a machine that had them would otherwise
 		 * set the page to a source it has not got. */
 		if (!mafiaIn.disabled) mafiaIn.checked = was.source === 'mafia';
-	}
-
-	function saveSettings(opt) {
 		try {
-			window.localStorage.setItem(STORE, JSON.stringify(opt));
+			window.localStorage.removeItem(STORE);
 		} catch (err) {
-			/* A full or forbidden store costs the memory, not the column. */
+			/* Left behind, and read once more next time: no worse than this call not happening. */
 		}
+		value();
+		saveNow();
 	}
 
 	function options() {
@@ -483,7 +605,6 @@ if (typeof document !== 'undefined') (function () {
 
 	function value() {
 		var opt = options();
-		saveSettings(opt);
 		for (var i = 0; i < rows.length; i += 1) {
 			var tr = rows[i];
 			if (!tr._d.length) continue;
@@ -495,9 +616,16 @@ if (typeof document !== 'undefined') (function () {
 		}
 	}
 
+	/* Re-priced at once, remembered a moment later: value() runs on every keystroke and the
+	 * save is coalesced behind it, so typing "250" is one request rather than three. */
+	function valueAndSave() {
+		value();
+		saveSoon();
+	}
+
 	[itemIn, killsIn, condIn, mafiaIn].forEach(function (el) {
-		el.addEventListener('input', value);
-		el.addEventListener('change', value);
+		el.addEventListener('input', valueAndSave);
+		el.addEventListener('change', valueAndSave);
 	});
 
 	/* --- sorting --------------------------------------------------------------------------- */
@@ -513,7 +641,6 @@ if (typeof document !== 'undefined') (function () {
 	}
 
 	function valueOf(tr, key) {
-		if (key === 'drops') return Number(cellText(tr, COLUMN.drops)) || 0;
 		/* Off the row, not off the cell: the cell says "1,000,000 +" and the number behind it is
 		 * already to hand. */
 		if (key === 'likely') return tr._l;
@@ -572,8 +699,46 @@ if (typeof document !== 'undefined') (function () {
 	var esc = smsPure.esc;
 	var wikiHref = smsPure.wikiHref;
 
-	function statLine(label, value) {
-		return '<span class="sms-stat"><b>' + label + '</b> ' + esc(value) + '</span>';
+	/* One labelled fact in the panel's head: the label in bold, the answer plain beside it, and
+	 * "none" for a value the monster has not got -- a line that says none is an answer, where a
+	 * line that is simply missing is a reader wondering whether the page forgot. The bold is on
+	 * the label so the column of them reads as a column; the answers vary in length and a bold
+	 * one made each line look like a heading of its own.
+	 * The value is already escaped by the caller, since some of them carry a span of their own. */
+	function factLine(out, label, value) {
+		out.push('<p class="sms-fline"><b>' + esc(label) + ':</b> ' + (value
+			|| '<span class="sms-none">none</span>') + '</p>');
+	}
+
+	/* One of the Manuel's icons, with the Manuel's own words on it. alt as well as title, both
+	 * the same text, exactly as the game's own entry writes them: the title is the only thing
+	 * that says what an icon means, and on a touch screen there is no hover to read it with. */
+	function manuelImg(file, words) {
+		return '<img src="/images/itemimages/' + esc(file) + '.gif" width="30" height="30"'
+			+ ' alt="' + esc(words) + '" title="' + esc(words) + '" loading="lazy">';
+	}
+
+	/* The Manuel's stat grid, and only what the Manuel puts in it: three numbers down the left
+	 * with an icon each, and a flavour icon beside them -- phylum, element, initiative. The
+	 * Meat had a fourth row here with the game's meat icon on it, which made the Meat the
+	 * loudest thing in the panel; it is a line in the text now, where the fight page keeps it.
+	 * A flavour the game has no icon for leaves its cell empty rather than inventing a picture,
+	 * so the numbers stay in a column either way. */
+	function manuelGrid(e) {
+		var rows = [
+			['nicesword', 'Attack Power', e.atk, smsPure.manuelPhylum(e.ph)],
+			['whiteshield', 'Defence', e.def, smsPure.manuelElement(e.el)],
+			['hp', 'Hit Points', e.hp, smsPure.manuelInit(e.init)]
+		];
+		var out = ['<div class="sms-manuel-grid">'];
+		rows.forEach(function (r) {
+			out.push('<div class="sms-stat">' + manuelImg(r[0], r[1])
+				+ '<b>' + esc(r[2]) + '</b></div>');
+			out.push('<div class="sms-flavor">'
+				+ (r[3] ? manuelImg(r[3].icon, r[3].title) : '') + '</div>');
+		});
+		out.push('</div>');
+		return out.join('');
 	}
 
 	/* The same drops as the row's Meat cells, itemised: what each one is worth at the settings
@@ -630,8 +795,11 @@ if (typeof document !== 'undefined') (function () {
 			/* The count as the data writes it rather than as its mean: a row that gives 8-12
 			 * says 8-12, beside a Per-N-kills figure worked out from 10. Showing the 10 as
 			 * though the data said 10 would be claiming a precision nobody has. */
-			out.push('<td><a class="sms-wiki" target="_blank" rel="noreferrer" href="' +
-				wikiHref(d.n) + '">' + esc(d.n) + '</a>' +
+			/* The item's name is text, not a wiki link. The monster's name at the top of the
+			 * panel is the link, and a table of five or six blue names under it turns the one
+			 * link worth following into one of seven -- while the row itself is clickable, so
+			 * a name that looks like a link is a name that looks like it does something else. */
+			out.push('<td>' + esc(d.n) +
 				(d.es ? ' <span class="sms-per">&times;' + esc(d.es) + '</span>' : '') +
 				(d.q ? ' <span class="sms-quest">quest item</span>' : '') + '</td>');
 			/* A rate of 0 is not a rate of nothing: it is KoLmafia saying it does not know one,
@@ -747,50 +915,66 @@ if (typeof document !== 'undefined') (function () {
 		var e = factsFor(tr);
 		if (!e) return;
 		var out = [];
-		out.push('<div class="sms-modal-head">');
-		out.push('<img src="/images/adventureimages/' + esc(e.img) + '" alt="">');
-		out.push('<div><h2 id="sms-modal-name"><a class="sms-wiki" target="_blank"' +
-			' rel="noreferrer" href="' + wikiHref(e.n) + '">' + esc(e.n) + '</a></h2>');
-		var sub = [e.ph];
-		if (e.el !== 'none') sub.push('attacks ' + e.el);
-		if (e.boss) sub.push('a boss');
-		if (e.ik) sub.push('can be instakilled');
-		e.st.forEach(function (t) { sub.push(t); });
-		out.push('<p class="sms-modal-sub">' + esc(sub.join(' · ')) + '</p>');
-		/* "bofa:" because the line is otherwise an effect name and a number with nothing
-		   saying what either is. It is KoLmafia's monster.fact, which comes from its
-		   bookoffacts.txt, and it is the fact for the CURRENT class and path -- the Book of
-		   Facts gives a different one to a different character, so this is what it would tell
-		   you today rather than a property of the monster. */
-		if (e.fact) {
-			out.push('<p class="sms-fact">bofa: ' + esc(e.fact) +
-				(e.fk ? ' <span class="sms-chips">(' + esc(e.fk) + ')</span>' : '') + '</p>');
-		}
-		out.push('</div></div>');
-
-		out.push('<h3>Numbers</h3>');
+		/* Laid out like the fight page in the relay browser, which is itself the Manuel's own
+		 * entry rearranged: the monster's picture, then its name and its facts, then the Manuel
+		 * badges off to the right. Picture, words, numbers -- the words in the middle, where a
+		 * reader's eye lands first, rather than behind a column of icons.
+		 *
+		 * The numbers are what you would face NOW -- a scaling monster's attack computed for
+		 * the character reading the page, not the flat figure in the data file -- which is the
+		 * number that decides whether a fight is worth starting. */
+		out.push('<div class="sms-manuel">');
+		out.push('<img class="sms-manuel-pic" src="/images/adventureimages/' + esc(e.img)
+			+ '" alt="">');
 		/* 99999 is not a number, it is KoLmafia saying it has none. On this page that is exactly
 		 * the two dozen rows a wish alone reaches: every one of them is an old Sorceress' Tower
 		 * stairs monster, retired from the game and beaten with the right item rather than
 		 * fought, which is why the data has no attack worth printing. Checked against the wiki,
-		 * all 24 of them. Printing 100080 for those says the opposite of what is true. */
-		if (e.atk >= 99999 || e.hp >= 99999) {
-			out.push('<p class="sms-none">KoLmafia has no real numbers for this one. It is one of'
-				+ ' the old Sorceress\' Tower stairs monsters, retired from the game, which a wish'
-				+ ' still reaches — those were beaten with the right item rather than in a'
+		 * all 24 of them. Printing 100080 for those says the opposite of what is true, so those
+		 * get no grid at all and the explanation becomes the entry's first factoid. */
+		var numbered = e.atk < 99999 && e.hp < 99999;
+		out.push('<div class="sms-manuel-text">');
+		out.push('<h2 id="sms-modal-name"><a class="sms-wiki" target="_blank"' +
+			' rel="noreferrer" href="' + wikiHref(e.n) + '">' + esc(e.n) + '</a></h2>');
+		/* The Manuel's factoid list, in the Manuel's own voice. "bofa:" because that line is
+		   otherwise an effect name and a number with nothing saying what either is. It is
+		   KoLmafia's monster.fact, which comes from its bookoffacts.txt, and it is the fact for
+		   the CURRENT class and path -- the Book of Facts gives a different one to a different
+		   character, so this is what it would tell you today rather than a property of the
+		   monster. */
+		/* The facts are label-and-value lines, the way the fight page writes them: every one of
+		 * them answers a question the reader arrived with, and a question deserves the same
+		 * shape of answer whether it is a number, a range or a yes. They were Manuel-style
+		 * bullets, and the Meat was not one of them, so the block read as a list with a stray
+		 * line under it -- half bulleted is worse than either. */
+		if (!numbered) {
+			out.push('<p class="sms-none">KoLmafia has no real numbers for this one. It is one'
+				+ ' of the old Sorceress\' Tower stairs monsters, retired from the game, which a'
+				+ ' wish still reaches — those were beaten with the right item rather than in a'
 				+ ' straight fight.</p>');
-		} else {
-			out.push('<p class="sms-stats">');
-			/* These are what the monster is worth at YOUR level, not the flat numbers in the
-			 * data file: a scaling monster's attack is computed for the character reading the
-			 * page, which is the number that decides whether a fight is worth starting. */
-			out.push(statLine('Attack', e.atk));
-			out.push(statLine('Defence', e.def));
-			out.push(statLine('HP', e.hp));
-			out.push(statLine('Meat',
-				e.mh > 0 ? (e.ml === e.mh ? e.ml : e.ml + '–' + e.mh) : 'none'));
-			out.push('</p>');
 		}
+		/* The sub-type is KoLmafia's own, not a phylum: a ghost, a skeleton, a snake. 126 rows
+		 * carry one and it is the kind of thing a banish or a tracker cares about, so it stays
+		 * even though the phylum and the element have gone -- those two are what the icons
+		 * beside them say, and saying it twice is what this entry no longer does. */
+		if (e.st.length) factLine(out, 'Sub-type', esc(e.st.join(', ')));
+		/* No row in today's data is a boss -- a boss is not copyable and a wish will not name
+		 * one -- so this line is here for the day KoL makes one reachable, not for show. */
+		if (e.boss) factLine(out, 'Boss', 'Yes');
+		/* Yes and No rather than a line that is there or missing: 50 of the 1,461 rows cannot
+		 * be instakilled, and on those the absence of a line is the one thing a reader must
+		 * not have to notice. */
+		factLine(out, 'Instakill', e.ik ? 'Yes' : 'No');
+		factLine(out, 'BofA', e.fact
+			? esc(e.fact) + (e.fk ? ' <span class="sms-chips">(' + esc(e.fk) + ')</span>' : '')
+			: null);
+		/* The Meat in words here rather than as a fourth badge: it is a range more often than
+		 * not, and a 30px icon made the one number nobody came here for the loudest thing in
+		 * the panel. The fight page writes it as a line too. */
+		factLine(out, 'Meat', e.mh > 0 ? esc(e.ml === e.mh ? e.ml : e.ml + '–' + e.mh) : null);
+		out.push('</div>');
+		if (numbered) out.push(manuelGrid(e));
+		out.push('</div>');
 
 		out.push('<h3>Drops</h3>' + dropTabs(e.d, options().source));
 
@@ -900,7 +1084,9 @@ if (typeof document !== 'undefined') (function () {
 		});
 	});
 
-	loadSettings();
 	value();
-	stripe();
+	/* apply(), not stripe(): the page can arrive with filters already ticked, and until this
+	 * runs those ticks are a claim the table has not been held to. It stripes at the end. */
+	apply();
+	bridgeOldSettings();
 }());

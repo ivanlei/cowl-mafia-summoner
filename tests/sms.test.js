@@ -74,6 +74,19 @@ check(sms.matches(wishOnly, picked('rt-fax', 'rt-wish'))
 check(!sms.matches(wishOnly, picked('rt-wish', 'zg-the-bat-hole')),
 	'and a place still narrows it, because that is a different group');
 
+// The can't-fax/can't-wish/can't-mimic ticks are a group of their own for exactly that reason.
+// Asked inside the rt- group, "wishable" and "no bot faxes it" would OR and answer with every
+// row that is either; as two groups they AND and answer with the wishable rows no bot faxes,
+// which is the question somebody ticking both is asking.
+const wishNoFax = row('rt-wish nt-fax nt-mimic fl-retired');
+check(sms.matches(wishNoFax, picked('rt-wish', 'nt-fax')),
+	'wishable AND not faxable narrows to the rows that are both');
+check(!sms.matches(beanbat, picked('rt-wish', 'nt-fax')),
+	'and leaves out a row a bot can fax');
+check(sms.matches(wishNoFax, picked('nt-fax', 'nt-mimic'))
+	&& !sms.matches(wishNoFax, picked('nt-wish')),
+	'the three negatives OR among themselves, like the three routes they answer');
+
 // A token must match whole. Without the padding, " zg-the-sea " would be found inside
 // " zg-the-sealed-tomb " and a filter would quietly show rows it was never asked for.
 check(!sms.matches(row('zg-the-sealed-tomb'), picked('zg-the-sea')),
@@ -303,11 +316,67 @@ const written = new Set();
 });
 // The prefixes the page builds with a slug after them, which the regexes above cannot see whole.
 ['zg', 'fl'].forEach((p) => written.add(p));
-const known = new Set(['rt', 'zg', 'fl']);
+const known = new Set(['rt', 'nt', 'zg', 'fl']);
 const strays = Array.from(written).filter((g) => !known.has(g));
 check(strays.length === 0, 'every filter prefix the page writes is one of ours'
 	+ (strays.length ? ' -- stray: ' + strays.join(', ') : ''));
 check(written.has('rt'), 'and the route prefix is among them, so the group really exists');
+
+// What is ticked is remembered as one space-separated line in a KoLmafia preference, so a token
+// with a space in it would come back as two tokens nobody has heard of and the filter it stands
+// for would quietly stop being remembered.
+const tokens = (page.match(/value='([a-z]+-[a-z0-9-]*)'/g) || []).map((m) => m.slice(7, -1));
+const spaced = tokens.filter((t) => !/^[a-z0-9-]+$/.test(t));
+check(tokens.length > 0 && spaced.length === 0,
+	'every filter token is one word, which is what lets the saved list be space-separated'
+	+ (spaced.length ? ' -- not: ' + spaced.join(', ') : ''));
+check(/on\.join\(' '\)/.test(read('relay/sms.js')),
+	'and the script saves them joined by that same single space');
+
+// Every section is KoL's own box: a <details> whose <summary> is the blue bar. The bar carries
+// the NAME AND NOTHING ELSE, which is how the game writes one -- a count of what is ticked, or
+// a second line, is this page's invention in the one place it is meant to look like the game it
+// is part of. One writer builds all three, so the shape is pinned once, here.
+check(/out\.append\("<details id='" \+ id \+ "' class='sms-box'"/.test(page),
+	'a box is a details, so its bar folds it with no script at all');
+const barSrc = page.match(/<summary class='sms-box-bar'>"\s*\+ \(heading \? "<h1>" \+ title \+ "<\/h1>" : title\)/);
+check(barSrc !== null,
+	'and its bar holds the title, alone or as the page heading, and nothing besides');
+
+// The three sections themselves, by name. Title case, as the headers on these pages are.
+const boxes = (page.match(/smsBoxStart\(out, "([a-z-]+)", "([^"]+)"/g) || [])
+	.map((m) => m.replace(/smsBoxStart\(out, "/, '').replace(/"$/, '').split('", "'));
+check(boxes.length === 3, 'the page draws three boxes, got ' + boxes.length);
+// Sorted, because this reads the source and the filters are WRITTEN above main() -- their order
+// in the file is not their order on the page and this should not care either way.
+const named = boxes.map((b) => b.join('=')).sort();
+check(JSON.stringify(named) === JSON.stringify([
+	'sms-filters=Filters',
+	'sms-header=Summon My Summoner',
+	'sms-monsters=Monsters (Click For Details)'
+]), 'named and titled as they are, got ' + JSON.stringify(named));
+
+// Each box is remembered in a field of its own, and the script sends exactly those three: a box
+// whose field the endpoint does not know is a box that forgets every time, silently.
+const boxFields = (read('relay/sms.js').match(/var BOXES = \{([^}]*)\}/) || [, ''])[1]
+	.split(',').map((bit) => bit.split(':')[0].trim()).filter(Boolean);
+const endpoint = read('relay/sms_prefs.ash');
+const missing = boxFields.filter((f) => !endpoint.includes('f contains "' + f + '"'));
+check(boxFields.length === 3 && missing.length === 0,
+	'and the endpoint reads every field the script sends'
+	+ (missing.length ? ' -- not: ' + missing.join(', ') : ''));
+check(written.has('nt'), 'and so is the one for the same routes answered the other way');
+
+// The negatives are the three routes exactly, no more and no fewer: a fourth negative with no
+// positive beside it, or a route whose negative was forgotten, is a filter box that answers one
+// half of a question and not the other.
+const routeWords = (t) => new Set((page.match(new RegExp("'" + t + "-([a-z]+)'", 'g')) || [])
+	.map((m) => m.slice(t.length + 2, -1)));
+const negatives = Array.from(routeWords('nt')).sort();
+check(negatives.join(',') === 'fax,mimic,wish',
+	'the negatives are fax, wish and mimic, got ' + negatives.join(','));
+check(negatives.every((w) => routeWords('rt').has(w)),
+	'and every one of them answers a route the page also offers the other way');
 
 // A prefix being right is not the same as a token being right, and this is where that cost
 // something: the flags group offered fl-can-be-instakilled, fl-drops-something,
@@ -382,8 +451,8 @@ check(heads.length > 0 && heads.length === Object.keys(map).length,
 const outOfStep = heads.filter((key, i) => map[key] !== i + 1);
 check(outOfStep.length === 0, 'every heading is at the index the script reads it from'
 	+ (outOfStep.length ? ' -- out of step: ' + outOfStep.join(', ') : ''));
-check(map.likely === 4 && map.longrun === 5,
-	'and the two Meat columns are the fourth and fifth cells, right after Drops');
+check(map.likely === 3 && map.longrun === 4,
+	'and the two Meat columns are the third and fourth cells, right after Where');
 
 // Every row cache the sort comparator reads has to be SEEDED on every row, including the 127 that
 // drop nothing and so never reach the loop that fills the totals in. An undefined cache compares
@@ -400,6 +469,56 @@ check(seeded.size > 0 && read_.size > 0,
 const unseeded = [...read_].filter((k) => !seeded.has(k));
 check(unseeded.length === 0, 'every row cache the sort reads is seeded for every row'
 	+ (unseeded.length ? ' -- never seeded: ' + unseeded.join(', ') : ''));
+
+// Monster Manuel's icons. The panel is laid out as a Manuel entry and these are the maps it is
+// built from -- the Manuel's own filenames and the Manuel's own sentences, read off
+// questlog.php?which=6 -- so what is pinned here is that every phylum the game has is in the
+// map and that the three initiative states keep the game's thresholds. A phylum missing from
+// the map is a blank cell in the panel and nothing anywhere saying why, which is exactly the
+// quiet kind of wrong this file exists for.
+//
+// The list is KoLmafia's own Phylum enum (MonsterDatabase.Phylum), minus its NONE: a monster
+// with no phylum gets no icon rather than borrowing the element column's circle.
+const PHYLA = ['beast', 'bug', 'constellation', 'construct', 'demon', 'dude', 'elemental',
+	'elf', 'fish', 'goblin', 'hippy', 'hobo', 'horror', 'humanoid', 'mer-kin', 'orc', 'penguin',
+	'pirate', 'plant', 'slime', 'undead', 'weird'];
+const missingPhyla = PHYLA.filter((ph) => !sms.manuelPhylum(ph));
+check(missingPhyla.length === 0, 'every phylum the game has has a Manuel icon'
+	+ (missingPhyla.length ? ' -- missing: ' + missingPhyla.join(', ') : ''));
+const badPhyla = PHYLA.filter((ph) => {
+	const got = sms.manuelPhylum(ph);
+	return !got || !/\.?[a-z]/.test(got.icon) || got.icon.indexOf('.gif') >= 0
+		|| got.title.indexOf('This monster is') !== 0;
+});
+check(badPhyla.length === 0, 'each one names a bare icon file and a Manuel sentence'
+	+ (badPhyla.length ? ' -- wrong: ' + badPhyla.join(', ') : ''));
+// KoLmafia writes it with the hyphen, and the map is keyed on what KoLmafia writes.
+check(sms.manuelPhylum('mer-kin').icon === 'merkinflavor', 'mer-kin is keyed as KoLmafia spells it');
+check(sms.manuelPhylum('Beast').icon === 'beastflavor', 'a phylum is matched whatever its case');
+check(sms.manuelPhylum('clown') === null, 'a phylum the Manuel has no icon for returns nothing');
+
+check(sms.manuelElement('').icon === 'circle' && sms.manuelElement('none').icon === 'circle',
+	'no element and the word "none" are the same circle, since the page writes both');
+check(sms.manuelElement('spooky').title
+	=== 'This monster is Spooky.  Spooky is weak against Hot and Stench.',
+	"an element carries the Manuel's own sentence, two spaces and weaknesses included");
+['cold', 'hot', 'sleaze', 'spooky', 'stench'].forEach(function (el) {
+	const got = sms.manuelElement(el);
+	check(!!got && got.title.indexOf('weak against') > 0, el + ' is an icon and a weakness');
+});
+
+// The game's own thresholds: at 10000 a monster always wins initiative and at -10000 it never
+// does, and those are sentinels rather than big numbers -- printing "Initiative +10000%" for one
+// is the panel saying something that is not true of any monster in the game.
+check(sms.manuelInit(10000).icon === 'lightningbolt'
+	&& sms.manuelInit(10000).title === 'Always wins initiative', '10000 always wins');
+check(sms.manuelInit(-10000).icon === 'snail'
+	&& sms.manuelInit(-10000).title === 'Never wins initiative', '-10000 never wins');
+check(sms.manuelInit(0).title === 'Initiative +0%', 'zero initiative is stated, not hidden');
+check(sms.manuelInit(184).title === 'Initiative +184%', 'and a plain figure carries its sign');
+check(sms.manuelInit(-25).title === 'Initiative -25%', 'including a negative one');
+check(sms.manuelInit('') === null && sms.manuelInit(null) === null,
+	'a monster with no initiative figure gets no icon');
 
 // Each prefix the script is told about is one the stylesheet or the page actually uses, so a
 // prefix cannot be renamed in one file and left behind in the other.

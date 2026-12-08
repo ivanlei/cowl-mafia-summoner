@@ -105,16 +105,22 @@ not fights.
 ## What is on the page
 
 One row for every monster some route reaches and that has an id of its own —
-**1,461** — with its picture, its name linked to the wiki, where it lives, how
-many things it drops, what those drops are worth twice over, the three route
-columns and the Sword column. The ~900 monsters no route reaches get no row:
-three columns saying no explain nothing.
+**1,461** — with its picture, its name linked to the wiki, where it lives, what
+its drops are worth twice over, the three route columns and the Sword column.
+There was a Drops column, a count of the kinds of thing it drops, and it is
+gone: a tally is not a quantity anybody acts on, since two worthless drops
+outrank one worth a million, and the two Meat columns next to it already
+answered the question it was standing in for. Every drop is still listed in the
+panel, and the *has drops* filter still finds the rows that have any. The
+~900 monsters no route reaches get no row: three columns saying no explain
+nothing.
 
 A monster's phylum and what it attacks with are *not* columns. They were, and
 neither one answers the question this page is for — nothing here is summoned
 because of its phylum — so the table lost both, along with their filter
-groups. Both are still in the detail panel's subtitle, and the find box still
-matches them, so "beast" or "sleaze" still finds rows.
+groups. Both are still in the panel, as two of the Monster Manuel icons below —
+with the Manuel's own sentence on each as its title — and the find box still
+matches them either way, so "beast" or "sleaze" still finds rows.
 
 A dozen more are left out for having no id at all: they are KoLmafia's name
 for a monster that is really several — the four Elfbot variants, the Slime
@@ -281,6 +287,48 @@ donated samples away from being unlocked for everybody; *no* means the bank
 does not carry it; and **?** means this page has not read the bank yet, which
 is not the same as a no.
 
+**The head of the panel is laid out like the relay browser's own fight page**,
+which is the Monster Manuel's entry rearranged: the monster's picture, then its
+name and its facts in the middle, then the Manuel's badges beside them —
+attack, defence and HP with the game's own icon beside each, and its three
+flavour icons for phylum, element and initiative. Beside the facts rather than
+out at the panel's right edge: the panel is as wide as its drops table, which
+is wider than this head needs, and against that far edge the badges read as a
+separate thing from the monster they describe.
+
+Every fact in the middle is one label-and-value line, as the fight page writes
+them: *Sub-type*, *Instakill*, *BofA* — the Book of Facts line, a factoid in
+the Manuel's own sense — and *Meat*. The label is the bold half, so the labels
+read down the block as a column; the answers vary in length, and a bold one
+made every line look like a heading of its own. Instakill answers *Yes* or *No* rather
+than appearing and disappearing, because the 50 rows of 1,461 that cannot be
+instakilled are the ones where a missing line is the thing a reader must not
+have to notice; a fact the monster has not got reads *none* for the same
+reason. The Meat is one of those lines rather than a fourth badge: it is a
+range more often than not, and a 30px icon made the one number nobody came
+here for the loudest thing in the panel.
+
+The phylum and the element are **not** written out in words beside all that.
+The two icons say them, each carrying the Manuel's own sentence as its title,
+and a line repeating what the icon above it shows is a line doing nothing. A
+sub-type stays — a ghost, a skeleton, a snake — because no icon says that one.
+
+The icons come from KoLmafia's `/images/itemimages/`, the same place the
+monster pictures already do, so nothing new is fetched and there is still no
+CDN. The filenames and the sentences on them were read off the real Manuel
+(`questlog.php?which=6`) rather than guessed, which is why the element titles
+carry their weaknesses word for word and the articles are uneven: *a Beast*,
+*an Orc*, *Undead*.
+
+The numbers in it are not the Manuel's. The Manuel prints the flat data; these
+are KoLmafia's, worked out at your current Monster Level, which is the figure
+that decides whether a fight is worth starting. The gap between the two is
+exactly the Monster Level on each of attack, defence and HP and KoLmafia's own
+`initPenalty()` on initiative — checked monster by monster against the game's
+own Manuel pages, which is also where the one phylum no sampled page carried,
+*mer-kin*, is the only entry in the icon map that follows the pattern rather
+than a page.
+
 **Click a row** for the rest: every drop with its icon, its rate, how it
 behaves (pickpocket only, conditional, a fixed rate), how many of it those
 kills should yield, what one of it sells for, and both of the totals that
@@ -293,8 +341,9 @@ panel and the row's own cells agree at first sight, and clicking the other tab
 changes nothing else — not the row, not the tick, and not the size of the panel
 itself: both tables are laid out, one on top of the other, and a click only
 changes which one is painted. Drawing the chosen one on demand moved the box
-by up to 110px and, since it is centred, slid it sideways under the pointer. Irrat's tab carries the two
-columns its file has and mafia's feed has not: how many sold in the last week,
+by up to 110px and, since it is centred, slid it sideways under the pointer.
+Irrat's tab carries the two columns its file has and mafia's feed has not: how
+many sold in the last week,
 and what the last one went for. A drop that sold nothing reads `0`, which is
 the whole point of the column, while one Irrat's file has no row for at all
 reads `—`. Then the monster's attack, defence,
@@ -323,7 +372,7 @@ monsters whose zone really is Town do live in town proper.
 | Spookyraven Manor | 56 | **50** | 0 — no such group |
 | Elemental International Airport | 48 | **48** | 0 — no such group |
 
-That leaves **106 groups, the largest 58**. (The right-hand figures count the
+That leaves **107 groups, the largest 58**. (The right-hand figures count the
 page's own rows; the left-hand ones every copyable monster, which is a slightly
 wider set, so they sit a little above.)
 
@@ -361,11 +410,106 @@ instead, where the root of the chain is what decides it.
 in, and any category a bot files it under — including the categories that no
 longer have a filter of their own.
 
-**Filters** group by what you can summon it with — *fax*, *wish*, *mimic*,
-*locked*, *none*, all one group, so ticking two shows rows with *either* — then
-a handful of flags (can be instakilled, has a fact, lives nowhere, drops
-something, retired from the game) and where it lives, which is the 106 groups
-above. Ticks within a group are *any*; across groups, *all*.
+**Filters** live in one of the page's three section boxes (below), and the bar
+folds the whole thing away. There is no *Filters* button in the toolbar any
+more; the bar is the control. The bar carries the name and nothing else, the
+way the game writes one — no count of what is ticked, no second line — and
+what a folded box would have said is already on the page, since the tally line
+reads *N shown.* whenever anything is narrowing the table.
+
+Inside, nothing is hidden from you. The places were a 20em box that scrolled,
+which is the wrong answer once the section folds: a scrolling box inside a page
+that also scrolls hides its own contents from anyone who does not notice it has
+a scrollbar, and ticks nobody can see are ticks nobody uses. Open, the box is
+about 700px of filters; shut, it is one bar.
+
+Filters are four groups, and the rule throughout is that ticks within a
+group are *any* while ticks across groups are *all*.
+
+*Can summon with* — **fax**, **wish**, **mimic**, **locked**, **none** — is one
+group, so ticking two shows the rows with either. *Cannot summon with* —
+**fax**, **wish**, **mimic** — is the same three routes answered the other way,
+and it is a **second** group rather than three more ticks in the first for
+exactly that rule: asked inside the first group, *wish* and *can't fax* would
+OR and narrow nothing, where as two groups they ask for the wishable monsters
+no bot carries, which is the question somebody ticking both has in mind. The
+mimic tick in either group waits until the DNA Bank has been read, since an
+unread bank is not a no.
+
+*Also* is the flags: **has drops**, **has BofA**, **can instakill**, **must
+summon** (it lives nowhere, so a summon is the only way to meet it) and
+**retired**.
+
+*Where it lives* is the 107 places above, in one group — a monster lives in one
+or two of them, so splitting them across groups would AND a tick from each and
+show nothing — sub-headed inside it by the root of each place's chain, which is
+the division already in the data and the one thing the place names themselves
+leave out on purpose. That is what gathers the 24 Christmas years and White
+Wednesday under *Removed Areas* and the Spookyraven floors, the Monorail and
+the Airport under *Seaside Town*. The 18 roots that name a single place would
+be a heading above one tick, half of them repeating it word for word, so those
+places share one *Everywhere Else* heading at the end: 14 headings for 107
+names.
+
+## The three boxes
+
+The page is divided the way KoL divides its own: a blue bar with the section's
+name on it in white, the section's contents under it inside a thin blue border.
+*Summon My Summoner* holds the tally and everything you set, *Filters* holds
+the ticks, *Monsters (Click For Details)* holds the table. A page that invents
+its own headings instead is a page that does not look like the game it is part
+of.
+
+Each box is a `<details>` and its bar is the `<summary>`, so tapping a bar
+folds that section away — the browser's own folding, with no script, still
+working with scripting off — and which way each was left is remembered. The
+first bar is the page's `<h1>`: the box whose name is the page's name should
+not carry that name twice, once as a heading and once on a bar. Every bar is
+the same height and weight, the h1 included, because a section's name is not
+more or less important for being the page's name too.
+
+They open as *Summon My Summoner* and *Monsters* open and *Filters* shut: the
+filters are the one section you have to ask for, and a page that opens with its
+own name and its own table folded away looks broken rather than tidy.
+
+## What the page remembers
+
+Eight KoLmafia preferences, which is where this moved to from the browser's own
+localStorage:
+
+| preference | what it holds |
+|---|---|
+| `smsHeaderOpen` | whether the *Summon My Summoner* box was left open |
+| `smsFiltersOpen` | whether the *Filters* box was left open |
+| `smsMonstersOpen` | whether the *Monsters* box was left open |
+| `smsFilterTicks` | the ticked filters, as their tokens separated by spaces |
+| `smsItemBonus` | the *+item* figure the Meat columns are worked out at |
+| `smsKills` | the number of kills they are worked out over |
+| `smsConditional` | whether conditional drops are counted |
+| `smsPriceSource` | `irrat` or `mafia` |
+
+A preference follows the **character**, not the browser, which is the whole
+reason for the move: the page opens the way you left it in a second window, in
+another browser, and in KoLmafia's own — where three localStorages were three
+different memories of one page. It is also something you can read and change in
+KoLmafia itself, which is why these are eight named preferences rather than one
+line of JSON.
+
+The page writes them into the HTML as it draws: the ticks already ticked, the
+numbers already in their fields, the box already open or shut. So the page
+arrives filtered rather than drawing all 1,461 rows and hiding 1,200 of them a
+moment later.
+
+Saving is the other direction, through `relay/sms_prefs.ash`, coalesced so that
+ticking five places in a row is one request. **That endpoint never takes a
+preference name from the request.** A relay script is reachable from any page
+open in the browser, so a `name=`/`value=` endpoint would be a way for anything
+at all to write any of KoLmafia's settings; each of the eight is read from its
+own field and checked before it is written, which is also what keeps a stray
+newline out of a settings file where a preference is one line.
+
+The first time you load the page after this change it carries your old
+browser-stored *+item* and *kills* over once, and takes the old key away.
 
 ## Refresh the DNA Bank
 

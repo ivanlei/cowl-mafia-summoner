@@ -19,6 +19,65 @@
 string SMS_BANK_FILE = "sms_bank.txt";
 string SMS_GIT_PROJECT = "cowl-mafia-summoner";
 
+// --- what the page remembers ------------------------------------------------------------------
+//
+// KoLmafia preferences, which is what the browser's own localStorage used to be. Both reasons
+// are the reader's rather than the code's: a preference follows the CHARACTER, so the page opens
+// the same way in a second window, in another browser and in KoLmafia's own, where three
+// localStorages are three different memories of one page; and a preference is a thing a person
+// can read and change in KoLmafia itself, which a blob of JSON in a browser is not.
+//
+// Named preferences for that second reason too. One JSON preference holding all of them would
+// save seven lines here and cost the only thing this is for.
+string SMS_PREF_OPEN = "smsFiltersOpen";
+string SMS_PREF_HEAD = "smsHeaderOpen";
+string SMS_PREF_MONSTERS = "smsMonstersOpen";
+string SMS_PREF_TICKS = "smsFilterTicks";
+string SMS_PREF_ITEM = "smsItemBonus";
+string SMS_PREF_KILLS = "smsKills";
+string SMS_PREF_COND = "smsConditional";
+string SMS_PREF_SOURCE = "smsPriceSource";
+
+// The ticked filters as the preference holds them: the tokens, separated by single spaces, which
+// is the shape a row's own data-f already carries. Parsed here rather than where it is used, so
+// the page that reads the preference and the endpoint that writes it cannot come to disagree
+// about the separator.
+boolean [string] smsPickedTicks(string raw) {
+	boolean [string] picked;
+	foreach i, word in raw.split_string(" ") {
+		if (word != "") picked[word] = true;
+	}
+	return picked;
+}
+
+// A tick's own attribute, so the page draws itself already filtered rather than drawing clean
+// and having the script re-tick it a moment later.
+string smsTicked(boolean [string] picked, string token) {
+	return (picked contains token) ? " checked" : "";
+}
+
+// The ticks on their way IN, from a request. Tokens and single spaces, which is the alphabet
+// smsSlug builds a token from and nothing else: anything outside it did not come from the page,
+// and the right answer to that is to save nothing rather than to save part of it. It is also
+// what keeps a newline out of the settings file, where a preference is one line.
+//
+// Capped as well as checked. There are 1,461 rows but only ~120 ticks, so a string this long is
+// not a list of filters whatever it is made of.
+string smsCleanTicks(string raw) {
+	if (raw == "" || raw.length() > 2000) return "";
+	matcher m = create_matcher("^[a-z0-9 -]+$", raw);
+	return m.find() ? raw : "";
+}
+
+// A number the reader typed, held to the range its own input offers. to_int of something that is
+// not a number is 0 in ASH, which is a fine answer for both of the numbers this guards.
+int smsClamp(string raw, int low, int high) {
+	int n = raw.to_int();
+	if (n < low) return low;
+	if (n > high) return high;
+	return n;
+}
+
 // --- the page's own files ---------------------------------------------------------------------
 
 // A version for one of our files, so a browser fetches it again after an update.
@@ -83,6 +142,9 @@ record smsMon {
 	int atk;
 	int def;
 	int hp;
+	// The Manuel's third flavour icon (see the panel's badge grid): a monster at 10000 always
+	// wins initiative, one at -10000 never does, and anything between is the percentage.
+	int init;
 	int meatLow;
 	int meatHigh;
 	string fact;
@@ -648,6 +710,28 @@ void smsZonePlaces(smsZone [string] tree, string code, boolean [string] into) {
 	}
 }
 
+// Every place name smsZonePlaces can produce -> the name at the top of its chain.
+//
+// What the filter box's sub-headings are built from. The places are one group to the filter and
+// have to stay one -- a monster lives in one or two of them, so ANDing a tick from one half of a
+// split against a tick from the other would ask for a monster in both and show nothing -- but a
+// hundred-odd names in one alphabetical strip is a thing to scroll rather than to read. The
+// division already in the data is the root that smsZonePlaces deliberately leaves OUT of the
+// names themselves (see its own comment): the Christmas years and White Wednesday under Removed
+// Areas, the Spookyraven floors and the Monorail under Seaside Town.
+//
+// Keyed by the name, since a name is all a row carries. No two zones in the tree share a
+// description today, so that key is unambiguous; if two ever did, the later line in zonelist
+// would decide the sub-heading and nothing else would change.
+string [string] smsPlaceRoots(smsZone [string] tree) {
+	string [string] roots;
+	foreach code, z in tree {
+		string top = smsZoneRoot(tree, code);
+		roots[z.desc] = (tree contains top) ? tree[top].desc : top;
+	}
+	return roots;
+}
+
 // --- where a monster is found -----------------------------------------------------------------
 
 // monster -> the zones it appears in, and the wider areas those sit in.
@@ -880,6 +964,11 @@ smsMon [int] smsCatalogue() {
 		row.atk = mon.base_attack;
 		row.def = mon.base_defense;
 		row.hp = mon.base_hp;
+		// base_initiative is KoLmafia's getInitiative(), which is the Monster Level adjusted
+		// figure despite the name -- the same convention as the three numbers above it, so the
+		// whole grid says what you would face now rather than what the data file holds. The
+		// Manuel's own entry shows the flat value, so the two can differ at high ML.
+		row.init = mon.base_initiative;
 		row.meatLow = mon.min_meat;
 		row.meatHigh = mon.max_meat;
 		row.fact = mon.fact;

@@ -199,6 +199,45 @@ void main() {
 	smsZonePlaces(tree, "SomeNewZone", unknown);
 	check(unknown contains "SomeNewZone", "an unknown code is its own place, so nothing is lost");
 
+	// What the page remembers, on its way back out of a preference and on its way in from a
+	// request. The two halves have to agree about the separator or a saved filter comes back as
+	// one token nobody has ever heard of.
+	boolean [string] picked = smsPickedTicks("rt-fax zg-the-sea fl-retired");
+	check(count(picked) == 3 && (picked contains "rt-fax") && (picked contains "zg-the-sea"),
+		"three saved ticks parse to three, got " + count(picked));
+	check(count(smsPickedTicks("")) == 0, "nothing saved is no ticks, not one empty one");
+	check(count(smsPickedTicks("  rt-fax   rt-wish ")) == 2,
+		"and a run of spaces is still just a separator, got "
+		+ count(smsPickedTicks("  rt-fax   rt-wish ")));
+	check(smsTicked(picked, "rt-fax") == " checked" && smsTicked(picked, "rt-wish") == "",
+		"a tick that was saved draws itself ticked and one that was not does not");
+
+	// On the way in, where it is a request rather than our own file. A preference is one line in
+	// a settings file, so anything that could end that line early is refused outright rather
+	// than trimmed -- a half-saved filter is worse than an unsaved one.
+	check(smsCleanTicks("rt-fax zg-the-sea") == "rt-fax zg-the-sea", "tokens pass through");
+	check(smsCleanTicks("rt-fax\nsomething=else") == "",
+		"a newline takes the whole thing with it, got " + smsCleanTicks("rt-fax\nsomething=else"));
+	check(smsCleanTicks("rt-fax<script>") == "", "and so does anything outside the alphabet");
+	check(smsCleanTicks("") == "", "nothing in, nothing out");
+	check(smsClamp("250", -100, 10000) == 250 && smsClamp("99999", -100, 10000) == 10000
+		&& smsClamp("-500", -100, 10000) == -100 && smsClamp("nonsense", 0, 9999) == 0,
+		"a number is held to the range its own input offers");
+
+	// The sub-headings the filter box groups the places under: a place name -> the name at the
+	// top of its chain, which is the one division already in the data and the thing
+	// smsZonePlaces leaves out of the names on purpose.
+	string [string] roots = smsPlaceRoots(tree);
+	check(roots["Christmas 2017"] == "Removed Areas",
+		"a retired zone is headed by the root that says so, got " + roots["Christmas 2017"]);
+	check(roots["Spookyraven (Second Floor)"] == "Seaside Town"
+		&& roots["Spookyraven Manor"] == "Seaside Town",
+		"a floor and the manor above it land under the same heading, three levels up");
+	check(roots["Seaside Town"] == "Seaside Town",
+		"a root heads itself, which is what puts town proper in with the rest of town");
+	check(count(roots) == count(tree),
+		"every zone in the tree has a heading, got " + count(roots) + " of " + count(tree));
+
 	// Nothing in, nothing out, and no error -- the shapes the page sees when the fetch fails or
 	// the cache was never written.
 	check(count(smsParseZoneList("")) == 0, "no zone list parses to no zones");
