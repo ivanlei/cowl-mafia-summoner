@@ -845,8 +845,11 @@ if (typeof document !== 'undefined') (function () {
 		var e = factsFor(tr);
 		if (!e) return;
 		var out = [];
-		/* Laid out as a Monster Manuel entry, because that is what this is: the monster's
-		 * picture, its numbers with the game's own icons, and its facts as a list beside them.
+		/* Laid out like the fight page in the relay browser, which is itself the Manuel's own
+		 * entry rearranged: the monster's picture, then its name and its facts, then the Manuel
+		 * badges off to the right. Picture, words, numbers -- the words in the middle, where a
+		 * reader's eye lands first, rather than behind a column of icons.
+		 *
 		 * The numbers are what you would face NOW -- a scaling monster's attack computed for
 		 * the character reading the page, not the flat figure in the data file -- which is the
 		 * number that decides whether a fight is worth starting. */
@@ -860,17 +863,9 @@ if (typeof document !== 'undefined') (function () {
 		 * all 24 of them. Printing 100080 for those says the opposite of what is true, so those
 		 * get no grid at all and the explanation becomes the entry's first factoid. */
 		var numbered = e.atk < 99999 && e.hp < 99999;
-		if (numbered) out.push(manuelGrid(e));
 		out.push('<div class="sms-manuel-text">');
 		out.push('<h2 id="sms-modal-name"><a class="sms-wiki" target="_blank"' +
 			' rel="noreferrer" href="' + wikiHref(e.n) + '">' + esc(e.n) + '</a></h2>');
-		/* The phylum and the element in words as well as in the two icons beside them: the
-		 * icons carry the Manuel's own sentences, but only as titles, and a reader on an iPad
-		 * has no hover to find a title with. */
-		var sub = [e.ph];
-		if (e.el !== 'none') sub.push('attacks ' + e.el);
-		e.st.forEach(function (t) { sub.push(t); });
-		out.push('<p class="sms-modal-sub">' + esc(sub.join(' · ')) + '</p>');
 		/* The Manuel's factoid list, in the Manuel's own voice. "bofa:" because that line is
 		   otherwise an effect name and a number with nothing saying what either is. It is
 		   KoLmafia's monster.fact, which comes from its bookoffacts.txt, and it is the fact for
@@ -878,6 +873,13 @@ if (typeof document !== 'undefined') (function () {
 		   character, so this is what it would tell you today rather than a property of the
 		   monster. */
 		var facts = [];
+		/* The sub-type is KoLmafia's own, not a phylum: a ghost, a skeleton, a snake. 126 rows
+		 * carry one and it is the kind of thing a banish or a tracker cares about, so it stays
+		 * even though the phylum and the element have gone -- those two are what the icons
+		 * beside them say, and saying it twice is what this entry no longer does. */
+		e.st.forEach(function (t) { facts.push('This monster is also a ' + esc(t) + '.'); });
+		if (e.boss) facts.push('This monster is a boss.');
+		if (e.ik) facts.push('This monster can be instakilled.');
 		if (!numbered) {
 			facts.push('KoLmafia has no real numbers for this one. It is one of the old'
 				+ ' Sorceress\' Tower stairs monsters, retired from the game, which a wish still'
@@ -888,12 +890,12 @@ if (typeof document !== 'undefined') (function () {
 			facts.push('bofa: ' + esc(e.fact) +
 				(e.fk ? ' <span class="sms-chips">(' + esc(e.fk) + ')</span>' : ''));
 		}
-		if (e.boss) facts.push('This monster is a boss.');
-		if (e.ik) facts.push('This monster can be instakilled.');
 		if (facts.length) {
 			out.push('<ul class="sms-facts"><li>' + facts.join('</li><li>') + '</li></ul>');
 		}
-		out.push('</div></div>');
+		out.push('</div>');
+		if (numbered) out.push(manuelGrid(e));
+		out.push('</div>');
 
 		out.push('<h3>Drops</h3>' + dropTabs(e.d, options().source));
 

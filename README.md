@@ -111,14 +111,16 @@ There was a Drops column, a count of the kinds of thing it drops, and it is
 gone: a tally is not a quantity anybody acts on, since two worthless drops
 outrank one worth a million, and the two Meat columns next to it already
 answered the question it was standing in for. Every drop is still listed in the
-panel, and the *drops something* filter still finds the rows that have any. The ~900 monsters no route reaches get no row:
-three columns saying no explain nothing.
+panel, and the *drops something* filter still finds the rows that have any. The
+~900 monsters no route reaches get no row: three columns saying no explain
+nothing.
 
 A monster's phylum and what it attacks with are *not* columns. They were, and
 neither one answers the question this page is for — nothing here is summoned
 because of its phylum — so the table lost both, along with their filter
-groups. Both are still in the detail panel's subtitle, and the find box still
-matches them, so "beast" or "sleaze" still finds rows.
+groups. Both are still in the panel, as two of the Monster Manuel icons below —
+with the Manuel's own sentence on each as its title — and the find box still
+matches them either way, so "beast" or "sleaze" still finds rows.
 
 A dozen more are left out for having no id at all: they are KoLmafia's name
 for a monster that is really several — the four Elfbot variants, the Slime
@@ -285,14 +287,21 @@ donated samples away from being unlocked for everybody; *no* means the bank
 does not carry it; and **?** means this page has not read the bank yet, which
 is not the same as a no.
 
-**The head of the panel is a Monster Manuel entry**, because that is what it
-holds. The monster's picture, then its attack, defence, HP and Meat down the
-middle with the game's own icon beside each, the Manuel's three flavour icons
-for phylum, element and initiative, and the monster's facts as a list to the
-right — including the Book of Facts line, which is a factoid in the Manuel's
-own sense. The icons come from KoLmafia's `/images/itemimages/`, the same place
-the monster pictures already do, so nothing new is fetched and there is still
-no CDN. The filenames and the sentences on them were read off the real Manuel
+**The head of the panel is laid out like the relay browser's own fight page**,
+which is the Monster Manuel's entry rearranged: the monster's picture, then its
+name and its facts in the middle, then the Manuel's badges off to the right —
+attack, defence, HP and Meat with the game's own icon beside each, and its
+three flavour icons for phylum, element and initiative. The facts include the
+Book of Facts line, which is a factoid in the Manuel's own sense of the word.
+
+The phylum and the element are **not** written out in words beside all that.
+The two icons say them, each carrying the Manuel's own sentence as its title,
+and a line repeating what the icon above it shows is a line doing nothing. A
+sub-type stays — a ghost, a skeleton, a snake — because no icon says that one.
+
+The icons come from KoLmafia's `/images/itemimages/`, the same place the
+monster pictures already do, so nothing new is fetched and there is still no
+CDN. The filenames and the sentences on them were read off the real Manuel
 (`questlog.php?which=6`) rather than guessed, which is why the element titles
 carry their weaknesses word for word and the articles are uneven: *a Beast*,
 *an Orc*, *Undead*.
