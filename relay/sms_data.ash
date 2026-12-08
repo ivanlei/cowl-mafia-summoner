@@ -886,6 +886,31 @@ boolean smsIsBankPage(string page) {
 	return m.find();
 }
 
+// Which of the bank's own states a page is in, by the bank's own words.
+//
+// The bank writes an extract list only to a mimic with 100 familiar experience
+// to spend and eggs left for the day. Short of either, it writes a sentence and
+// no list -- and short of BOTH an egg and the experience it writes no form at
+// all, so the page carries no whichchoice and smsIsBankPage says, truthfully
+// but uselessly, that this is not the bank's page. It is; the bank just had
+// nothing to show. Telling the reader that was the wrong page sends them
+// looking for a broken script instead of at their familiar.
+//
+// Its words are the only thing that knows which state it is in. KoLmafia's
+// _mimicEggsObtained is a cache of the same fact and would do for a guess up
+// front, but the page is the fact, so the page is what is asked.
+//
+// "tired" is tested before the whichchoice guard because holding an egg puts
+// the donate form -- and so a whichchoice -- back onto a page with no extract
+// list on it: that page passes the guard and parses to an empty bank, which
+// wants the same explanation rather than a different one.
+string smsBankState(string page) {
+	if (page.contains_text("too tired to produce")) return "tired";
+	if (page.contains_text("before I can help you")) return "needs";
+	if (smsIsBankPage(page)) return "bank";
+	return "other";
+}
+
 int [int] smsParseBank(string page) {
 	int [int] bank;
 

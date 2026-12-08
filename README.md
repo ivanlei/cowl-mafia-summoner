@@ -308,6 +308,17 @@ pressing *Refresh* asked for, so the script drops the choice by visiting
 spent, no egg obtained, none donated, no familiar experience gone, and the
 familiar back whether or not it had to be swapped.
 
+**It can only read the list the bank is showing.** The bank writes its extract
+list to a mimic with 100 familiar experience to spend and egg slots left in the
+day; short of either it writes a sentence instead of a list, and short of both
+an egg and the experience it writes no form at all — a page with nothing on it
+a script can recognise as the bank. *Refresh* says which of those it got, in the
+bank's own terms and with your mimic's experience in it, rather than claiming the
+page was wrong. It also refuses before touching your familiar if you are in a
+fight or have another choice open, since the game answers with those instead of
+the bank — and because the walk-away above, pointed at somebody else's choice,
+would abandon it.
+
 What it stores, in `data/sms_bank.txt`, is numbers: a monster id and how many
 samples it still needs. The page's **donate** list — which is the contents of
 *your* egg — is never parsed, never cached and never shown.

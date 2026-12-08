@@ -292,6 +292,26 @@ void main() {
 	check(!smsIsBankPage("<input name=\"whichchoice\" value=\"1518\">"),
 		"another choice entirely is refused");
 
+	// The guard alone is not enough to answer the reader, because the bank has two states in
+	// which it writes no extract list, and in one of them no form either -- so the page carries
+	// no whichchoice and the guard refuses the bank's own page. Saying "that was not the bank"
+	// to somebody whose mimic is simply short of experience sends them hunting a broken script.
+	check(smsBankState(page) == "bank", "a page with a list on it is the bank with a list");
+	check(smsBankState("<html>Looks like your mimic is too tired to produce any more eggs"
+		+ " today.</html>") == "tired", "all eleven eggs laid is told apart by its own words");
+	check(smsBankState("<html>You'll need to have your mimic lay an egg or gain some experience"
+		+ " (100 xp+) before I can help you.</html>") == "needs",
+		"and so is a mimic short of the experience");
+	// Holding an egg puts the donate form back on a page with no extract list, so this one HAS a
+	// whichchoice on it. The state has to beat the guard, or the reader is told the list is
+	// empty -- true, and no use at all -- instead of why.
+	check(smsBankState("<html>Looks like your mimic is too tired to produce any more eggs today."
+		+ "<form><input name=\"whichchoice\" value=\"1517\"><input name=\"option\""
+		+ " value=\"1\"></form></html>") == "tired",
+		"the tired page is still tired with a donate form on it");
+	check(smsBankState("<html>You can't get there from here.</html>") == "other",
+		"and some other page is neither");
+
 	int [int] bank = smsParseBank(page);
 	// The page writes two <select name="mid"> lists of monsters: option 2 extracts from the bank,
 	// option 1 donates from your own egg. Only the first is the bank's contents; the second is
