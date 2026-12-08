@@ -401,6 +401,56 @@ const unseeded = [...read_].filter((k) => !seeded.has(k));
 check(unseeded.length === 0, 'every row cache the sort reads is seeded for every row'
 	+ (unseeded.length ? ' -- never seeded: ' + unseeded.join(', ') : ''));
 
+// Monster Manuel's icons. The panel is laid out as a Manuel entry and these are the maps it is
+// built from -- the Manuel's own filenames and the Manuel's own sentences, read off
+// questlog.php?which=6 -- so what is pinned here is that every phylum the game has is in the
+// map and that the three initiative states keep the game's thresholds. A phylum missing from
+// the map is a blank cell in the panel and nothing anywhere saying why, which is exactly the
+// quiet kind of wrong this file exists for.
+//
+// The list is KoLmafia's own Phylum enum (MonsterDatabase.Phylum), minus its NONE: a monster
+// with no phylum gets no icon rather than borrowing the element column's circle.
+const PHYLA = ['beast', 'bug', 'constellation', 'construct', 'demon', 'dude', 'elemental',
+	'elf', 'fish', 'goblin', 'hippy', 'hobo', 'horror', 'humanoid', 'mer-kin', 'orc', 'penguin',
+	'pirate', 'plant', 'slime', 'undead', 'weird'];
+const missingPhyla = PHYLA.filter((ph) => !sms.manuelPhylum(ph));
+check(missingPhyla.length === 0, 'every phylum the game has has a Manuel icon'
+	+ (missingPhyla.length ? ' -- missing: ' + missingPhyla.join(', ') : ''));
+const badPhyla = PHYLA.filter((ph) => {
+	const got = sms.manuelPhylum(ph);
+	return !got || !/\.?[a-z]/.test(got.icon) || got.icon.indexOf('.gif') >= 0
+		|| got.title.indexOf('This monster is') !== 0;
+});
+check(badPhyla.length === 0, 'each one names a bare icon file and a Manuel sentence'
+	+ (badPhyla.length ? ' -- wrong: ' + badPhyla.join(', ') : ''));
+// KoLmafia writes it with the hyphen, and the map is keyed on what KoLmafia writes.
+check(sms.manuelPhylum('mer-kin').icon === 'merkinflavor', 'mer-kin is keyed as KoLmafia spells it');
+check(sms.manuelPhylum('Beast').icon === 'beastflavor', 'a phylum is matched whatever its case');
+check(sms.manuelPhylum('clown') === null, 'a phylum the Manuel has no icon for returns nothing');
+
+check(sms.manuelElement('').icon === 'circle' && sms.manuelElement('none').icon === 'circle',
+	'no element and the word "none" are the same circle, since the page writes both');
+check(sms.manuelElement('spooky').title
+	=== 'This monster is Spooky.  Spooky is weak against Hot and Stench.',
+	"an element carries the Manuel's own sentence, two spaces and weaknesses included");
+['cold', 'hot', 'sleaze', 'spooky', 'stench'].forEach(function (el) {
+	const got = sms.manuelElement(el);
+	check(!!got && got.title.indexOf('weak against') > 0, el + ' is an icon and a weakness');
+});
+
+// The game's own thresholds: at 10000 a monster always wins initiative and at -10000 it never
+// does, and those are sentinels rather than big numbers -- printing "Initiative +10000%" for one
+// is the panel saying something that is not true of any monster in the game.
+check(sms.manuelInit(10000).icon === 'lightningbolt'
+	&& sms.manuelInit(10000).title === 'Always wins initiative', '10000 always wins');
+check(sms.manuelInit(-10000).icon === 'snail'
+	&& sms.manuelInit(-10000).title === 'Never wins initiative', '-10000 never wins');
+check(sms.manuelInit(0).title === 'Initiative +0%', 'zero initiative is stated, not hidden');
+check(sms.manuelInit(184).title === 'Initiative +184%', 'and a plain figure carries its sign');
+check(sms.manuelInit(-25).title === 'Initiative -25%', 'including a negative one');
+check(sms.manuelInit('') === null && sms.manuelInit(null) === null,
+	'a monster with no initiative figure gets no icon');
+
 // Each prefix the script is told about is one the stylesheet or the page actually uses, so a
 // prefix cannot be renamed in one file and left behind in the other.
 known.forEach(function (p) {

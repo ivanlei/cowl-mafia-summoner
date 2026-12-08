@@ -258,6 +258,74 @@ var smsPure = (function () {
 		return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 	}
 
+	/* Monster Manuel's own icons, and its own words for them.
+	 *
+	 * A Manuel entry is the monster's picture, three numbers down the middle with an icon each,
+	 * three flavour icons beside them -- phylum, element, initiative -- and its facts as a list
+	 * to the right. The panel is built that way now (see manuelGrid), so these maps are what it
+	 * is built from. Both columns were read off the real Manuel, questlog.php?which=6, rather
+	 * than guessed: that is why the element titles carry their weaknesses word for word, two
+	 * spaces after the stop and all, and why the articles are uneven -- "a Beast", "an Orc",
+	 * "Undead" with none at all. Every phylum in the game is here; mer-kin is the only one no
+	 * page in that sample reached, so its wording follows the pattern its icon file does.
+	 *
+	 * The files are KoLmafia's own /images/itemimages/, where the monster pictures already come
+	 * from, so none of this fetches anything or needs a CDN. */
+	var MANUEL_PHYLUM = {
+		beast: ['beastflavor', 'This monster is a Beast'],
+		bug: ['stinkbug', 'This monster is a Bug'],
+		constellation: ['star', 'This monster is a Constellation'],
+		construct: ['sprocket', 'This monster is a Construct'],
+		demon: ['demonflavor', 'This monster is a Demon'],
+		dude: ['happy', 'This monster is a Dude'],
+		elemental: ['rrainbow', 'This monster is an Elemental'],
+		elf: ['elfflavor', 'This monster is an Elf'],
+		fish: ['fish', 'This monster is a Fish'],
+		goblin: ['goblinflavor', 'This monster is a Goblin'],
+		hippy: ['hippyflavor', 'This monster is a Hippy'],
+		hobo: ['hoboflavor', 'This monster is a Hobo'],
+		horror: ['skull', 'This monster is a Horror'],
+		humanoid: ['statue', 'This monster is a Humanoid'],
+		'mer-kin': ['merkinflavor', 'This monster is a Mer-kin'],
+		orc: ['frattyflavor', 'This monster is an Orc'],
+		penguin: ['bowtie', 'This monster is a Penguin'],
+		pirate: ['pirateflavor', 'This monster is a Pirate'],
+		plant: ['leafflavor', 'This monster is a Plant'],
+		slime: ['sebashield', 'This monster is a Slime'],
+		undead: ['spookyflavor', 'This monster is Undead'],
+		weird: ['weirdflavor', 'This monster is Weird']
+	};
+	var MANUEL_ELEMENT = {
+		none: ['circle', 'This monster has no particular elemental alignment.'],
+		cold: ['snowflake', 'This monster is Cold.  Cold is weak against Hot and Spooky.'],
+		hot: ['fire', 'This monster is Hot.  Hot is weak against Sleaze and Stench.'],
+		sleaze: ['wink', 'This monster is Sleazy.  Sleaze is weak against Cold and Spooky.'],
+		spooky: ['skull', 'This monster is Spooky.  Spooky is weak against Hot and Stench.'],
+		stench: ['stench', 'This monster is Stinky.  Stench is weak against Cold and Sleaze.']
+	};
+
+	/* {icon, title} for a flavour cell, or null when the game has no icon for the value -- a
+	 * phylum KoLmafia knows and the Manuel has never had an entry for leaves the cell empty
+	 * rather than inventing a picture for it. */
+	function manuelPhylum(phylum) {
+		var row = MANUEL_PHYLUM[String(phylum || '').toLowerCase()];
+		return row ? { icon: row[0], title: row[1] } : null;
+	}
+	function manuelElement(element) {
+		var key = String(element || '').toLowerCase();
+		var row = MANUEL_ELEMENT[key === '' ? 'none' : key];
+		return row ? { icon: row[0], title: row[1] } : null;
+	}
+	/* The Manuel's three initiative states and its own thresholds: 10000 always wins, -10000
+	 * never does, and everything between is the percentage, signed the way the game writes it. */
+	function manuelInit(init) {
+		var n = Number(init);
+		if (init === '' || init === null || !isFinite(n)) return null;
+		if (n >= 10000) return { icon: 'lightningbolt', title: 'Always wins initiative' };
+		if (n <= -10000) return { icon: 'snail', title: 'Never wins initiative' };
+		return { icon: 'watch', title: 'Initiative ' + (n >= 0 ? '+' : '') + n + '%' };
+	}
+
 	function wikiHref(name) {
 		return 'https://wiki.kingdomofloathing.com/index.php?go=Go&search=' + encodeURIComponent(name);
 	}
@@ -275,6 +343,9 @@ var smsPure = (function () {
 		meatText: meatText,
 		countText: countText,
 		rateText: rateText,
+		manuelPhylum: manuelPhylum,
+		manuelElement: manuelElement,
+		manuelInit: manuelInit,
 		esc: esc,
 		wikiHref: wikiHref
 	};
@@ -571,8 +642,36 @@ if (typeof document !== 'undefined') (function () {
 	var esc = smsPure.esc;
 	var wikiHref = smsPure.wikiHref;
 
-	function statLine(label, value) {
-		return '<span class="sms-stat"><b>' + label + '</b> ' + esc(value) + '</span>';
+	/* One of the Manuel's icons, with the Manuel's own words on it. alt as well as title, both
+	 * the same text, exactly as the game's own entry writes them: the title is the only thing
+	 * that says what an icon means, and on a touch screen there is no hover to read it with. */
+	function manuelImg(file, words) {
+		return '<img src="/images/itemimages/' + esc(file) + '.gif" width="30" height="30"'
+			+ ' alt="' + esc(words) + '" title="' + esc(words) + '" loading="lazy">';
+	}
+
+	/* The Manuel's stat grid: three numbers down the left with an icon each and a flavour icon
+	 * beside them -- phylum, element, initiative -- plus a fourth row the Manuel has not got,
+	 * the Meat, because this page is answering what a monster is worth and the Meat is part of
+	 * that answer. A flavour the game has no icon for leaves its cell empty rather than
+	 * inventing a picture, so the numbers stay in a column either way. */
+	function manuelGrid(e) {
+		var rows = [
+			['nicesword', 'Attack Power', e.atk, smsPure.manuelPhylum(e.ph)],
+			['whiteshield', 'Defence', e.def, smsPure.manuelElement(e.el)],
+			['hp', 'Hit Points', e.hp, smsPure.manuelInit(e.init)],
+			['meat', 'Meat', e.mh > 0 ? (e.ml === e.mh ? e.ml : e.ml + '–' + e.mh) : 'none',
+				null]
+		];
+		var out = ['<div class="sms-manuel-grid">'];
+		rows.forEach(function (r) {
+			out.push('<div class="sms-stat">' + manuelImg(r[0], r[1])
+				+ '<b>' + esc(r[2]) + '</b></div>');
+			out.push('<div class="sms-flavor">'
+				+ (r[3] ? manuelImg(r[3].icon, r[3].title) : '') + '</div>');
+		});
+		out.push('</div>');
+		return out.join('');
 	}
 
 	/* The same drops as the row's Meat cells, itemised: what each one is worth at the settings
@@ -746,50 +845,55 @@ if (typeof document !== 'undefined') (function () {
 		var e = factsFor(tr);
 		if (!e) return;
 		var out = [];
-		out.push('<div class="sms-modal-head">');
-		out.push('<img src="/images/adventureimages/' + esc(e.img) + '" alt="">');
-		out.push('<div><h2 id="sms-modal-name"><a class="sms-wiki" target="_blank"' +
-			' rel="noreferrer" href="' + wikiHref(e.n) + '">' + esc(e.n) + '</a></h2>');
-		var sub = [e.ph];
-		if (e.el !== 'none') sub.push('attacks ' + e.el);
-		if (e.boss) sub.push('a boss');
-		if (e.ik) sub.push('can be instakilled');
-		e.st.forEach(function (t) { sub.push(t); });
-		out.push('<p class="sms-modal-sub">' + esc(sub.join(' · ')) + '</p>');
-		/* "bofa:" because the line is otherwise an effect name and a number with nothing
-		   saying what either is. It is KoLmafia's monster.fact, which comes from its
-		   bookoffacts.txt, and it is the fact for the CURRENT class and path -- the Book of
-		   Facts gives a different one to a different character, so this is what it would tell
-		   you today rather than a property of the monster. */
-		if (e.fact) {
-			out.push('<p class="sms-fact">bofa: ' + esc(e.fact) +
-				(e.fk ? ' <span class="sms-chips">(' + esc(e.fk) + ')</span>' : '') + '</p>');
-		}
-		out.push('</div></div>');
-
-		out.push('<h3>Numbers</h3>');
+		/* Laid out as a Monster Manuel entry, because that is what this is: the monster's
+		 * picture, its numbers with the game's own icons, and its facts as a list beside them.
+		 * The numbers are what you would face NOW -- a scaling monster's attack computed for
+		 * the character reading the page, not the flat figure in the data file -- which is the
+		 * number that decides whether a fight is worth starting. */
+		out.push('<div class="sms-manuel">');
+		out.push('<img class="sms-manuel-pic" src="/images/adventureimages/' + esc(e.img)
+			+ '" alt="">');
 		/* 99999 is not a number, it is KoLmafia saying it has none. On this page that is exactly
 		 * the two dozen rows a wish alone reaches: every one of them is an old Sorceress' Tower
 		 * stairs monster, retired from the game and beaten with the right item rather than
 		 * fought, which is why the data has no attack worth printing. Checked against the wiki,
-		 * all 24 of them. Printing 100080 for those says the opposite of what is true. */
-		if (e.atk >= 99999 || e.hp >= 99999) {
-			out.push('<p class="sms-none">KoLmafia has no real numbers for this one. It is one of'
-				+ ' the old Sorceress\' Tower stairs monsters, retired from the game, which a wish'
-				+ ' still reaches — those were beaten with the right item rather than in a'
-				+ ' straight fight.</p>');
-		} else {
-			out.push('<p class="sms-stats">');
-			/* These are what the monster is worth at YOUR level, not the flat numbers in the
-			 * data file: a scaling monster's attack is computed for the character reading the
-			 * page, which is the number that decides whether a fight is worth starting. */
-			out.push(statLine('Attack', e.atk));
-			out.push(statLine('Defence', e.def));
-			out.push(statLine('HP', e.hp));
-			out.push(statLine('Meat',
-				e.mh > 0 ? (e.ml === e.mh ? e.ml : e.ml + '–' + e.mh) : 'none'));
-			out.push('</p>');
+		 * all 24 of them. Printing 100080 for those says the opposite of what is true, so those
+		 * get no grid at all and the explanation becomes the entry's first factoid. */
+		var numbered = e.atk < 99999 && e.hp < 99999;
+		if (numbered) out.push(manuelGrid(e));
+		out.push('<div class="sms-manuel-text">');
+		out.push('<h2 id="sms-modal-name"><a class="sms-wiki" target="_blank"' +
+			' rel="noreferrer" href="' + wikiHref(e.n) + '">' + esc(e.n) + '</a></h2>');
+		/* The phylum and the element in words as well as in the two icons beside them: the
+		 * icons carry the Manuel's own sentences, but only as titles, and a reader on an iPad
+		 * has no hover to find a title with. */
+		var sub = [e.ph];
+		if (e.el !== 'none') sub.push('attacks ' + e.el);
+		e.st.forEach(function (t) { sub.push(t); });
+		out.push('<p class="sms-modal-sub">' + esc(sub.join(' · ')) + '</p>');
+		/* The Manuel's factoid list, in the Manuel's own voice. "bofa:" because that line is
+		   otherwise an effect name and a number with nothing saying what either is. It is
+		   KoLmafia's monster.fact, which comes from its bookoffacts.txt, and it is the fact for
+		   the CURRENT class and path -- the Book of Facts gives a different one to a different
+		   character, so this is what it would tell you today rather than a property of the
+		   monster. */
+		var facts = [];
+		if (!numbered) {
+			facts.push('KoLmafia has no real numbers for this one. It is one of the old'
+				+ ' Sorceress\' Tower stairs monsters, retired from the game, which a wish still'
+				+ ' reaches — those were beaten with the right item rather than in a straight'
+				+ ' fight.');
 		}
+		if (e.fact) {
+			facts.push('bofa: ' + esc(e.fact) +
+				(e.fk ? ' <span class="sms-chips">(' + esc(e.fk) + ')</span>' : ''));
+		}
+		if (e.boss) facts.push('This monster is a boss.');
+		if (e.ik) facts.push('This monster can be instakilled.');
+		if (facts.length) {
+			out.push('<ul class="sms-facts"><li>' + facts.join('</li><li>') + '</li></ul>');
+		}
+		out.push('</div></div>');
 
 		out.push('<h3>Drops</h3>' + dropTabs(e.d, options().source));
 

@@ -91,6 +91,7 @@ string smsRowJson(smsMon row) {
 	j.append(",\"ph\":\"" + smsJson(row.phylum) + "\"");
 	j.append(",\"el\":\"" + smsJson(row.element) + "\"");
 	j.append(",\"atk\":" + row.atk + ",\"def\":" + row.def + ",\"hp\":" + row.hp);
+	j.append(",\"init\":" + row.init);
 	j.append(",\"ml\":" + row.meatLow + ",\"mh\":" + row.meatHigh);
 	j.append(",\"boss\":" + (row.boss ? "1" : "0"));
 	j.append(",\"ik\":" + (row.instakill ? "1" : "0"));

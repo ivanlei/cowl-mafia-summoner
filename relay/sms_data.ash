@@ -83,6 +83,9 @@ record smsMon {
 	int atk;
 	int def;
 	int hp;
+	// The Manuel's third flavour icon (see the panel's badge grid): a monster at 10000 always
+	// wins initiative, one at -10000 never does, and anything between is the percentage.
+	int init;
 	int meatLow;
 	int meatHigh;
 	string fact;
@@ -880,6 +883,11 @@ smsMon [int] smsCatalogue() {
 		row.atk = mon.base_attack;
 		row.def = mon.base_defense;
 		row.hp = mon.base_hp;
+		// base_initiative is KoLmafia's getInitiative(), which is the Monster Level adjusted
+		// figure despite the name -- the same convention as the three numbers above it, so the
+		// whole grid says what you would face now rather than what the data file holds. The
+		// Manuel's own entry shows the flat value, so the two can differ at high ML.
+		row.init = mon.base_initiative;
 		row.meatLow = mon.min_meat;
 		row.meatHigh = mon.max_meat;
 		row.fact = mon.fact;

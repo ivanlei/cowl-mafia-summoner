@@ -285,6 +285,27 @@ donated samples away from being unlocked for everybody; *no* means the bank
 does not carry it; and **?** means this page has not read the bank yet, which
 is not the same as a no.
 
+**The head of the panel is a Monster Manuel entry**, because that is what it
+holds. The monster's picture, then its attack, defence, HP and Meat down the
+middle with the game's own icon beside each, the Manuel's three flavour icons
+for phylum, element and initiative, and the monster's facts as a list to the
+right — including the Book of Facts line, which is a factoid in the Manuel's
+own sense. The icons come from KoLmafia's `/images/itemimages/`, the same place
+the monster pictures already do, so nothing new is fetched and there is still
+no CDN. The filenames and the sentences on them were read off the real Manuel
+(`questlog.php?which=6`) rather than guessed, which is why the element titles
+carry their weaknesses word for word and the articles are uneven: *a Beast*,
+*an Orc*, *Undead*.
+
+The numbers in it are not the Manuel's. The Manuel prints the flat data; these
+are KoLmafia's, worked out at your current Monster Level, which is the figure
+that decides whether a fight is worth starting. The gap between the two is
+exactly the Monster Level on each of attack, defence and HP and KoLmafia's own
+`initPenalty()` on initiative — checked monster by monster against the game's
+own Manuel pages, which is also where the one phylum no sampled page carried,
+*mer-kin*, is the only entry in the icon map that follows the pattern rather
+than a page.
+
 **Click a row** for the rest: every drop with its icon, its rate, how it
 behaves (pickpocket only, conditional, a fixed rate), how many of it those
 kills should yield, what one of it sells for, and both of the totals that
@@ -297,8 +318,9 @@ panel and the row's own cells agree at first sight, and clicking the other tab
 changes nothing else — not the row, not the tick, and not the size of the panel
 itself: both tables are laid out, one on top of the other, and a click only
 changes which one is painted. Drawing the chosen one on demand moved the box
-by up to 110px and, since it is centred, slid it sideways under the pointer. Irrat's tab carries the two
-columns its file has and mafia's feed has not: how many sold in the last week,
+by up to 110px and, since it is centred, slid it sideways under the pointer.
+Irrat's tab carries the two columns its file has and mafia's feed has not: how
+many sold in the last week,
 and what the last one went for. A drop that sold nothing reads `0`, which is
 the whole point of the column, while one Irrat's file has no row for at all
 reads `—`. Then the monster's attack, defence,
