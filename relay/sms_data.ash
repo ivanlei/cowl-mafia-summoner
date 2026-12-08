@@ -85,6 +85,10 @@ record smsMon {
 	string [int] botCats;
 	boolean canMimic;
 	boolean canSword;
+	// Its zone is retired content: reachable by summoning and by nothing else. A place group of
+	// its own would be "Removed Areas", a root, and 264 rows wide -- exactly the coarseness
+	// smsZonePlaces exists to avoid -- so it is a flag instead.
+	boolean retired;
 	int samples;      // 0 unlocked, >0 still needed, -1 the bank has never been read
 };
 
@@ -393,22 +397,149 @@ string smsDropPack(smsDrop [int] drops) {
 	return p.to_string();
 }
 
-// How old the oldest mall price behind the Meat columns is, in days.
+// --- what a zone is called, and what it sits inside -------------------------------------------
+
+// ASH cannot name a zone, which is why this page used to label the Time-Twitching Tower "Twitch".
 //
-// The column is only as good as KoLmafia's price file, and a reader has no
-// other way to tell whether that file was updated this morning or last spring.
-// Reported once for the whole page rather than per drop, because staleness is a
-// property of the file and not of an item.
-int smsOldestPrice(smsMon [int] all) {
-	float oldest;
-	foreach i, row in all {
-		foreach j, d in row.drops {
-			if (d.priceFrom != "mall") continue;
-			float age = historical_age(d.thing);
-			if (age > oldest) oldest = age;
-		}
+// The location proxy offers four fields and not one of them is the zone's own name: `zone` is
+// KoLmafia's internal code ("Twitch", "Manor0"), `parent` the code above it, `parentdesc` the
+// description of THAT parent -- so a Twitch location reports "Seaside Town" and the tower
+// disappears -- and `root` the top of the chain. "Time-Twitching Tower" is the description of the
+// location's own zone, which lives in AdventureDatabase.ZONE_DESCRIPTIONS and is exposed to no
+// script. file_to_array("zonelist.txt") returns nothing, the same jar-not-on-disk problem
+// monsters.txt has.
+//
+// So the tree is read from KoLmafia's own zonelist.txt over the same route, and for the same
+// reasons, as the multidrop counts above: see that section for why fetching a data file is the
+// only way and why a week-old cache beats an empty answer. 148 zones of
+// "zone / parent / description / [item or path]".
+string SMS_ZONE_FILE = "sms_zonelist.txt";
+string SMS_ZONE_URL =
+	"https://raw.githubusercontent.com/kolmafia/kolmafia/main/src/main/resources/data/zonelist.txt";
+int SMS_ZONE_MS = 7 * 24 * 60 * 60 * 1000;
+
+record smsZone {
+	string parent;  // the code above it; a root is its own parent, which is how zonelist says root
+	string desc;    // what a person calls it -- "Time-Twitching Tower"
+	string gate;    // the item or path that opens it, for the 46 zones that have one; "" otherwise
+};
+
+// zone code -> that zone, from the text of KoLmafia's zonelist.txt.
+//
+// Split from the fetch so a fixture can be handed to it, the same shape as smsParseMonsterData.
+// The leading line is a version number rather than data, and is dropped by the same rule that
+// drops a short line: it has no tabs in it.
+smsZone [string] smsParseZoneList(string raw) {
+	smsZone [string] found;
+	foreach i, line in raw.split_string("\n") {
+		string trimmed = line.replace_string("\r", "").to_string();
+		if (trimmed == "" || trimmed.starts_with("#")) continue;
+		string [int] f = trimmed.split_string("\t");
+		if (count(f) < 3) continue;
+		string code = f[0].to_string();
+		if (code == "") continue;
+		found[code] = new smsZone(f[1].to_string(), f[2].to_string(),
+			count(f) > 3 ? f[3].to_string() : "");
 	}
-	return round(oldest);
+	return found;
+}
+
+// Our own cache, which is the same four columns.
+string smsZoneFileText(smsZone [string] tree, int when) {
+	buffer out;
+	out.append("# the zone tree, from KoLmafia's own zone list:\n");
+	out.append("# " + SMS_ZONE_URL + "\n");
+	out.append("# fetched\t" + when + "\n");
+	out.append("# zone, parent, description, gate\n");
+	foreach code, z in tree {
+		out.append(code + "\t" + z.parent + "\t" + z.desc + "\t" + z.gate + "\n");
+	}
+	return out.to_string();
+}
+
+// Read back by the same parser, because the cache is written in the format it came in. A gate of
+// "" writes an empty fourth column, which split_string keeps, so the row still has four fields.
+smsZone [string] smsParseZoneFile(string raw) {
+	return smsParseZoneList(raw);
+}
+
+// When the cache was written, in epoch milliseconds, or 0 if it does not say. Both escapes
+// doubled for the same reason smsMultidropFetched doubles them -- a bare "\d" in an ASH string
+// literal is not a digit class by the time the matcher is built.
+int smsZoneFetched(string raw) {
+	matcher m = create_matcher("(?m)^# fetched\\t(\\d+)", raw);
+	return m.find() ? group(m, 1).to_string().to_int() : 0;
+}
+
+smsZone [string] smsZones() {
+	// Not `path`, which is a reserved word; see smsMultidrops.
+	string cacheFile = "data/" + SMS_ZONE_FILE;
+	string have = file_to_buffer(cacheFile).to_string();
+	if (have != "" && now_to_int() - smsZoneFetched(have) < SMS_ZONE_MS) {
+		return smsParseZoneFile(have);
+	}
+
+	string [int] lines = file_to_array(SMS_ZONE_URL);
+	buffer whole;
+	foreach i, line in lines {
+		whole.append(line);
+		whole.append("\n");
+	}
+	smsZone [string] fresh = smsParseZoneList(whole.to_string());
+	// The cache we already have beats an empty answer however old it is, exactly as with the
+	// multidrop counts: a week-stale tree is right about every zone that existed last week.
+	if (count(fresh) == 0) return smsParseZoneFile(have);
+
+	buffer_to_file(smsZoneFileText(fresh, now_to_int()).to_buffer(), cacheFile);
+	return fresh;
+}
+
+// A root is a zone with nothing above it. zonelist writes that as a zone whose parent is itself
+// ("Town" under "Town"), and a code the tree has never heard of is treated as one too, since
+// there is nothing above it to climb to either.
+boolean smsZoneIsRoot(smsZone [string] tree, string code) {
+	if (!(tree contains code)) return true;
+	string up = tree[code].parent;
+	return up == "" || up == code;
+}
+
+// The top of a code's chain, which is what says whether a zone is retired content.
+string smsZoneRoot(smsZone [string] tree, string code) {
+	string at = code;
+	boolean [string] seen;
+	while (!smsZoneIsRoot(tree, at) && !(seen contains at)) {
+		seen[at] = true;
+		at = tree[at].parent;
+	}
+	return at;
+}
+
+// What to call the places a zone belongs to: its own name, plus every name above it that is not a
+// root's.
+//
+// Climbing all the way is what makes a filter useless -- every zone in town rolls up to "Seaside
+// Town", which is 265 of the 1,449 copyable monsters and tells a reader nothing. Stopping at the
+// zone's own name is what loses Spookyraven, whose four floors are four separate codes (Manor0 to
+// Manor3) under a "Manor" that has no locations of its own: without the climb there is no
+// Spookyraven Manor group at all, and with it there is one of 56.
+//
+// A root kept as a zone's OWN name is right and is not the same thing: the 22 monsters whose zone
+// really is Town do live in town proper.
+void smsZonePlaces(smsZone [string] tree, string code, boolean [string] into) {
+	if (!(tree contains code)) {
+		// No tree -- a failed fetch with no cache -- so the code itself stands in. That is
+		// what the page showed before this existed, which is the right thing to fall back to.
+		into[code] = true;
+		return;
+	}
+	into[tree[code].desc] = true;
+	string at = code;
+	boolean [string] seen;
+	while (!smsZoneIsRoot(tree, at) && !(seen contains at)) {
+		seen[at] = true;
+		at = tree[at].parent;
+		if (!smsZoneIsRoot(tree, at)) into[tree[at].desc] = true;
+	}
 }
 
 // --- where a monster is found -----------------------------------------------------------------
@@ -594,9 +725,23 @@ smsMon [int] smsCatalogue() {
 	int [int] bank = smsBank();
 	boolean haveBank = smsBankRead();
 
-	// Once for the whole catalogue, not once per row: this is the one thing here that can
-	// reach the network, and it does so at most once a week.
+	// Slugs of the categories the bots actually use, worked out as they turn up and kept. There
+	// are twelve distinct ones across both lists, so this is twelve matchers rather than one per
+	// row that a bot carries -- the same reason codeBySlug exists below.
+	string [string] slugOfCat;
+
+	// Once for the whole catalogue, not once per row: these are the only two things here that
+	// can reach the network, and each does so at most once a week.
 	smsMulti [int, int] multi = smsMultidrops();
+	smsZone [string] tree = smsZones();
+
+	// Zone codes by slug, built once. smsSlug builds a matcher per call -- which is why this
+	// file's own comment on it says it is called a few dozen times and never per row -- and the
+	// fold below would otherwise slug all 148 codes again for every row that a bot carries.
+	string [string] codeBySlug;
+	foreach code, z in tree {
+		codeBySlug[smsSlug(code)] = code;
+	}
 
 	foreach mon in $monsters[] {
 		if (!mon.copyable && !mon.wishable) continue;
@@ -641,9 +786,13 @@ smsMon [int] smsCatalogue() {
 				row.zones[count(row.zones)] = z;
 			}
 		}
+		// Collected rather than written straight onto the row, because the bot lists below
+		// can add a code of their own and the two have to be expanded together -- a place
+		// reached both ways must still be one group.
+		boolean [string] codes;
 		if (groups contains mon) {
 			foreach g in groups[mon] {
-				row.groups[count(row.groups)] = g;
+				codes[g] = true;
 			}
 		}
 
@@ -671,6 +820,30 @@ smsMon [int] smsCatalogue() {
 			row.bots[count(row.bots)] = b.id;
 			string cat = botCats[i, mon.id];
 			if (cat != "") row.botCats[count(row.botCats)] = cat;
+		}
+
+		// A bot's category that IS one of KoLmafia's zone codes names a place, and for a
+		// monster KoLmafia has no location for that is the only thing that does: the three
+		// Crimbo 2017 monsters reach Christmas 2017 this way and no other. Matched on the
+		// slug rather than listed by hand, so there is no alias table to go stale --
+		// Crimbo23, Crimbo22, Crimbo17 and FantasyRealm match today, and a category that
+		// names nothing in the tree simply does not match.
+		foreach i, cat in row.botCats {
+			if (!(slugOfCat contains cat)) slugOfCat[cat] = smsSlug(cat);
+			string want = slugOfCat[cat];
+			if (codeBySlug contains want) codes[codeBySlug[want]] = true;
+		}
+
+		boolean [string] places;
+		foreach code in codes {
+			smsZonePlaces(tree, code, places);
+			// Retired content, from the top of the chain rather than from the name of any
+			// one zone: Christmas 2017 and Past Events are different zones with the same
+			// root, and it is the root that says they are gone from the game.
+			if (smsZoneRoot(tree, code) == "Removed") row.retired = true;
+		}
+		foreach place in places {
+			row.groups[count(row.groups)] = place;
 		}
 
 		row.samples = -1;

@@ -36,46 +36,47 @@ function picked() {
 
 // --- which group a tick belongs to ---------------------------------------------------------
 
-check(sms.groupOf('ph-beast') === 'ph', 'a phylum tick is in the ph group');
+check(sms.groupOf('zg-the-bat-hole') === 'zg', 'a place tick is in the zg group');
 check(sms.groupOf('rt-fax') === 'rt' && sms.groupOf('rt-none') === 'rt',
 	'every route tick is in ONE group, which is the bug this started as');
+check(sms.groupOf('fl-nozone') === 'fl', 'a flag tick is in the fl group');
 check(sms.groupOf('zg-the-sea') === 'zg', 'only the FIRST dash splits, so a slug keeps its own');
 
 // --- the rule: any within a group, all across groups ----------------------------------------
 
-const beanbat = row('rt-fax ph-beast el-none zg-bathole fl-drops');
+const beanbat = row('rt-fax zg-the-bat-hole fl-drops');
 
 check(sms.matches(beanbat, picked()), 'nothing ticked matches everything');
-check(sms.matches(beanbat, picked('ph-beast')), 'its own phylum matches');
-check(!sms.matches(beanbat, picked('ph-dude')), 'another phylum does not');
-check(sms.matches(beanbat, picked('ph-beast', 'ph-dude')),
+check(sms.matches(beanbat, picked('zg-the-bat-hole')), 'its own place matches');
+check(!sms.matches(beanbat, picked('zg-the-sea')), 'another place does not');
+check(sms.matches(beanbat, picked('zg-the-bat-hole', 'zg-the-sea')),
 	'two ticks in one group are OR: either one is enough');
-check(sms.matches(beanbat, picked('ph-beast', 'rt-fax')),
+check(sms.matches(beanbat, picked('zg-the-bat-hole', 'rt-fax')),
 	'two ticks in different groups are AND, and this row is both');
-check(!sms.matches(beanbat, picked('ph-beast', 'rt-mimic')),
-	'AND across groups really excludes: beast, but no extraction');
+check(!sms.matches(beanbat, picked('zg-the-bat-hole', 'rt-mimic')),
+	'AND across groups really excludes: in the Bat Hole, but no extraction');
 
 // The whole reason the route tokens were renamed. Spelt as unrelated words they were a group
 // each, so two together asked for a monster that could be faxed AND could not.
-const onlyBank = row('rt-mimic ph-dude el-none');
+const onlyBank = row('rt-mimic zg-seaside-town');
 check(sms.matches(beanbat, picked('rt-fax', 'rt-mimic'))
 	&& sms.matches(onlyBank, picked('rt-fax', 'rt-mimic')),
 	'ticking two routes shows rows with either, not rows with both');
 
 // A wish is the third route and shares that group, so it ORs with the other two rather than
 // narrowing them. The row below is one of the two dozen a wish alone reaches.
-const wishOnly = row('rt-wish ph-construct el-none');
+const wishOnly = row('rt-wish fl-retired');
 check(sms.matches(wishOnly, picked('rt-wish')), 'a wish-only row matches the wish tick');
 check(!sms.matches(wishOnly, picked('rt-fax')), 'and not the fax tick');
 check(sms.matches(wishOnly, picked('rt-fax', 'rt-wish'))
 	&& sms.matches(beanbat, picked('rt-fax', 'rt-wish')),
 	'fax OR wish shows both kinds, which is the point of one group for three routes');
-check(!sms.matches(wishOnly, picked('rt-wish', 'ph-beast')),
-	'and a phylum still narrows it, because that is a different group');
+check(!sms.matches(wishOnly, picked('rt-wish', 'zg-the-bat-hole')),
+	'and a place still narrows it, because that is a different group');
 
-// A token must match whole. Without the padding, " ph-beast " would be found inside
-// " ph-beast-thing " and a filter would quietly show rows it was never asked for.
-check(!sms.matches(row('ph-beastly-thing'), picked('ph-beast')),
+// A token must match whole. Without the padding, " zg-the-sea " would be found inside
+// " zg-the-sealed-tomb " and a filter would quietly show rows it was never asked for.
+check(!sms.matches(row('zg-the-sealed-tomb'), picked('zg-the-sea')),
 	'a token matches whole, not as the start of a longer one');
 
 // --- the mimic column's order ---------------------------------------------------------------
@@ -259,18 +260,70 @@ const written = new Set();
 	written.add(sms.groupOf(m.slice(7, -1)));
 });
 // The prefixes the page builds with a slug after them, which the regexes above cannot see whole.
-['ph', 'el', 'zg', 'bc', 'fl'].forEach((p) => written.add(p));
-const known = new Set(['rt', 'ph', 'el', 'zg', 'bc', 'fl']);
+['zg', 'fl'].forEach((p) => written.add(p));
+const known = new Set(['rt', 'zg', 'fl']);
 const strays = Array.from(written).filter((g) => !known.has(g));
 check(strays.length === 0, 'every filter prefix the page writes is one of ours'
 	+ (strays.length ? ' -- stray: ' + strays.join(', ') : ''));
 check(written.has('rt'), 'and the route prefix is among them, so the group really exists');
+
+// A prefix being right is not the same as a token being right, and this is where that cost
+// something: the flags group offered fl-can-be-instakilled, fl-drops-something,
+// fl-has-a-book-of-facts-fact and fl-lives-nowhere, because its ticks derived their token from
+// the prose label, while every row carried fl-instakill, fl-drops, fl-fact and fl-nozone. All
+// four prefixes were 'fl' and the check above passed. Every tick in the group matched nothing,
+// and an empty table looks exactly like a filter that worked.
+const rowFlags = new Set((page.match(/f\.append\("\s+fl-([a-z0-9-]+)"\)/g) || [])
+	.map((m) => m.replace(/.*fl-/, '').replace(/"\)$/, '')));
+const countedFlags = new Set((page.match(/flags\["([a-z0-9-]+)"\]/g) || [])
+	.map((m) => m.replace(/.*\["/, '').replace(/"\]$/, '')));
+const labelledFlags = new Set((page.match(/flagText\["([a-z0-9-]+)"\]/g) || [])
+	.map((m) => m.replace(/.*\["/, '').replace(/"\]$/, '')));
+check(rowFlags.size > 0 && countedFlags.size > 0 && labelledFlags.size > 0,
+	'the flag tokens were found in all three places, got ' + rowFlags.size + ', '
+	+ countedFlags.size + ' and ' + labelledFlags.size);
+const flagGap = [...rowFlags].filter((f) => !countedFlags.has(f))
+	.concat([...countedFlags].filter((f) => !rowFlags.has(f)));
+check(flagGap.length === 0, 'every flag a row carries is a flag the panel counts, and back'
+	+ (flagGap.length ? ' -- out of step: ' + flagGap.join(', ') : ''));
+const unlabelled = [...countedFlags].filter((f) => !labelledFlags.has(f));
+check(unlabelled.length === 0, 'and every counted flag has prose to put beside its tick'
+	+ (unlabelled.length ? ' -- unlabelled: ' + unlabelled.join(', ') : ''));
+check(rowFlags.has('retired'), 'the retired flag is one of them');
 
 // The script sorts and writes cells BY INDEX, so the order of the table's headings in the page
 // and the COLUMN map in the script have to be the same list. Get them out of step -- which
 // inserting a column in one file and not the other does -- and sorting silently sorts a
 // different column, with no error anywhere.
 const script = read('relay/sms.js');
+
+// Every field the page writes into a row's JSON has to be a field the panel reads. One that is
+// not costs the reader bytes on every one of 1,461 rows and tells nobody, which is how "id",
+// "sw", "bots" and "cats" went on being written for a while after the last thing that read them
+// was deleted. Checked in that direction only: a reader with no writer is a bug the panel shows
+// you the moment a row is opened, and `e` is the event object in half this script, so the set of
+// things counted as read is deliberately generous.
+const jsonBody = (page.match(/string smsRowJson\(smsMon row\) \{([\s\S]*?)\n\}/) || [])[1] || '';
+// The split point is the "d" key itself, which is a ROW key holding the array, so it goes with
+// the keys before it and the drop's own keys are everything after it.
+const dropMark = '\\"d\\":[';
+const dropsAt = jsonBody.indexOf(dropMark);
+const keysIn = (text) => new Set((text.match(/\\"([a-z]+)\\":/g) || [])
+	.map((m) => m.replace(/\\"/g, '').replace(':', '')));
+const splitAt = dropsAt < 0 ? jsonBody.length : dropsAt + dropMark.length;
+const rowKeys = keysIn(jsonBody.slice(0, splitAt));
+const dropKeys = keysIn(jsonBody.slice(splitAt));
+check(rowKeys.size > 0 && dropKeys.size > 0,
+	'smsRowJson was found and split into its row keys and its drop keys, got '
+	+ rowKeys.size + ' and ' + dropKeys.size);
+const readsRow = new Set((script.match(/\be\.([a-z]+)\b/g) || []).map((m) => m.slice(2)));
+const readsDrop = new Set((script.match(/\bd\.([a-z]+)\b/g) || []).map((m) => m.slice(2)));
+const deadRow = [...rowKeys].filter((k) => !readsRow.has(k));
+check(deadRow.length === 0, "every field a row's JSON carries is one the panel reads"
+	+ (deadRow.length ? ' -- written and never read: ' + deadRow.join(', ') : ''));
+const deadDrop = [...dropKeys].filter((k) => !readsDrop.has(k));
+check(deadDrop.length === 0, 'and the same for every field of a drop'
+	+ (deadDrop.length ? ' -- written and never read: ' + deadDrop.join(', ') : ''));
 const heads = (page.match(/smsTh\("[^"]*",\s*"([a-z]+)"/g) || [])
 	.map((m) => m.replace(/.*"([a-z]+)"$/, '$1'));
 const literal = (script.match(/var COLUMN = \{([^}]*)\}/) || [])[1] || '';
@@ -287,8 +340,8 @@ check(heads.length > 0 && heads.length === Object.keys(map).length,
 const outOfStep = heads.filter((key, i) => map[key] !== i + 1);
 check(outOfStep.length === 0, 'every heading is at the index the script reads it from'
 	+ (outOfStep.length ? ' -- out of step: ' + outOfStep.join(', ') : ''));
-check(map.likely === 6 && map.longrun === 7,
-	'and the two Meat columns are the sixth and seventh cells, right after Drops');
+check(map.likely === 4 && map.longrun === 5,
+	'and the two Meat columns are the fourth and fifth cells, right after Drops');
 
 // Every row cache the sort comparator reads has to be SEEDED on every row, including the 127 that
 // drop nothing and so never reach the loop that fills the totals in. An undefined cache compares

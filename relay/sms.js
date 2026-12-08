@@ -292,8 +292,7 @@ if (typeof document !== 'undefined') (function () {
 	/* Which cell is which, by name. Declared up here rather than beside the sorting, because the
 	 * Meat columns are written into their cells as well as sorted on. */
 	var COLUMN = {
-		name: 1, phylum: 2, element: 3, zone: 4, drops: 5, likely: 6, longrun: 7, fax: 8, wish: 9,
-		mimic: 10, sword: 11
+		name: 1, zone: 2, drops: 3, likely: 4, longrun: 5, fax: 6, wish: 7, mimic: 8, sword: 9
 	};
 
 	/* The facet tokens a row carries, read once and padded at both ends: see smsPure.matches.
@@ -547,51 +546,6 @@ if (typeof document !== 'undefined') (function () {
 		return '<span class="sms-stat"><b>' + label + '</b> ' + esc(value) + '</span>';
 	}
 
-	/* What each route actually costs. Availability is nearly always yes -- the bank holds all but
-	 * a handful of copyable monsters -- so the cost is the part worth reading, and it is the part
-	 * the row's two columns cannot say. */
-	function routes(e) {
-		var out = [];
-		if (e.fax) {
-			out.push('<li><b>Fax</b> from ' + esc(e.bots.join(', ')) +
-				' &mdash; one fax a day for your whole clan, and it does not use the day\'s copy.' +
-				(e.cats.length ? ' Filed under ' + esc(e.cats.join(', ')) + '.' : '') + '</li>');
-		}
-		/* A wish names a monster instead of copying one, so it is the only route that reaches
-		 * the two dozen monsters here that are NOCOPY, and it misses 209 that the other two
-		 * reach. Three monster summons a day whichever way the wish is paid for: a genie
-		 * bottle's three wishes and a pocket wish draw on the same three fights. */
-		if (e.wish) {
-			out.push('<li><b>Wish</b> for it &mdash; "I wish to fight a ' + esc(e.n) + '"' +
-				' &mdash; one of three monster summons a day, from a genie bottle or a pocket' +
-				' wish.' + (e.copy ? '' : ' It cannot be copied, so this is its only route.') +
-				'</li>');
-		}
-		if (e.s === 0) {
-			out.push('<li><b>Extract</b> from the Mimic DNA Bank &mdash; 100 familiar experience' +
-				' from the Chest Mimic, and one of the 11 eggs it can hatch in a day.</li>');
-		} else if (e.s > 0) {
-			out.push('<li><b>The DNA Bank</b> carries it, but it is ' + e.s + ' donated ' +
-				(e.s === 1 ? 'sample' : 'samples') + ' short of being unlocked for everybody.</li>');
-		} else if (e.s === -1 && !bankRead()) {
-			out.push('<li><b>The DNA Bank</b> has not been read yet &mdash; Refresh to find out.</li>');
-		} else {
-			out.push('<li><b>The DNA Bank</b> does not carry it.</li>');
-		}
-		if (!e.fax && !e.wish && e.s !== 0) {
-			out.push('<li class="sms-chips">Nothing here reaches it. It is on the page because' +
-				' one of the three nearly does.</li>');
-		}
-		return '<ul class="sms-routes">' + out.join('') + '</ul>';
-	}
-
-	function bankRead() {
-		/* The page says so in its own tally line rather than in a flag of its own, because that
-		 * is the sentence a reader is looking at when they wonder. */
-		var tally = document.getElementById('sms-tally');
-		return !tally || tally.textContent.indexOf('has not been read') < 0;
-	}
-
 	/* The same drops as the row's Meat cells, itemised: what each one is worth at the settings
 	 * showing in the toolbar, and what the total is made of. The row's number is a sum nobody
 	 * can check from the outside, so the panel shows the working -- and it goes through the same
@@ -699,8 +653,13 @@ if (typeof document !== 'undefined') (function () {
 		if (e.ik) sub.push('can be instakilled');
 		e.st.forEach(function (t) { sub.push(t); });
 		out.push('<p class="sms-modal-sub">' + esc(sub.join(' · ')) + '</p>');
+		/* "bofa:" because the line is otherwise an effect name and a number with nothing
+		   saying what either is. It is KoLmafia's monster.fact, which comes from its
+		   bookoffacts.txt, and it is the fact for the CURRENT class and path -- the Book of
+		   Facts gives a different one to a different character, so this is what it would tell
+		   you today rather than a property of the monster. */
 		if (e.fact) {
-			out.push('<p class="sms-fact">' + esc(e.fact) +
+			out.push('<p class="sms-fact">bofa: ' + esc(e.fact) +
 				(e.fk ? ' <span class="sms-chips">(' + esc(e.fk) + ')</span>' : '') + '</p>');
 		}
 		out.push('</div></div>');
@@ -739,8 +698,13 @@ if (typeof document !== 'undefined') (function () {
 			out.push('<p class="sms-none">Nowhere you can walk to &mdash; a summon is the only' +
 				' way to meet it.</p>');
 		}
-
-		out.push('<h3>How To Summon It</h3>' + routes(e));
+		/* Said here rather than left to the zone names: a reader who does not recognise
+		   "Christmas 2017" as gone from the game cannot tell this row from a live one, and
+		   for a retired monster the summon is not a shortcut but the only route there is. */
+		if (e.ret) {
+			out.push('<p class="sms-none">Retired from the game &mdash; whatever it says' +
+				' above is where it used to live.</p>');
+		}
 
 		modalBody.innerHTML = out.join('');
 		modal.hidden = false;

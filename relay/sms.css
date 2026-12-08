@@ -26,14 +26,6 @@
 	--sms-part:   light-dark(#9a6700, #d4a72c);
 	--sms-bad:    light-dark(#a00, #f0756d);
 	--sms-shade:  light-dark(rgba(0,0,0,.45), rgba(0,0,0,.65));
-
-	/* KoL's own elemental colours, the values our other pages use, so an element reads the same
-	 * here as it does on a game page. */
-	--sms-el-hot:     light-dark(#d04020, #ff7a55);
-	--sms-el-cold:    light-dark(#4040c0, #7f9bff);
-	--sms-el-stench:  light-dark(#507000, #8aa832);
-	--sms-el-spooky:  light-dark(#604020, #b08a5e);
-	--sms-el-sleaze:  light-dark(#a000a0, #d46fd4);
 }
 
 /* The hidden attribute is how everything on this page shows and hides -- rows, the badge, the
@@ -53,7 +45,6 @@ body {
 
 #sms { max-width: 1100px; margin: 0 auto; }
 #sms h1 { font-size: 18px; margin: 4px 0 6px; }
-.sms-lede { color: var(--sms-note); margin: 0 0 10px; line-height: 1.4; max-width: 70em; }
 .sms-note { color: var(--sms-note); margin: 0 0 8px; }
 .sms-found { color: var(--sms-ink); }
 
@@ -131,15 +122,28 @@ body {
 .sms-group-head { font-weight: bold; margin-bottom: 4px; }
 .sms-ticks { display: flex; flex-wrap: wrap; gap: 2px 14px; }
 /* A group with two dozen values gets a scrolling box of its own rather than pushing the table off
- * the screen. Columns rather than rows, so an alphabetical list still reads downwards. */
+ * the screen. Columns rather than rows, so an alphabetical list still reads downwards.
+ *
+ * The scrolling box and the columns have to be two elements, which is not a tidiness point. Put
+ * max-height on the multi-column element itself and CSS does the one thing nobody wants: it keeps
+ * the height and adds more columns to the RIGHT. With 106 places that was a 3,250px strip inside a
+ * 1,078px box -- 28 ticks visible, 78 off the side, and since macOS hides the scrollbar until you
+ * scroll there was nothing on screen to say they existed. The list looked like it stopped in the
+ * middle of the Cs.
+ *
+ * So the outer box owns the height and scrolls downwards, and the inner one owns the columns with
+ * no height limit at all, which is what makes "16em auto" fill the WIDTH and then grow down. */
 .sms-ticks-tall {
 	display: block;
-	columns: 16em auto;
 	max-height: 13em;
 	overflow-y: auto;
 	padding-right: 4px;
 }
-.sms-ticks-tall .sms-tick { display: block; }
+.sms-ticks-cols { columns: 16em auto; column-gap: 14px; }
+/* A label longer than its column wraps rather than being cut off -- "The Suspicious-Looking Guy's
+ * Psychoses" measures 277px in a 208px column -- and break-inside keeps the two lines together
+ * instead of splitting one tick across two columns. */
+.sms-ticks-tall .sms-tick { display: block; white-space: normal; break-inside: avoid; }
 .sms-tick { cursor: pointer; white-space: nowrap; }
 .sms-count { color: var(--sms-note); font-size: 11px; }
 .sms-panel-foot { margin-top: 8px; }
@@ -193,9 +197,6 @@ body {
 	cursor: help;
 	font-weight: bold;
 }
-/* An element's name wrapping makes that one row taller than every other. */
-.sms-el { white-space: nowrap; }
-
 /* Every coloured piece of text states -webkit-text-fill-color beside color. Where a fill is set
  * it paints the glyphs and color is only its default, so a name stating colour alone can come out
  * plain while the cell beside it, same class, keeps its colour -- which is exactly what happened
@@ -206,12 +207,6 @@ body {
 .sms-unknown { color: var(--sms-note); -webkit-text-fill-color: var(--sms-note); cursor: help; }
 .sms-wiki    { color: var(--sms-big);  -webkit-text-fill-color: var(--sms-big); text-decoration: none; }
 .sms-wiki:hover { text-decoration: underline; }
-
-.sms-el-hot    { color: var(--sms-el-hot);    -webkit-text-fill-color: var(--sms-el-hot); }
-.sms-el-cold   { color: var(--sms-el-cold);   -webkit-text-fill-color: var(--sms-el-cold); }
-.sms-el-stench { color: var(--sms-el-stench); -webkit-text-fill-color: var(--sms-el-stench); }
-.sms-el-spooky { color: var(--sms-el-spooky); -webkit-text-fill-color: var(--sms-el-spooky); }
-.sms-el-sleaze { color: var(--sms-el-sleaze); -webkit-text-fill-color: var(--sms-el-sleaze); }
 
 /* --- the detail panel --------------------------------------------------------------------- */
 
@@ -275,7 +270,5 @@ body {
 .sms-drops .sms-num { text-align: right; white-space: nowrap; }
 .sms-drop-words { color: var(--sms-note); white-space: nowrap; }
 .sms-quest { color: var(--sms-part); -webkit-text-fill-color: var(--sms-part); font-size: 11px; }
-.sms-routes { margin: 0; padding-left: 1.1em; }
-.sms-routes li { margin: 2px 0; }
 .sms-fact { color: var(--sms-note); margin: 4px 0 0; font-style: italic; }
 .sms-chips { color: var(--sms-note); }

@@ -137,6 +137,98 @@ void main() {
 		check(back[1144, fudgecule].spec == "18-20", "and the range itself");
 	}
 
+	// --- what a zone is called, and what it sits inside ---------------------------------------
+
+	// The page used to label the Time-Twitching Tower "Twitch", because the zone's own name is
+	// the one thing ASH will not tell a script about a location. So the tree is parsed out of
+	// KoLmafia's zone list, and this is the parser and the rule that decides which of a zone's
+	// ancestors is worth offering as a filter.
+	smsZone [string] tree =
+		smsParseZoneList(file_to_buffer("sms_zonelist_sample.txt").to_string());
+	check(count(tree) == 7, "seven zones, and neither the version line nor a comment among them, got "
+		+ count(tree));
+	check(tree contains "Twitch" && tree["Twitch"].desc == "Time-Twitching Tower",
+		"a zone's own description is what a person calls it, which is the whole point");
+	check(tree contains "Speakeasy" && tree["Speakeasy"].gate == "deed to Oliver's Place",
+		"the optional fourth column is read when it is there");
+	check(tree contains "Twitch" && tree["Twitch"].gate == "",
+		"and is empty, not missing, when it is not");
+
+	// zonelist spells a root as a zone parented to itself, and a code the tree has never heard
+	// of has nothing above it either -- which is what a stale cache meeting a new zone looks
+	// like, so it must not send the climb looking for a parent that is not there.
+	check(smsZoneIsRoot(tree, "Town"), "a zone parented to itself is a root");
+	check(!smsZoneIsRoot(tree, "Manor2"), "a zone with something above it is not");
+	check(smsZoneIsRoot(tree, "NoSuchZone"), "and nor is a code the tree does not have, so the climb stops");
+	check(smsZoneRoot(tree, "Crimbo17") == "Removed",
+		"the top of the chain is what says a zone is retired, got " + smsZoneRoot(tree, "Crimbo17"));
+	check(smsZoneRoot(tree, "Manor2") == "Town", "a live zone roots somewhere else, got "
+		+ smsZoneRoot(tree, "Manor2"));
+
+	// THE RULE: a zone's own name, plus every name above it that is not a root's.
+	//
+	// Climbing all the way is what makes a filter useless -- everything in town rolls up to
+	// Seaside Town, which is 265 of the 1,449 copyable monsters and tells a reader nothing.
+	boolean [string] twitch;
+	smsZonePlaces(tree, "Twitch", twitch);
+	check(twitch contains "Time-Twitching Tower", "a Twitch location is in the Tower");
+	check(!(twitch contains "Seaside Town"),
+		"and NOT in Seaside Town, which is the root and would swallow a quarter of the page");
+	check(count(twitch) == 1, "so it is in exactly one place, got " + count(twitch));
+
+	// And stopping at the zone's own name is what loses Spookyraven, whose floors are separate
+	// codes under a Manor that has no locations of its own: without the climb there is no
+	// Spookyraven Manor group at all.
+	boolean [string] manor;
+	smsZonePlaces(tree, "Manor2", manor);
+	check(manor contains "Spookyraven (Second Floor)", "a floor is itself");
+	check(manor contains "Spookyraven Manor",
+		"and is in the Manor, which has no locations of its own and so exists only by the climb");
+	check(!(manor contains "Seaside Town"), "the root is still left out three levels up");
+
+	// A root is kept when it is the zone's OWN name. The 22 monsters whose zone really is Town
+	// do live in town proper, and dropping that would lose them their only group.
+	boolean [string] town;
+	smsZonePlaces(tree, "Town", town);
+	check(town contains "Seaside Town", "a root kept as a zone's own name is right");
+
+	// A code with no tree behind it stands in for itself: that is a failed fetch with no cache,
+	// and it is exactly what the page showed before any of this existed, so it is the right
+	// thing to fall back to rather than a row with no place at all.
+	boolean [string] unknown;
+	smsZonePlaces(tree, "SomeNewZone", unknown);
+	check(unknown contains "SomeNewZone", "an unknown code is its own place, so nothing is lost");
+
+	// Nothing in, nothing out, and no error -- the shapes the page sees when the fetch fails or
+	// the cache was never written.
+	check(count(smsParseZoneList("")) == 0, "no zone list parses to no zones");
+	check(count(smsParseZoneList("2\n# just a comment\n")) == 0,
+		"and a file of nothing but a version and a comment to the same");
+
+	// The cache, which is the same four columns and is read back by the same parser.
+	string zcached = smsZoneFileText(tree, 1234567890123);
+	check(zcached.starts_with("#"), "the cache opens with comment lines, which the reader skips");
+	check(smsZoneFetched(zcached) == 1234567890123,
+		"it records WHEN it was fetched, the only way ASH can tell how old it is");
+	check(smsZoneFetched("# no such line\nTwitch\tTown\tTime-Twitching Tower\t\n") == 0,
+		"a cache that does not say is read as the beginning of time, so it refreshes");
+	smsZone [string] zback = smsParseZoneFile(zcached);
+	check(count(zback) == count(tree), "everything written comes back, got " + count(zback));
+	check(zback contains "Speakeasy" && zback["Speakeasy"].gate == "deed to Oliver's Place",
+		"including a gate, which is the column most easily lost to a round trip");
+	check(zback contains "Twitch" && zback["Twitch"].parent == "Town",
+		"and the parent, without which the climb has nothing to climb");
+
+	// The fold the page does on a bot's category: a category that IS one of KoLmafia's zone
+	// codes names a place, and for a monster KoLmafia has no location for it is the only thing
+	// that does. Matched on the slug, so there is no alias table to go stale.
+	check(smsSlug("Crimbo17") == "crimbo17", "a category slugs to its code's slug, got "
+		+ smsSlug("Crimbo17"));
+	check(smsSlug("Crimbo17") == smsSlug("crimbo17"),
+		"which is how the two are matched without naming either by hand");
+	check(smsSlug("Twitch Tower") != smsSlug("Twitch"),
+		"a category that merely resembles a code does not match, and must not");
+
 	// --- which bots there are -------------------------------------------------------------------
 
 	// data/faxbots.txt is two columns: the bot's key, then the URL its list is fetched from. Read

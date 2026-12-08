@@ -37,19 +37,15 @@ string smsFacets(smsMon row) {
 	if (row.samples > 0) f.append(" rt-locked");
 	if (!row.canFax && !row.wishable && row.samples != 0) f.append(" rt-none");
 
-	f.append(" ph-" + smsSlug(row.phylum));
-	f.append(" el-" + smsSlug(row.element));
 	foreach i, g in row.groups {
 		f.append(" zg-" + smsSlug(g));
-	}
-	foreach i, c in row.botCats {
-		f.append(" bc-" + smsSlug(c));
 	}
 	if (row.boss) f.append(" fl-boss");
 	if (row.instakill) f.append(" fl-instakill");
 	if (row.fact != "") f.append(" fl-fact");
 	if (count(row.zones) == 0) f.append(" fl-nozone");
 	if (count(row.drops) > 0) f.append(" fl-drops");
+	if (row.retired) f.append(" fl-retired");
 	return f.to_string().substring(1, f.length());
 }
 
@@ -90,22 +86,17 @@ string smsSearchable(smsMon row) {
 // which is why the whole catalogue can sit in the page at once.
 string smsRowJson(smsMon row) {
 	buffer j;
-	j.append("{\"id\":" + row.id);
-	j.append(",\"n\":\"" + smsJson(row.name) + "\"");
+	j.append("{\"n\":\"" + smsJson(row.name) + "\"");
 	j.append(",\"img\":\"" + smsJson(row.image) + "\"");
 	j.append(",\"ph\":\"" + smsJson(row.phylum) + "\"");
 	j.append(",\"el\":\"" + smsJson(row.element) + "\"");
 	j.append(",\"atk\":" + row.atk + ",\"def\":" + row.def + ",\"hp\":" + row.hp);
 	j.append(",\"ml\":" + row.meatLow + ",\"mh\":" + row.meatHigh);
 	j.append(",\"boss\":" + (row.boss ? "1" : "0"));
-	j.append(",\"wish\":" + (row.wishable ? "1" : "0"));
 	j.append(",\"ik\":" + (row.instakill ? "1" : "0"));
 	j.append(",\"fact\":\"" + smsJson(smsPlain(row.fact)) + "\"");
 	j.append(",\"fk\":\"" + smsJson(row.factKind) + "\"");
-	j.append(",\"fax\":" + (row.canFax ? "1" : "0"));
-	j.append(",\"copy\":" + (row.copyable ? "1" : "0"));
-	j.append(",\"sw\":" + (row.canSword ? "1" : "0"));
-	j.append(",\"s\":" + row.samples);
+	j.append(",\"ret\":" + (row.retired ? "1" : "0"));
 
 	j.append(",\"st\":[");
 	foreach i, t in row.subTypes {
@@ -121,16 +112,6 @@ string smsRowJson(smsMon row) {
 	foreach i, g in row.groups {
 		if (i > 0) j.append(",");
 		j.append("\"" + smsJson(g) + "\"");
-	}
-	j.append("],\"bots\":[");
-	foreach i, b in row.bots {
-		if (i > 0) j.append(",");
-		j.append("\"" + smsJson(b) + "\"");
-	}
-	j.append("],\"cats\":[");
-	foreach i, c in row.botCats {
-		if (i > 0) j.append(",");
-		j.append("\"" + smsJson(c) + "\"");
 	}
 	j.append("],\"d\":[");
 	foreach i, d in row.drops {
@@ -163,7 +144,8 @@ string smsRowJson(smsMon row) {
 // --- the table ----------------------------------------------------------------------------------
 
 // Where it lives, in the width of a column: one zone, and a count of the rest.
-// The whole list is in the panel, and all of it is in the find box either way.
+// The whole list is in the panel's Where It Lives, and all of it is in the find
+// box either way.
 string smsZoneCell(smsMon row) {
 	if (count(row.zones) == 0) return "<span class='sms-none'>nowhere</span>";
 	string first = row.zones[0];
@@ -210,10 +192,6 @@ void smsRow(buffer out, int at, smsMon row) {
 		+ "' alt='' loading='lazy' class='sms-img'></td>");
 	out.append("<td class='sms-name'><a class='sms-wiki' target='_blank' rel='noreferrer'"
 		+ " href='" + smsWiki(row) + "'>" + smsAttr(row.name) + "</a></td>");
-	out.append("<td>" + smsAttr(row.phylum) + "</td>");
-	out.append("<td class='sms-el sms-el-" + smsSlug(row.element) + "'>"
-		+ (row.element == "none" ? "<span class='sms-none'>&mdash;</span>" : smsAttr(row.element))
-		+ "</td>");
 	out.append("<td class='sms-zone'>" + smsZoneCell(row) + "</td>");
 	out.append("<td class='sms-num'>" + (count(row.drops) == 0
 		? "<span class='sms-none'>&mdash;</span>" : to_string(count(row.drops))) + "</td>");
@@ -242,12 +220,15 @@ string smsTh(string label, string key, boolean numeric) {
 // --- the filters ---------------------------------------------------------------------------------
 
 // One group of ticks, from a count per value. Nothing ticked means the group
-// does not narrow anything, which is what lets a group hold two dozen phyla
-// without the page opening with two dozen decisions already made.
+// does not narrow anything, which is what lets a group hold a hundred places
+// without the page opening with a hundred decisions already made.
 void smsFilterGroup(buffer out, string heading, string prefix, int [string] counts, boolean tall) {
 	if (count(counts) == 0) return;
 	out.append("<div class='sms-group'><div class='sms-group-head'>" + heading + "</div>\n");
 	out.append("<div class='sms-ticks" + (tall ? " sms-ticks-tall" : "") + "'>\n");
+	// The columns live INSIDE the scrolling box, never on it: see sms.css, where putting both on
+	// one element sent 78 of the 106 places off the right-hand side with nothing to say so.
+	if (tall) out.append("<div class='sms-ticks-cols'>\n");
 	// An int-keyed-by-string map comes out of KoLmafia in key order, which is the
 	// order a reader looks for a name in.
 	foreach label, n in counts {
@@ -255,15 +236,43 @@ void smsFilterGroup(buffer out, string heading, string prefix, int [string] coun
 			+ prefix + "-" + smsSlug(label) + "'> " + smsAttr(label)
 			+ " <span class='sms-count'>" + n + "</span></label>\n");
 	}
+	if (tall) out.append("</div>\n");
+	out.append("</div></div>\n");
+}
+
+// The same thing for a group whose token is NOT the slug of its label.
+//
+// smsFilterGroup derives the token from the label, which is right wherever the ROW derives its
+// token the same way from the same text, as the places do. The flags do
+// not: a row says " fl-boss" and the label beside the tick is prose, so deriving the tick's
+// token from "can be instakilled" produced fl-can-be-instakilled against a row carrying
+// fl-instakill, and every tick in that group matched nothing at all. Counts come in keyed by the
+// token, with the prose alongside, so the two halves cannot drift again -- and
+// tests/sms.test.js pins that the tokens here are exactly the ones smsFacets writes.
+void smsFilterGroupTokens(buffer out, string heading, string prefix, int [string] counts,
+	string [string] labels, boolean tall) {
+	if (count(counts) == 0) return;
+	out.append("<div class='sms-group'><div class='sms-group-head'>" + heading + "</div>\n");
+	out.append("<div class='sms-ticks" + (tall ? " sms-ticks-tall" : "") + "'>\n");
+	// The columns live INSIDE the scrolling box, never on it: see sms.css, where putting both on
+	// one element sent 78 of the 106 places off the right-hand side with nothing to say so.
+	if (tall) out.append("<div class='sms-ticks-cols'>\n");
+	foreach token, n in counts {
+		string label = labels contains token ? labels[token] : token;
+		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='"
+			+ prefix + "-" + token + "'> " + smsAttr(label)
+			+ " <span class='sms-count'>" + n + "</span></label>\n");
+	}
+	if (tall) out.append("</div>\n");
 	out.append("</div></div>\n");
 }
 
 void smsFilters(buffer out, smsMon [int] all) {
-	int [string] phyla;
-	int [string] elements;
 	int [string] areas;
-	int [string] cats;
+	// Keyed by the token a row carries, not by the prose beside the tick; see
+	// smsFilterGroupTokens.
 	int [string] flags;
+	string [string] flagText;
 	int withFax = 0;
 	int withWish = 0;
 	int withMimic = 0;
@@ -271,19 +280,15 @@ void smsFilters(buffer out, smsMon [int] all) {
 	int neither = 0;
 
 	foreach i, row in all {
-		phyla[row.phylum] = phyla[row.phylum] + 1;
-		if (row.element != "none") elements[row.element] = elements[row.element] + 1;
 		foreach j, g in row.groups {
 			areas[g] = areas[g] + 1;
 		}
-		foreach j, c in row.botCats {
-			cats[c] = cats[c] + 1;
-		}
-		if (row.boss) flags["a boss"] = flags["a boss"] + 1;
-		if (row.instakill) flags["can be instakilled"] = flags["can be instakilled"] + 1;
-		if (row.fact != "") flags["has a Book of Facts fact"] = flags["has a Book of Facts fact"] + 1;
-		if (count(row.zones) == 0) flags["lives nowhere"] = flags["lives nowhere"] + 1;
-		if (count(row.drops) > 0) flags["drops something"] = flags["drops something"] + 1;
+		if (row.boss) flags["boss"] = flags["boss"] + 1;
+		if (row.instakill) flags["instakill"] = flags["instakill"] + 1;
+		if (row.fact != "") flags["fact"] = flags["fact"] + 1;
+		if (count(row.zones) == 0) flags["nozone"] = flags["nozone"] + 1;
+		if (count(row.drops) > 0) flags["drops"] = flags["drops"] + 1;
+		if (row.retired) flags["retired"] = flags["retired"] + 1;
 		if (row.canFax) withFax = withFax + 1;
 		if (row.wishable) withWish = withWish + 1;
 		if (row.samples == 0) withMimic = withMimic + 1;
@@ -291,42 +296,51 @@ void smsFilters(buffer out, smsMon [int] all) {
 		if (!row.canFax && !row.wishable && row.samples != 0) neither = neither + 1;
 	}
 
+	flagText["boss"] = "a boss";
+	flagText["instakill"] = "can be instakilled";
+	flagText["fact"] = "has a Book of Facts fact";
+	flagText["nozone"] = "lives nowhere";
+	flagText["drops"] = "drops something";
+	// Its zone's root is Removed: gone from the game, so a summon is the only way to meet it
+	// ever again. 264 rows, which is why it is a flag and not a place group of its own.
+	flagText["retired"] = "retired from the game";
+
 	out.append("<div id='sms-panel' class='sms-panel' hidden>\n");
 
 	boolean haveBank = smsBankRead();
 
-	out.append("<div class='sms-group'><div class='sms-group-head'>How It Can Be Summoned</div>\n");
+	out.append("<div class='sms-group'><div class='sms-group-head'>Can Summon With</div>\n");
 	out.append("<div class='sms-ticks'>\n");
 	out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-fax'>"
-		+ " A bot can fax it <span class='sms-count'>" + withFax + "</span></label>\n");
+		+ " fax <span class='sms-count'>" + withFax + "</span></label>\n");
 	out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-wish'>"
-		+ " A wish can name it <span class='sms-count'>" + withWish + "</span></label>\n");
+		+ " wish <span class='sms-count'>" + withWish + "</span></label>\n");
 	// Before the bank has been read every one of its counts is zero, and a tick
 	// offering nought monsters reads as "the bank holds nothing" rather than as
 	// "this page has not looked". Say which it is instead of offering the tick.
 	if (haveBank) {
 		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-mimic'>"
-			+ " The bank can extract it <span class='sms-count'>" + withMimic + "</span></label>\n");
+			+ " mimic <span class='sms-count'>" + withMimic + "</span></label>\n");
 		if (locked > 0) {
 			out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-locked'>"
-				+ " In the bank but still locked <span class='sms-count'>" + locked
+				+ " locked <span class='sms-count'>" + locked
 				+ "</span></label>\n");
 		}
 		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-none'>"
-			+ " None of the three <span class='sms-count'>" + neither + "</span></label>\n");
+			+ " none <span class='sms-count'>" + neither + "</span></label>\n");
 	} else {
 		out.append("<span class='sms-none'>Refresh the DNA Bank to filter on it too.</span>\n");
 	}
 	out.append("</div></div>\n");
 
-	smsFilterGroup(out, "Phylum", "ph", phyla, true);
-	smsFilterGroup(out, "Attacks With", "el", elements, false);
-	smsFilterGroup(out, "Also", "fl", flags, false);
+	smsFilterGroupTokens(out, "Also", "fl", flags, flagText, false);
 	smsFilterGroup(out, "Where It Lives", "zg", areas, true);
-	// Kept beside ours rather than instead of them: a bot's own grouping says
-	// something no game datum does -- which monsters its operator thought belong
-	// together -- and the bots do not agree with each other about it.
-	smsFilterGroup(out, "A Bot's Own Category", "bc", cats, true);
+	// There is no group for a bot's own categories any more. They were a second grouping of the
+	// same places, and a worse one: onlyfax's "Twitch Tower" named 5 monsters where the Tower
+	// holds 59, one of its 5 lives in the Defiled Cyrpt instead, and easyfax files all 466 of
+	// its own under the literal "None". Where a category does name a real zone of KoLmafia's it
+	// now feeds the places above (see the fold in smsCatalogue); the rest are still in the find
+	// box, which is the only place left that knows them.
 
 	out.append("<div class='sms-panel-foot'><button type='button' class='sms-btn'"
 		+ " id='sms-clear'>Clear all</button></div>\n");
@@ -360,12 +374,6 @@ void main() {
 	out.append("</head>\n<body>\n<div id='sms'>\n");
 
 	out.append("<div class='sms-head'>\n<h1>Summon my Summoner</h1>\n");
-	out.append("<p class='sms-lede'>Every monster one of three routes can put in front of you:"
-		+ " a <b>fax</b> from one of the bots KoLmafia knows, a <b>wish</b> naming it, or an"
-		+ " <b>extraction</b> from the Mimic DNA Bank. Click a row for its drops, its numbers and"
-		+ " what each route costs. <b>Sword</b> is not a fourth route: it says whether the Sword"
-		+ " of S Words can be told to mark this one, so that your next hundred fights drop its"
-		+ " loot instead of their own.</p>\n");
 	out.append("</div>\n");
 
 	out.append("<p class='sms-note' id='sms-tally'>" + count(all) + " monsters some route reaches"
@@ -400,32 +408,12 @@ void main() {
 	out.append("</div>\n");
 	out.append("<div id='sms-said' class='sms-said'></div>\n");
 
-	// Said once, in the page, rather than left for the reader to work out from the numbers.
-	// Nothing about these two columns is obvious, and the difference between them is the whole
-	// reason there are two.
-	int age = smsOldestPrice(all);
-	out.append("<p class='sms-note'>Each rate is raised by +item and capped at 100%."
-		+ " <b>Likely</b> is what those kills most likely hand you: whole drops only, so a rate"
-		+ " too small to show up in this many kills counts nothing. <b>Long run</b> is the same"
-		+ " arithmetic without the rounding &mdash; what the drops average out to if you did it"
-		+ " over and over, which counts fractions of items you will never hold. A 0.1% drop of a"
-		+ " 44-million-Meat item is the whole gap between them."
-		+ " Prices are KoLmafia's own stored mall prices"
-		+ (age <= 1 ? " (refreshed today)" : " (oldest " + age + " days old)")
-		+ ", or an untradeable item's autosell. A <b>conditional</b> drop only falls while its"
-		+ " quest is open, so those are left out unless you tick them; they are half the Meat on"
-		+ " this page. A drop that gives <b>several</b> of the item per kill is counted as"
-		+ " several, from KoLmafia's own monster data rather than from anything a script can ask"
-		+ " it. A <b>+</b> means something could not be counted &mdash; hover it.</p>\n");
-
 	smsFilters(out, all);
 
 	out.append("<div class='sms-wrap'>\n");
 	out.append("<table class='sms-table' id='sms-table'><thead><tr>");
 	out.append("<th class='sms-th-plain'></th>");
 	out.append(smsTh("Monster", "name", false));
-	out.append(smsTh("Phylum", "phylum", false));
-	out.append(smsTh("Attacks", "element", false));
 	out.append(smsTh("Where", "zone", false));
 	out.append(smsTh("Drops", "drops", true));
 	out.append(smsTh("Likely", "likely", true));
