@@ -131,15 +131,28 @@ body {
 .sms-group-head { font-weight: bold; margin-bottom: 4px; }
 .sms-ticks { display: flex; flex-wrap: wrap; gap: 2px 14px; }
 /* A group with two dozen values gets a scrolling box of its own rather than pushing the table off
- * the screen. Columns rather than rows, so an alphabetical list still reads downwards. */
+ * the screen. Columns rather than rows, so an alphabetical list still reads downwards.
+ *
+ * The scrolling box and the columns have to be two elements, which is not a tidiness point. Put
+ * max-height on the multi-column element itself and CSS does the one thing nobody wants: it keeps
+ * the height and adds more columns to the RIGHT. With 106 places that was a 3,250px strip inside a
+ * 1,078px box -- 28 ticks visible, 78 off the side, and since macOS hides the scrollbar until you
+ * scroll there was nothing on screen to say they existed. The list looked like it stopped in the
+ * middle of the Cs.
+ *
+ * So the outer box owns the height and scrolls downwards, and the inner one owns the columns with
+ * no height limit at all, which is what makes "16em auto" fill the WIDTH and then grow down. */
 .sms-ticks-tall {
 	display: block;
-	columns: 16em auto;
 	max-height: 13em;
 	overflow-y: auto;
 	padding-right: 4px;
 }
-.sms-ticks-tall .sms-tick { display: block; }
+.sms-ticks-cols { columns: 16em auto; column-gap: 14px; }
+/* A label longer than its column wraps rather than being cut off -- "The Suspicious-Looking Guy's
+ * Psychoses" measures 277px in a 208px column -- and break-inside keeps the two lines together
+ * instead of splitting one tick across two columns. */
+.sms-ticks-tall .sms-tick { display: block; white-space: normal; break-inside: avoid; }
 .sms-tick { cursor: pointer; white-space: nowrap; }
 .sms-count { color: var(--sms-note); font-size: 11px; }
 .sms-panel-foot { margin-top: 8px; }

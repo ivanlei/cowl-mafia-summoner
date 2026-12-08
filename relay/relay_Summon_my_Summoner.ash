@@ -247,6 +247,9 @@ void smsFilterGroup(buffer out, string heading, string prefix, int [string] coun
 	if (count(counts) == 0) return;
 	out.append("<div class='sms-group'><div class='sms-group-head'>" + heading + "</div>\n");
 	out.append("<div class='sms-ticks" + (tall ? " sms-ticks-tall" : "") + "'>\n");
+	// The columns live INSIDE the scrolling box, never on it: see sms.css, where putting both on
+	// one element sent 78 of the 106 places off the right-hand side with nothing to say so.
+	if (tall) out.append("<div class='sms-ticks-cols'>\n");
 	// An int-keyed-by-string map comes out of KoLmafia in key order, which is the
 	// order a reader looks for a name in.
 	foreach label, n in counts {
@@ -254,6 +257,7 @@ void smsFilterGroup(buffer out, string heading, string prefix, int [string] coun
 			+ prefix + "-" + smsSlug(label) + "'> " + smsAttr(label)
 			+ " <span class='sms-count'>" + n + "</span></label>\n");
 	}
+	if (tall) out.append("</div>\n");
 	out.append("</div></div>\n");
 }
 
@@ -271,12 +275,16 @@ void smsFilterGroupTokens(buffer out, string heading, string prefix, int [string
 	if (count(counts) == 0) return;
 	out.append("<div class='sms-group'><div class='sms-group-head'>" + heading + "</div>\n");
 	out.append("<div class='sms-ticks" + (tall ? " sms-ticks-tall" : "") + "'>\n");
+	// The columns live INSIDE the scrolling box, never on it: see sms.css, where putting both on
+	// one element sent 78 of the 106 places off the right-hand side with nothing to say so.
+	if (tall) out.append("<div class='sms-ticks-cols'>\n");
 	foreach token, n in counts {
 		string label = labels contains token ? labels[token] : token;
 		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='"
 			+ prefix + "-" + token + "'> " + smsAttr(label)
 			+ " <span class='sms-count'>" + n + "</span></label>\n");
 	}
+	if (tall) out.append("</div>\n");
 	out.append("</div></div>\n");
 }
 
