@@ -642,13 +642,15 @@ if (typeof document !== 'undefined') (function () {
 	var esc = smsPure.esc;
 	var wikiHref = smsPure.wikiHref;
 
-	/* One labelled fact in the panel's head: a quiet label, the answer in the page's own ink,
-	 * and "none" for a value the monster has not got -- a line that says none is an answer,
-	 * where a line that is simply missing is a reader wondering whether the page forgot.
+	/* One labelled fact in the panel's head: the label in bold, the answer plain beside it, and
+	 * "none" for a value the monster has not got -- a line that says none is an answer, where a
+	 * line that is simply missing is a reader wondering whether the page forgot. The bold is on
+	 * the label so the column of them reads as a column; the answers vary in length and a bold
+	 * one made each line look like a heading of its own.
 	 * The value is already escaped by the caller, since some of them carry a span of their own. */
 	function factLine(out, label, value) {
-		out.push('<p class="sms-fline">' + esc(label) + ': ' + (value
-			? '<b>' + value + '</b>' : '<span class="sms-none">none</span>') + '</p>');
+		out.push('<p class="sms-fline"><b>' + esc(label) + ':</b> ' + (value
+			|| '<span class="sms-none">none</span>') + '</p>');
 	}
 
 	/* One of the Manuel's icons, with the Manuel's own words on it. alt as well as title, both

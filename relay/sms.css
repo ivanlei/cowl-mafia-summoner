@@ -254,12 +254,14 @@ body {
 .sms-manuel { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap;
 	margin-bottom: 10px; }
 .sms-manuel-pic { width: 100px; height: 100px; object-fit: contain; flex: none; }
-/* margin-left:auto, so the badges sit against the right edge of the panel the way the fight page
-   sets them against the right edge of the fight box -- not jammed against the text, however
-   short the text is. The margin on the other side is the close button's corner: it is positioned
-   over the box, so the first flavour icon lands under the X without it (measured: 12px by 14px
-   of overlap, right on the phylum). */
-.sms-manuel-grid { flex: none; margin-left: auto; margin-right: 20px; display: grid;
+/* The badges sit next to the facts rather than out at the right edge: the panel is as wide as
+   its drops table, which is wider than this head needs, and against the edge the badges read as
+   a separate thing from the monster they describe. So no margin-left:auto here, and the text
+   column beside them takes its own width (see .sms-manuel-text) instead of growing into the
+   gap. The right margin is the close button's corner, for the monster whose facts are long
+   enough to push this row the whole width: the X is positioned over the box, and without it the
+   first flavour icon lands under it (measured: 12px by 14px of overlap, right on the phylum). */
+.sms-manuel-grid { flex: none; margin-right: 20px; display: grid;
 	grid-template-columns: auto auto; gap: 1px 10px; align-content: start; }
 /* The game's icons are 30x30 and are drawn at that size, unscaled, like the relay browser's own
    fight page draws them -- a resized GIF of that vintage looks resized. */
@@ -267,15 +269,18 @@ body {
 .sms-manuel-grid .sms-stat { display: flex; align-items: center; gap: 6px; font-size: 15px;
 	font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sms-manuel-grid .sms-flavor { display: flex; align-items: center; }
-.sms-manuel-text { flex: 1 1 14em; min-width: 0; }
+/* 0 1 auto: as wide as its own longest line and no wider, so the badges land beside the facts.
+   It is still the one of the three that shrinks, and the one that wraps under them when a long
+   Book of Facts line leaves no room for three columns. */
+.sms-manuel-text { flex: 0 1 auto; min-width: 0; }
 .sms-modal-box h2 { font-size: 16px; margin: 0 0 2px; }
 .sms-modal-box h3 { font-size: 13px; margin: 12px 0 4px; border-bottom: 1px solid var(--sms-edge); }
 /* The facts under the name: one label-and-value line each, the way the fight page writes them.
-   The label is quiet and the answer is in the page's own ink, because the answer is the part
-   being read. Every fact is this shape -- a bulleted list with an unbulleted line under it read
-   as a list that had lost a bullet. */
-.sms-fline { color: var(--sms-note); margin: 1px 0 0; }
-.sms-fline b { color: var(--sms-ink); font-weight: 600; }
+   The label is bold and the answer is plain beside it, so the labels read down the block as a
+   column. Every fact is this shape -- a bulleted list with an unbulleted line under it read as a
+   list that had lost a bullet. */
+.sms-fline { color: var(--sms-ink); margin: 1px 0 0; }
+.sms-fline b { font-weight: 600; }
 /* The two price sources, one tab each. Built like .sms-btn rather than as a new kind of control,
    and marked by aria-selected the same way the filter buttons use aria-pressed -- one way of
    saying "this one is on" across the page. */

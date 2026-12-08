@@ -289,13 +289,18 @@ is not the same as a no.
 
 **The head of the panel is laid out like the relay browser's own fight page**,
 which is the Monster Manuel's entry rearranged: the monster's picture, then its
-name and its facts in the middle, then the Manuel's badges off to the right —
+name and its facts in the middle, then the Manuel's badges beside them —
 attack, defence and HP with the game's own icon beside each, and its three
-flavour icons for phylum, element and initiative.
+flavour icons for phylum, element and initiative. Beside the facts rather than
+out at the panel's right edge: the panel is as wide as its drops table, which
+is wider than this head needs, and against that far edge the badges read as a
+separate thing from the monster they describe.
 
 Every fact in the middle is one label-and-value line, as the fight page writes
 them: *Sub-type*, *Instakill*, *BofA* — the Book of Facts line, a factoid in
-the Manuel's own sense — and *Meat*. Instakill answers *Yes* or *No* rather
+the Manuel's own sense — and *Meat*. The label is the bold half, so the labels
+read down the block as a column; the answers vary in length, and a bold one
+made every line look like a heading of its own. Instakill answers *Yes* or *No* rather
 than appearing and disappearing, because the 50 rows of 1,461 that cannot be
 instakilled are the ones where a missing line is the thing a reader must not
 have to notice; a fact the monster has not got reads *none* for the same
