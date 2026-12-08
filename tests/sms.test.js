@@ -36,46 +36,47 @@ function picked() {
 
 // --- which group a tick belongs to ---------------------------------------------------------
 
-check(sms.groupOf('ph-beast') === 'ph', 'a phylum tick is in the ph group');
+check(sms.groupOf('zg-the-bat-hole') === 'zg', 'a place tick is in the zg group');
 check(sms.groupOf('rt-fax') === 'rt' && sms.groupOf('rt-none') === 'rt',
 	'every route tick is in ONE group, which is the bug this started as');
+check(sms.groupOf('fl-nozone') === 'fl', 'a flag tick is in the fl group');
 check(sms.groupOf('zg-the-sea') === 'zg', 'only the FIRST dash splits, so a slug keeps its own');
 
 // --- the rule: any within a group, all across groups ----------------------------------------
 
-const beanbat = row('rt-fax ph-beast el-none zg-bathole fl-drops');
+const beanbat = row('rt-fax zg-the-bat-hole fl-drops');
 
 check(sms.matches(beanbat, picked()), 'nothing ticked matches everything');
-check(sms.matches(beanbat, picked('ph-beast')), 'its own phylum matches');
-check(!sms.matches(beanbat, picked('ph-dude')), 'another phylum does not');
-check(sms.matches(beanbat, picked('ph-beast', 'ph-dude')),
+check(sms.matches(beanbat, picked('zg-the-bat-hole')), 'its own place matches');
+check(!sms.matches(beanbat, picked('zg-the-sea')), 'another place does not');
+check(sms.matches(beanbat, picked('zg-the-bat-hole', 'zg-the-sea')),
 	'two ticks in one group are OR: either one is enough');
-check(sms.matches(beanbat, picked('ph-beast', 'rt-fax')),
+check(sms.matches(beanbat, picked('zg-the-bat-hole', 'rt-fax')),
 	'two ticks in different groups are AND, and this row is both');
-check(!sms.matches(beanbat, picked('ph-beast', 'rt-mimic')),
-	'AND across groups really excludes: beast, but no extraction');
+check(!sms.matches(beanbat, picked('zg-the-bat-hole', 'rt-mimic')),
+	'AND across groups really excludes: in the Bat Hole, but no extraction');
 
 // The whole reason the route tokens were renamed. Spelt as unrelated words they were a group
 // each, so two together asked for a monster that could be faxed AND could not.
-const onlyBank = row('rt-mimic ph-dude el-none');
+const onlyBank = row('rt-mimic zg-seaside-town');
 check(sms.matches(beanbat, picked('rt-fax', 'rt-mimic'))
 	&& sms.matches(onlyBank, picked('rt-fax', 'rt-mimic')),
 	'ticking two routes shows rows with either, not rows with both');
 
 // A wish is the third route and shares that group, so it ORs with the other two rather than
 // narrowing them. The row below is one of the two dozen a wish alone reaches.
-const wishOnly = row('rt-wish ph-construct el-none');
+const wishOnly = row('rt-wish fl-retired');
 check(sms.matches(wishOnly, picked('rt-wish')), 'a wish-only row matches the wish tick');
 check(!sms.matches(wishOnly, picked('rt-fax')), 'and not the fax tick');
 check(sms.matches(wishOnly, picked('rt-fax', 'rt-wish'))
 	&& sms.matches(beanbat, picked('rt-fax', 'rt-wish')),
 	'fax OR wish shows both kinds, which is the point of one group for three routes');
-check(!sms.matches(wishOnly, picked('rt-wish', 'ph-beast')),
-	'and a phylum still narrows it, because that is a different group');
+check(!sms.matches(wishOnly, picked('rt-wish', 'zg-the-bat-hole')),
+	'and a place still narrows it, because that is a different group');
 
-// A token must match whole. Without the padding, " ph-beast " would be found inside
-// " ph-beast-thing " and a filter would quietly show rows it was never asked for.
-check(!sms.matches(row('ph-beastly-thing'), picked('ph-beast')),
+// A token must match whole. Without the padding, " zg-the-sea " would be found inside
+// " zg-the-sealed-tomb " and a filter would quietly show rows it was never asked for.
+check(!sms.matches(row('zg-the-sealed-tomb'), picked('zg-the-sea')),
 	'a token matches whole, not as the start of a longer one');
 
 // --- the mimic column's order ---------------------------------------------------------------
@@ -259,8 +260,8 @@ const written = new Set();
 	written.add(sms.groupOf(m.slice(7, -1)));
 });
 // The prefixes the page builds with a slug after them, which the regexes above cannot see whole.
-['ph', 'el', 'zg', 'fl'].forEach((p) => written.add(p));
-const known = new Set(['rt', 'ph', 'el', 'zg', 'fl']);
+['zg', 'fl'].forEach((p) => written.add(p));
+const known = new Set(['rt', 'zg', 'fl']);
 const strays = Array.from(written).filter((g) => !known.has(g));
 check(strays.length === 0, 'every filter prefix the page writes is one of ours'
 	+ (strays.length ? ' -- stray: ' + strays.join(', ') : ''));
@@ -311,8 +312,8 @@ check(heads.length > 0 && heads.length === Object.keys(map).length,
 const outOfStep = heads.filter((key, i) => map[key] !== i + 1);
 check(outOfStep.length === 0, 'every heading is at the index the script reads it from'
 	+ (outOfStep.length ? ' -- out of step: ' + outOfStep.join(', ') : ''));
-check(map.likely === 6 && map.longrun === 7,
-	'and the two Meat columns are the sixth and seventh cells, right after Drops');
+check(map.likely === 4 && map.longrun === 5,
+	'and the two Meat columns are the fourth and fifth cells, right after Drops');
 
 // Every row cache the sort comparator reads has to be SEEDED on every row, including the 127 that
 // drop nothing and so never reach the loop that fills the totals in. An undefined cache compares

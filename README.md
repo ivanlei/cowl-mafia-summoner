@@ -83,10 +83,16 @@ not fights.
 ## What is on the page
 
 One row for every monster some route reaches and that has an id of its own —
-**1,461** — with its picture, its name linked to the wiki, its phylum, what it
-attacks with, where it lives, how many things it drops, what those drops are
-worth twice over, the three route columns and the Sword column. The ~900
-monsters no route reaches get no row: three columns saying no explain nothing.
+**1,461** — with its picture, its name linked to the wiki, where it lives, how
+many things it drops, what those drops are worth twice over, the three route
+columns and the Sword column. The ~900 monsters no route reaches get no row:
+three columns saying no explain nothing.
+
+A monster's phylum and what it attacks with are *not* columns. They were, and
+neither one answers the question this page is for — nothing here is summoned
+because of its phylum — so the table lost both, along with their filter
+groups. Both are still in the detail panel's subtitle, and the find box still
+matches them, so "beast" or "sleaze" still finds rows.
 
 A dozen more are left out for having no id at all: they are KoLmafia's name
 for a monster that is really several — the four Elfbot variants, the Slime
@@ -279,9 +285,9 @@ instead, where the root of the chain is what decides it.
 in, and any category a bot files it under — including the categories that no
 longer have a filter of their own.
 
-**Filters** group by how it can be summoned — the three routes are one group,
-so ticking two shows rows with *either* — then phylum, what it attacks with, a
-handful of flags (can be instakilled, has a fact, lives nowhere, drops
+**Filters** group by what you can summon it with — *fax*, *wish*, *mimic*,
+*locked*, *none*, all one group, so ticking two shows rows with *either* — then
+a handful of flags (can be instakilled, has a fact, lives nowhere, drops
 something, retired from the game) and where it lives, which is the 106 groups
 above. Ticks within a group are *any*; across groups, *all*.
 

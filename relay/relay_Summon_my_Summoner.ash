@@ -37,8 +37,6 @@ string smsFacets(smsMon row) {
 	if (row.samples > 0) f.append(" rt-locked");
 	if (!row.canFax && !row.wishable && row.samples != 0) f.append(" rt-none");
 
-	f.append(" ph-" + smsSlug(row.phylum));
-	f.append(" el-" + smsSlug(row.element));
 	foreach i, g in row.groups {
 		f.append(" zg-" + smsSlug(g));
 	}
@@ -209,10 +207,6 @@ void smsRow(buffer out, int at, smsMon row) {
 		+ "' alt='' loading='lazy' class='sms-img'></td>");
 	out.append("<td class='sms-name'><a class='sms-wiki' target='_blank' rel='noreferrer'"
 		+ " href='" + smsWiki(row) + "'>" + smsAttr(row.name) + "</a></td>");
-	out.append("<td>" + smsAttr(row.phylum) + "</td>");
-	out.append("<td class='sms-el sms-el-" + smsSlug(row.element) + "'>"
-		+ (row.element == "none" ? "<span class='sms-none'>&mdash;</span>" : smsAttr(row.element))
-		+ "</td>");
 	out.append("<td class='sms-zone'>" + smsZoneCell(row) + "</td>");
 	out.append("<td class='sms-num'>" + (count(row.drops) == 0
 		? "<span class='sms-none'>&mdash;</span>" : to_string(count(row.drops))) + "</td>");
@@ -241,8 +235,8 @@ string smsTh(string label, string key, boolean numeric) {
 // --- the filters ---------------------------------------------------------------------------------
 
 // One group of ticks, from a count per value. Nothing ticked means the group
-// does not narrow anything, which is what lets a group hold two dozen phyla
-// without the page opening with two dozen decisions already made.
+// does not narrow anything, which is what lets a group hold a hundred places
+// without the page opening with a hundred decisions already made.
 void smsFilterGroup(buffer out, string heading, string prefix, int [string] counts, boolean tall) {
 	if (count(counts) == 0) return;
 	out.append("<div class='sms-group'><div class='sms-group-head'>" + heading + "</div>\n");
@@ -264,7 +258,7 @@ void smsFilterGroup(buffer out, string heading, string prefix, int [string] coun
 // The same thing for a group whose token is NOT the slug of its label.
 //
 // smsFilterGroup derives the token from the label, which is right wherever the ROW derives its
-// token the same way from the same text -- a phylum, an element, a place all do. The flags do
+// token the same way from the same text, as the places do. The flags do
 // not: a row says " fl-boss" and the label beside the tick is prose, so deriving the tick's
 // token from "can be instakilled" produced fl-can-be-instakilled against a row carrying
 // fl-instakill, and every tick in that group matched nothing at all. Counts come in keyed by the
@@ -289,8 +283,6 @@ void smsFilterGroupTokens(buffer out, string heading, string prefix, int [string
 }
 
 void smsFilters(buffer out, smsMon [int] all) {
-	int [string] phyla;
-	int [string] elements;
 	int [string] areas;
 	// Keyed by the token a row carries, not by the prose beside the tick; see
 	// smsFilterGroupTokens.
@@ -303,8 +295,6 @@ void smsFilters(buffer out, smsMon [int] all) {
 	int neither = 0;
 
 	foreach i, row in all {
-		phyla[row.phylum] = phyla[row.phylum] + 1;
-		if (row.element != "none") elements[row.element] = elements[row.element] + 1;
 		foreach j, g in row.groups {
 			areas[g] = areas[g] + 1;
 		}
@@ -334,32 +324,30 @@ void smsFilters(buffer out, smsMon [int] all) {
 
 	boolean haveBank = smsBankRead();
 
-	out.append("<div class='sms-group'><div class='sms-group-head'>How It Can Be Summoned</div>\n");
+	out.append("<div class='sms-group'><div class='sms-group-head'>Can Summon With</div>\n");
 	out.append("<div class='sms-ticks'>\n");
 	out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-fax'>"
-		+ " A bot can fax it <span class='sms-count'>" + withFax + "</span></label>\n");
+		+ " fax <span class='sms-count'>" + withFax + "</span></label>\n");
 	out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-wish'>"
-		+ " A wish can name it <span class='sms-count'>" + withWish + "</span></label>\n");
+		+ " wish <span class='sms-count'>" + withWish + "</span></label>\n");
 	// Before the bank has been read every one of its counts is zero, and a tick
 	// offering nought monsters reads as "the bank holds nothing" rather than as
 	// "this page has not looked". Say which it is instead of offering the tick.
 	if (haveBank) {
 		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-mimic'>"
-			+ " The bank can extract it <span class='sms-count'>" + withMimic + "</span></label>\n");
+			+ " mimic <span class='sms-count'>" + withMimic + "</span></label>\n");
 		if (locked > 0) {
 			out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-locked'>"
-				+ " In the bank but still locked <span class='sms-count'>" + locked
+				+ " locked <span class='sms-count'>" + locked
 				+ "</span></label>\n");
 		}
 		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='rt-none'>"
-			+ " None of the three <span class='sms-count'>" + neither + "</span></label>\n");
+			+ " none <span class='sms-count'>" + neither + "</span></label>\n");
 	} else {
 		out.append("<span class='sms-none'>Refresh the DNA Bank to filter on it too.</span>\n");
 	}
 	out.append("</div></div>\n");
 
-	smsFilterGroup(out, "Phylum", "ph", phyla, true);
-	smsFilterGroup(out, "Attacks With", "el", elements, false);
 	smsFilterGroupTokens(out, "Also", "fl", flags, flagText, false);
 	smsFilterGroup(out, "Where It Lives", "zg", areas, true);
 	// There is no group for a bot's own categories any more. They were a second grouping of the
@@ -401,12 +389,6 @@ void main() {
 	out.append("</head>\n<body>\n<div id='sms'>\n");
 
 	out.append("<div class='sms-head'>\n<h1>Summon my Summoner</h1>\n");
-	out.append("<p class='sms-lede'>Every monster one of three routes can put in front of you:"
-		+ " a <b>fax</b> from one of the bots KoLmafia knows, a <b>wish</b> naming it, or an"
-		+ " <b>extraction</b> from the Mimic DNA Bank. Click a row for its drops, its numbers and"
-		+ " what each route costs. <b>Sword</b> is not a fourth route: it says whether the Sword"
-		+ " of S Words can be told to mark this one, so that your next hundred fights drop its"
-		+ " loot instead of their own.</p>\n");
 	out.append("</div>\n");
 
 	out.append("<p class='sms-note' id='sms-tally'>" + count(all) + " monsters some route reaches"
@@ -441,32 +423,12 @@ void main() {
 	out.append("</div>\n");
 	out.append("<div id='sms-said' class='sms-said'></div>\n");
 
-	// Said once, in the page, rather than left for the reader to work out from the numbers.
-	// Nothing about these two columns is obvious, and the difference between them is the whole
-	// reason there are two.
-	int age = smsOldestPrice(all);
-	out.append("<p class='sms-note'>Each rate is raised by +item and capped at 100%."
-		+ " <b>Likely</b> is what those kills most likely hand you: whole drops only, so a rate"
-		+ " too small to show up in this many kills counts nothing. <b>Long run</b> is the same"
-		+ " arithmetic without the rounding &mdash; what the drops average out to if you did it"
-		+ " over and over, which counts fractions of items you will never hold. A 0.1% drop of a"
-		+ " 44-million-Meat item is the whole gap between them."
-		+ " Prices are KoLmafia's own stored mall prices"
-		+ (age <= 1 ? " (refreshed today)" : " (oldest " + age + " days old)")
-		+ ", or an untradeable item's autosell. A <b>conditional</b> drop only falls while its"
-		+ " quest is open, so those are left out unless you tick them; they are half the Meat on"
-		+ " this page. A drop that gives <b>several</b> of the item per kill is counted as"
-		+ " several, from KoLmafia's own monster data rather than from anything a script can ask"
-		+ " it. A <b>+</b> means something could not be counted &mdash; hover it.</p>\n");
-
 	smsFilters(out, all);
 
 	out.append("<div class='sms-wrap'>\n");
 	out.append("<table class='sms-table' id='sms-table'><thead><tr>");
 	out.append("<th class='sms-th-plain'></th>");
 	out.append(smsTh("Monster", "name", false));
-	out.append(smsTh("Phylum", "phylum", false));
-	out.append(smsTh("Attacks", "element", false));
 	out.append(smsTh("Where", "zone", false));
 	out.append(smsTh("Drops", "drops", true));
 	out.append(smsTh("Likely", "likely", true));

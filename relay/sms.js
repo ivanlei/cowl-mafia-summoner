@@ -292,8 +292,7 @@ if (typeof document !== 'undefined') (function () {
 	/* Which cell is which, by name. Declared up here rather than beside the sorting, because the
 	 * Meat columns are written into their cells as well as sorted on. */
 	var COLUMN = {
-		name: 1, phylum: 2, element: 3, zone: 4, drops: 5, likely: 6, longrun: 7, fax: 8, wish: 9,
-		mimic: 10, sword: 11
+		name: 1, zone: 2, drops: 3, likely: 4, longrun: 5, fax: 6, wish: 7, mimic: 8, sword: 9
 	};
 
 	/* The facet tokens a row carries, read once and padded at both ends: see smsPure.matches.

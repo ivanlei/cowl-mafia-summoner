@@ -397,24 +397,6 @@ string smsDropPack(smsDrop [int] drops) {
 	return p.to_string();
 }
 
-// How old the oldest mall price behind the Meat columns is, in days.
-//
-// The column is only as good as KoLmafia's price file, and a reader has no
-// other way to tell whether that file was updated this morning or last spring.
-// Reported once for the whole page rather than per drop, because staleness is a
-// property of the file and not of an item.
-int smsOldestPrice(smsMon [int] all) {
-	float oldest;
-	foreach i, row in all {
-		foreach j, d in row.drops {
-			if (d.priceFrom != "mall") continue;
-			float age = historical_age(d.thing);
-			if (age > oldest) oldest = age;
-		}
-	}
-	return round(oldest);
-}
-
 // --- what a zone is called, and what it sits inside -------------------------------------------
 
 // ASH cannot name a zone, which is why this page used to label the Time-Twitching Tower "Twitch".
