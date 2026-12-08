@@ -738,8 +738,11 @@ if (typeof document !== 'undefined') (function () {
 			/* The count as the data writes it rather than as its mean: a row that gives 8-12
 			 * says 8-12, beside a Per-N-kills figure worked out from 10. Showing the 10 as
 			 * though the data said 10 would be claiming a precision nobody has. */
-			out.push('<td><a class="sms-wiki" target="_blank" rel="noreferrer" href="' +
-				wikiHref(d.n) + '">' + esc(d.n) + '</a>' +
+			/* The item's name is text, not a wiki link. The monster's name at the top of the
+			 * panel is the link, and a table of five or six blue names under it turns the one
+			 * link worth following into one of seven -- while the row itself is clickable, so
+			 * a name that looks like a link is a name that looks like it does something else. */
+			out.push('<td>' + esc(d.n) +
 				(d.es ? ' <span class="sms-per">&times;' + esc(d.es) + '</span>' : '') +
 				(d.q ? ' <span class="sms-quest">quest item</span>' : '') + '</td>');
 			/* A rate of 0 is not a rate of nothing: it is KoLmafia saying it does not know one,
