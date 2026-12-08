@@ -290,7 +290,10 @@ code as the columns. That drop table is a tab per price source, so the two can
 be read against each other on one monster without re-pricing the 1,461 rows
 behind the panel. A tab opens on whichever source the tick has selected, so the
 panel and the row's own cells agree at first sight, and clicking the other tab
-changes nothing else — not the row, not the tick. Irrat's tab carries the two
+changes nothing else — not the row, not the tick, and not the size of the panel
+itself: both tables are laid out, one on top of the other, and a click only
+changes which one is painted. Drawing the chosen one on demand moved the box
+by up to 110px and, since it is centred, slid it sideways under the pointer. Irrat's tab carries the two
 columns its file has and mafia's feed has not: how many sold in the last week,
 and what the last one went for. A drop that sold nothing reads `0`, which is
 the whole point of the column, while one Irrat's file has no row for at all

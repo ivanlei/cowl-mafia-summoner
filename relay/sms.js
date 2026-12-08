@@ -694,10 +694,6 @@ if (typeof document !== 'undefined') (function () {
 		return out.join('');
 	}
 
-	/* The drops of whichever monster is open, kept so a tab click can re-price the table without
-	 * going back to the row and re-parsing its JSON. */
-	var shownDrops = null;
-
 	/* The same drops at both prices, one tab each.
 	 *
 	 * A tab is a LOOK, not a setting: clicking one re-draws this table and nothing else. The tick
@@ -708,7 +704,15 @@ if (typeof document !== 'undefined') (function () {
 	 *
 	 * No strip at all when Irrat's prices are not installed: both tabs would be the same numbers
 	 * with no sales column, which is a choice that does not exist. The disabled tick is the same
-	 * judgement in the toolbar. */
+	 * judgement in the toolbar.
+	 *
+	 * BOTH tables are written at once, stacked in one grid cell, and a tab click only changes
+	 * which of them is visible. Rendering the chosen one on demand was the obvious way round and
+	 * it moved the popup: the box is shrink-to-fit, Irrat's table carries two columns more, so
+	 * swapping tables resized the box (by 45 to 110px over the rows measured) and, since the box
+	 * is centred, slid it sideways under the reader's pointer. Stacked, the cell is as wide as
+	 * the wider table needs and as tall as the taller one, whichever is showing, so the figures
+	 * change underneath and nothing else does. */
 	function dropTabs(drops, source) {
 		if (mafiaIn.disabled) return dropTable(drops, tabOptions('mafia'));
 		var tab = function (key, label) {
@@ -717,10 +721,18 @@ if (typeof document !== 'undefined') (function () {
 				'" aria-selected="' + (on ? 'true' : 'false') +
 				'" tabindex="' + (on ? '0' : '-1') + '">' + label + '</button>';
 		};
+		/* aria-hidden beside the class, rather than trusting visibility: the hidden panel is
+		 * laid out on purpose, and a reader on a screen reader should still meet one table. */
+		var panel = function (key) {
+			var on = source === key;
+			return '<div class="sms-drop-panel' + (on ? '' : ' sms-off') + '" role="tabpanel"' +
+				' data-src="' + key + '"' + (on ? '' : ' aria-hidden="true"') + '>' +
+				dropTable(drops, tabOptions(key)) + '</div>';
+		};
 		return '<div class="sms-tabs" role="tablist">' +
 			tab('irrat', 'Irrat') + tab('mafia', 'KoLmafia') + '</div>' +
-			'<div id="sms-drops" role="tabpanel">' +
-			dropTable(drops, tabOptions(source)) + '</div>';
+			'<div id="sms-drops" class="sms-drop-stack">' +
+			panel('irrat') + panel('mafia') + '</div>';
 	}
 
 	/* The toolbar's settings with one source swapped in. Not a mutation of options(): the tick
@@ -734,7 +746,6 @@ if (typeof document !== 'undefined') (function () {
 	function show(tr) {
 		var e = factsFor(tr);
 		if (!e) return;
-		shownDrops = e.d;
 		var out = [];
 		out.push('<div class="sms-modal-head">');
 		out.push('<img src="/images/adventureimages/' + esc(e.img) + '" alt="">');
@@ -822,20 +833,30 @@ if (typeof document !== 'undefined') (function () {
 			show(tr);
 		}
 	});
-	/* Delegated, because the strip is rewritten with the rest of the modal on every open. */
+	/* Delegated, because the strip is rewritten with the rest of the modal on every open. Both
+	 * tables are already there (see dropTabs), so this shows one and hides the other and draws
+	 * nothing: no re-render, and so nothing that could resize the box. */
 	modalBody.addEventListener('click', function (e) {
 		var tab = e.target.closest ? e.target.closest('.sms-tab') : null;
-		if (!tab || !shownDrops) return;
+		if (!tab) return;
 		var want = tab.getAttribute('data-src');
-		var strip = tab.parentNode;
-		var tabs = strip.querySelectorAll('.sms-tab');
+		var tabs = tab.parentNode.querySelectorAll('.sms-tab');
 		for (var i = 0; i < tabs.length; i += 1) {
 			var on = tabs[i] === tab;
 			tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
 			tabs[i].tabIndex = on ? 0 : -1;
 		}
-		document.getElementById('sms-drops').innerHTML =
-			dropTable(shownDrops, tabOptions(want));
+		var panels = document.getElementById('sms-drops').children;
+		for (i = 0; i < panels.length; i += 1) {
+			var shown = panels[i].getAttribute('data-src') === want;
+			if (shown) {
+				panels[i].classList.remove('sms-off');
+				panels[i].removeAttribute('aria-hidden');
+			} else {
+				panels[i].classList.add('sms-off');
+				panels[i].setAttribute('aria-hidden', 'true');
+			}
+		}
 	});
 	document.getElementById('sms-close').addEventListener('click', hide);
 	document.getElementById('sms-modal-back').addEventListener('click', hide);

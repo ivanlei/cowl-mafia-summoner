@@ -217,9 +217,12 @@ body {
 	/* 46em, not 44: the Irrat tab's drops table carries two columns the other one does not and
 	   at 44em it was 8px too wide, so the box grew a horizontal scrollbar -- measured in a real
 	   WebKit, where it shows and the Chromium pane's own layout does not say so. The box is
-	   shrink-to-fit, so a popup that does not need the width does not take it. Measured: the
-	   Irrat tab scrolls sideways below 620px of viewport and the other below 500, so an iPad in
-	   portrait (768) is clear and a phone is not -- which a ten-column table may be. */
+	   shrink-to-fit, so a popup that does not need the width does not take it, and both tabs
+	   now ask for the same width (see .sms-drop-stack) so it cannot change under a tab click.
+	   Measured in WebKit on the widest popup there is: full width down to a 660px viewport,
+	   shrinking with the viewport at 620 and still not scrolling, sideways at 560 and below --
+	   so an iPad in portrait (768) is clear and a phone is not, which a ten-column table may
+	   well be. */
 	max-width: 46em;
 	max-height: 86vh;
 	overflow-y: auto;
@@ -273,6 +276,13 @@ body {
 	border-color: var(--sms-rule);
 	font-weight: bold;
 }
+
+/* Both price sources' tables live in this one cell, one visible, so the box is the same size
+ * whichever tab is showing -- see dropTabs for why the popup used to jump. The hidden one is
+ * laid out and not painted: display:none would give the width back and bring the jump with it. */
+.sms-drop-stack { display: grid; }
+.sms-drop-stack > .sms-drop-panel { grid-area: 1 / 1; }
+.sms-drop-stack > .sms-off { visibility: hidden; }
 
 .sms-drops { border-collapse: collapse; width: 100%; }
 .sms-drops td, .sms-drops th { padding: 1px 6px 1px 0; vertical-align: middle; }
