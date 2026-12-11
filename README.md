@@ -233,6 +233,55 @@ middle link never fires: every drop mafia prices, Irrat prices too. 73 are an
 autosell either way, and 299 have no price from either and are honestly worth
 nothing.
 
+### Whether the Meat is real
+
+A price is what one copy went for. It is not a promise that a second one will,
+and the gap between those two is wide enough here to make a rich-looking row
+worthless: a drop priced at 400,000 Meat with nothing sold all week prices a
+monster at four hundred thousand it cannot be sold for.
+
+So a **green edge** marks the rows whose Meat you could actually realise, and
+the **high sales volume** filter shows only those. A drop counts as moving
+when last week's sales are at least **95%** of the number you would collect,
+and a row is marked when at least **95% of its Likely Meat** is in drops that
+do. At +1000% over 90 kills that is **252 of the 1,205** rows with anything to
+collect.
+
+**Weighted by Meat, not counted**, and that is the whole of the design. The
+obvious rule — a monster's total sales against its total expected drops —
+hides exactly what this is for. The alielf drops three lunar isotopes and an
+elven medi-pack; the isotopes sold 2,212 copies last week and the medi-pack
+none, and the totals (360 collected against 6,636 sold) clear the bar on the
+strength of the isotopes while a fifth of the row's Meat sits in something
+nobody buys. Summed, 435 rows qualify; per drop, 214; weighted by Meat, 252 —
+and the 252 are the ones where the figure in the Likely column is a figure you
+could get. The alielf is at 80% and is not among them.
+
+Both sides of the comparison are whole items, from the **Likely** column
+rather than Long run: a mean counts fractions of items nobody holds and
+nobody can sell.
+
+The marks are per drop too, in the panel's **Sold/wk** column, which is where
+to look when a row you expected to be green is not:
+
+| | meaning |
+|---|---|
+| green | a week's sales cover what you would collect |
+| red | they do not — this is the drop holding the row back |
+| grey, italic | Irrat's file has no row for the item, so nobody counted |
+
+That last one is **not** the same as a zero and is never treated as one. A
+zero is a finding — 46% of priced items sold nothing last week — while an
+absence is silence, and silence cannot make a drop liquid. 35 rows have a
+drop worth Meat that nobody counted; they are not marked, and the panel says
+why rather than letting them read as dead.
+
+Three numbers move with the toolbar, because all three are answers about what
+*you* would collect: at 5 kills 473 rows qualify, at 500 only 71. And on
+KoLmafia's prices nothing qualifies at all — its feed has no sales column, so
+the tick's count reads **—** and the empty table says so rather than leaving
+you to wonder.
+
 Some things are *not* counted, and a **+** beside a number says so — hover it
 for which. The two columns carry their own marker, because Likely leaves out
 one thing more than Long run does:
