@@ -509,6 +509,28 @@ void smsFilters(buffer out, smsMon [int] all) {
 	out.append("</div></div>\n");
 
 	smsFilterGroupTokens(out, "Also", "fl", flags, flagText, false, picked);
+
+	// A GROUP OF ITS OWN, for one tick, on purpose.
+	//
+	// Within a group any one tick is enough and across groups all must hold (see smsPure.groupOf),
+	// so a sales tick dropped in beside "has drops" in Also would OR with it -- and "cheap to kill
+	// AND worth selling" is the pair somebody filtering for a farming route actually wants. Its
+	// own prefix makes it AND with everything, and the page's rule that one visual group shares
+	// one prefix then forces it to be its own group rather than a stranger inside Also.
+	//
+	// NO COUNT FROM HERE. The number of rows that qualify depends on the reader's +item, kills
+	// and conditional tick, which is why the span is empty and sms.js fills it on every redraw.
+	// Working it out here as well would be the one thing this page refuses to do with drop
+	// arithmetic: have two implementations that can disagree about the same monster.
+	out.append("<div class='sms-group'><div class='sms-group-head'>Sales</div>\n");
+	out.append("<div class='sms-ticks'>\n");
+	out.append("<label class='sms-tick' title='"
+		+ "Of the Meat this row would hand you, at least 95% is in drops whose sales last week "
+		+ "cover what you would collect. Needs Irrat's prices: KoLmafia's feed has no sales "
+		+ "column.'><input type='checkbox' class='sms-f' value='sv-high'"
+		+ smsTicked(picked, "sv-high") + "> high sales volume "
+		+ "<span class='sms-count' id='sms-count-sv-high'></span></label>\n");
+	out.append("</div></div>\n");
 	// smsZones() a second time -- the catalogue has already read it -- rather than a global
 	// holding the tree between the two. The cache file it just wrote is fresh by definition, so
 	// this is a reread and a parse of a 200-line file and never a fetch, which is a cheaper price

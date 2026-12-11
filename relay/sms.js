@@ -75,7 +75,12 @@ var smsPure = (function () {
 					: Number(bits[3]) || 0,
 				/* The count is written only when it is not 1, so a missing fifth field is
 				 * not a missing answer -- it is the ordinary drop that gives one. */
-				each: Number(bits[4]) || 1
+				each: Number(bits[4]) || 1,
+				/* How many sold in the last week, and NULL where nobody counted -- Irrat's
+				 * file has no row for the item at all. Not 0, which is a real and common
+				 * answer meaning it is listed and nothing moved. liquidShare has to tell
+				 * those apart, and `Number('') || 0` would quietly make them the same. */
+				sold: bits[5] === '' || bits[5] === undefined ? null : Number(bits[5]) || 0
 			};
 		});
 	}
@@ -200,6 +205,81 @@ var smsPure = (function () {
 			skipped: Object.keys(skipped).sort(),
 			likelySkipped: Object.keys(likelySkipped).sort()
 		};
+	}
+
+	/* --- whether the Meat is real -------------------------------------------------------- */
+
+	/* A price is what one copy went for. It is not a promise that a second one will, and on this
+	 * page that gap is wide: a drop worth 400,000 Meat with nothing sold all week prices a row at
+	 * four hundred thousand it cannot be sold for. Irrat's file is the only source here that
+	 * carries the sales count, which is why the highlight is on its tab and not KoLmafia's.
+	 *
+	 * BOTH thresholds are this one number, and they are the same number because they were asked
+	 * for as one rule, not because 0.95 happens to suit two unrelated tests. A drop is liquid
+	 * when a week's sales cover what you would collect; a row is highlighted when all but a
+	 * twentieth of its Meat is in drops that are. */
+	var LIQUID = 0.95;
+
+	/* What share of a row's Likely Meat sits in drops that actually move.
+	 *
+	 * MEAT-WEIGHTED, not counted. Comparing a monster's total sales against its total expected
+	 * drops reads as the obvious thing to do and hides exactly what this is for: the alielf has
+	 * four countable drops, three of which move, and its totals -- 360 expected against 6,636
+	 * sold -- clear the bar while the fourth never sells at all. Weighting by Meat asks the
+	 * question the reader is actually asking, which is whether the figure in the Likely column
+	 * is a figure they could realise, and it costs the dead drop nothing when the dead drop is
+	 * worth nothing.
+	 *
+	 * The LIKELY count is what each drop is measured against, not the long-run mean, because the
+	 * mean counts fractions of items nobody holds and nobody can sell. Both sides of the
+	 * comparison are then whole items.
+	 *
+	 * A drop nobody counted CANNOT BE LIQUID. Irrat's file simply has no row for 179 rows' worth
+	 * of drops here, and silence is not a sale -- but it is not a failure to sell either, so the
+	 * two are reported apart and the panel says which it is.
+	 *
+	 * `opt` is killValue's, and every drop is admitted or skipped on exactly the same terms, so
+	 * the share can never be a share of Meat the column did not count. */
+	function liquidShare(drops, opt) {
+		var meat = 0;
+		var liquidMeat = 0;
+		var dead = 0;
+		var uncounted = 0;
+		drops.forEach(function (d) {
+			if (d.flag === 'c' && !opt.conditional) return;
+			var chance = dropChance(d.flag, d.rate, opt.item);
+			if (chance === null) return;
+			var whole = likelyCount(chance, opt.kills, d.each);
+			if (whole <= 0) return;
+			/* A drop worth no Meat is no part of the Meat, so it neither helps nor hurts. 299
+			 * of the drops here are untradeable items nobody can even autosell, and failing a
+			 * row for one of those would be marking it down for a thing it was never credited
+			 * with in the first place. */
+			var worth = whole * priceAt(d, opt.source);
+			if (worth <= 0) return;
+			meat += worth;
+			if (d.sold === null) { uncounted += 1; return; }
+			if (d.sold >= LIQUID * whole) liquidMeat += worth;
+			else dead += 1;
+		});
+		return {
+			meat: meat,
+			share: meat > 0 ? liquidMeat / meat : 0,
+			/* No Meat at all is not liquid. There is nothing to realise, so there is nothing
+			 * to be reassured about, and a row of dashes lighting up green would read as a
+			 * recommendation. */
+			liquid: meat > 0 && liquidMeat >= LIQUID * meat,
+			dead: dead,
+			uncounted: uncounted
+		};
+	}
+
+	/* Whether one drop's week of sales covers what this many kills would hand you -- the same
+	 * test liquidShare makes, exported so the panel can mark the drops it failed on without
+	 * making the test a second time in different words. null where nobody counted. */
+	function dropLiquid(sold, whole) {
+		if (sold === null || sold === undefined) return null;
+		return sold >= LIQUID * whole;
 	}
 
 	var SKIP_WORDS = {
@@ -339,6 +419,8 @@ var smsPure = (function () {
 		dropChance: dropChance,
 		likelyCount: likelyCount,
 		killValue: killValue,
+		liquidShare: liquidShare,
+		dropLiquid: dropLiquid,
 		skippedWords: skippedWords,
 		meatText: meatText,
 		countText: countText,
@@ -406,6 +488,9 @@ if (typeof document !== 'undefined') (function () {
 		tr._d = smsPure.unpack(tr.getAttribute('data-d') || '');
 		tr._l = 0;
 		tr._v = 0;
+		/* The liquidity verdict, for the same reason the two totals are seeded: the rows that
+		 * drop nothing never reach the loop that fills it in. */
+		tr._q = null;
 	});
 
 	/* --- filtering ------------------------------------------------------------------------- */
@@ -446,6 +531,17 @@ if (typeof document !== 'undefined') (function () {
 			found.hidden = true;
 		}
 		empty.hidden = shown > 0;
+		/* An empty table has one cause worth naming. Asking for high sales volume on KoLmafia's
+		 * prices is a question its feed cannot answer -- it has no sales column -- so every row
+		 * fails and the reader is left with "Nothing matches that" after ticking something that
+		 * clearly matched 252 rows a moment ago. The tick's own count says the same thing with
+		 * an em dash, which is easy to miss beside an empty table. */
+		if (shown === 0) {
+			empty.textContent = (svBox && svBox.checked && mafiaIn.checked)
+				? 'Nothing matches that. KoLmafia\u2019s prices carry no sales figures, so no '
+					+ 'row can answer the sales filter \u2014 untick one of the two.'
+				: 'Nothing matches that.';
+		}
 		stripe();
 	}
 
@@ -497,6 +593,10 @@ if (typeof document !== 'undefined') (function () {
 	 * costs no request; the prices and rates behind it came with the page. */
 	var itemIn = document.getElementById('sms-item');
 	var killsIn = document.getElementById('sms-kills');
+	/* The sales tick and its live count: the count is the only one on the page the server cannot
+	 * write, since it depends on the toolbar. See value(). */
+	var svBox = document.querySelector('.sms-f[value="sv-high"]');
+	var svCount = document.getElementById('sms-count-sv-high');
 	var condIn = document.getElementById('sms-cond');
 	var mafiaIn = document.getElementById('sms-mafia-prices');
 
@@ -603,8 +703,35 @@ if (typeof document !== 'undefined') (function () {
 			: '');
 	}
 
+	/* The sales tick is the one filter whose answer is not in the page.
+	 *
+	 * Every other tick tests a token the server wrote into data-f, because every other tick asks
+	 * something that is true of the monster however the toolbar is set. This one asks whether
+	 * the Meat THIS reader would collect, at THIS +item over THIS many kills, is in drops that
+	 * move -- so it changes under a keystroke, and 1,205 rows change with it.
+	 *
+	 * Rather than special-case it in apply(), value() writes the token into the row's own facets
+	 * as the answer changes. The filter rule then stays exactly one rule, matches() needs to know
+	 * nothing about any of this, and a row cannot be shown by a token that stopped being true
+	 * three keystrokes ago. SV_TOKEN is spelt once here and once in the ASH that draws the tick;
+	 * tests/sms.test.js pins that the two agree, the same way it pins the flag tokens. */
+	var SV_TOKEN = 'sv-high';
+
+	function markLiquid(tr, liquid) {
+		var had = tr._f.indexOf(' ' + SV_TOKEN + ' ') >= 0;
+		if (had === liquid) return;
+		tr._f = liquid ? tr._f + SV_TOKEN + ' '
+			: tr._f.replace(' ' + SV_TOKEN + ' ', ' ');
+		tr.classList.toggle('sms-liquid', liquid);
+	}
+
 	function value() {
 		var opt = options();
+		/* Irrat's file is the only source carrying a sales count, so on KoLmafia's tab there is
+		 * no answer to give. Every row is unmarked rather than wrongly marked, and the tick says
+		 * why -- see the label the ASH writes. */
+		var canTell = opt.source !== 'mafia';
+		var liquidRows = 0;
 		for (var i = 0; i < rows.length; i += 1) {
 			var tr = rows[i];
 			if (!tr._d.length) continue;
@@ -613,7 +740,17 @@ if (typeof document !== 'undefined') (function () {
 			tr._v = got.mean;
 			tr.cells[COLUMN.likely].innerHTML = worthCell(got.likely, got.likelySkipped);
 			tr.cells[COLUMN.longrun].innerHTML = worthCell(got.mean, got.skipped);
+			var q = canTell ? smsPure.liquidShare(tr._d, opt) : null;
+			tr._q = q;
+			markLiquid(tr, !!(q && q.liquid));
+			if (q && q.liquid) liquidRows += 1;
 		}
+		if (svCount) svCount.textContent = canTell ? String(liquidRows) : '\u2014';
+		/* Only when the tick is on. value() runs on every keystroke of +item and kills, and a
+		 * second pass over 1,468 rows to re-test filters nobody asked for is the kind of work
+		 * this page is careful not to do. With the tick off, no row's visibility can have
+		 * changed. */
+		if (svBox && svBox.checked) apply();
 	}
 
 	/* Re-priced at once, remembered a moment later: value() runs on every keystroke and the
@@ -831,7 +968,21 @@ if (typeof document !== 'undefined') (function () {
 			 * for the item, so nobody counted rather than nobody bought. */
 			if (volume) {
 				var counted = typeof d.sv === 'number';
-				out.push('<td class="sms-num sms-aside">' + (counted
+				/* Marked against what THIS many kills would hand you, which is the only thing
+				 * that makes a sales figure mean anything: 3 sold in a week is plenty for a
+				 * drop you will see twice and nothing at all for one you will see ninety
+				 * times. The row's highlight is this same test, weighted by Meat, so a reader
+				 * who wonders why a rich-looking row is not marked can read the answer off
+				 * this column instead of guessing at it. */
+				var moves = counted ? smsPure.dropLiquid(d.sv, whole) : null;
+				var mark = whole <= 0 ? '' : (moves === null ? ' sms-sv-untold'
+					: (moves ? ' sms-sv-yes' : ' sms-sv-no'));
+				var why = whole <= 0 ? ''
+					: (moves === null
+						? ' title="Irrat\u2019s file has no row for this item, so nobody counted."'
+						: ' title="' + smsPure.countText(d.sv) + ' sold last week against '
+							+ smsPure.countText(whole) + ' you would collect."');
+				out.push('<td class="sms-num sms-aside' + mark + '"' + why + '>' + (counted
 					? smsPure.countText(d.sv)
 					: '<span class="sms-none">&mdash;</span>') + '</td>');
 				out.push('<td class="sms-num sms-aside">' + (counted && d.sl > 0

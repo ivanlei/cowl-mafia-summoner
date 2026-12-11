@@ -522,7 +522,7 @@ smsPrice smsPriceIrrat(item thing, smsItemPrice [int] feed) {
 }
 
 // A row's drops as the Meat columns need them, and nothing else: one record
-// per drop as flag:rate:price[:mafiaPrice][:count], joined by a pipe.
+// per drop as flag:rate:price[:mafiaPrice][:count][:sold], joined by a pipe.
 //
 // The same drops are also in the page's big JSON block, which the detail panel
 // reads. This exists anyway because that block is parsed LAZILY -- it is two
@@ -546,6 +546,23 @@ smsPrice smsPriceIrrat(item thing, smsItemPrice [int] feed) {
 // when Irrat's file is not installed. The script reads an empty fourth field as
 // "the same as the third", so the usual drop packs ":25.00:100:" rather than
 // saying 100 twice.
+//
+// A SIXTH field, how many sold in the last week, for the sales-volume
+// highlight -- which asks of every row on every keystroke whether the Meat it
+// claims is in drops that actually move. That is the same per-row, per-draw
+// question the Meat columns ask, so it is answered from the same attribute
+// rather than from the lazily-parsed JSON block: forcing a two-megabyte parse
+// on everybody to colour a row would undo the reason this pack exists.
+//
+// EMPTY MEANS NOBODY COUNTED, which is not nobody bought. Irrat's file has no
+// row at all for some items and a row saying 0 for a great many -- 46% of
+// priced items sold nothing last week -- and the highlight treats those two
+// very differently, so a 0 has to arrive as a 0 and an absence as an absence.
+// It is the only field here whose zero is written out rather than omitted.
+//
+// It costs about 20KB over the whole page, most of it in the empty fourth and
+// fifth fields it now has to hold a place for. That is the price of not
+// parsing two megabytes, and it is the right way round.
 string smsDropPack(smsDrop [int] drops) {
 	buffer p;
 	foreach i, d in drops {
@@ -556,11 +573,17 @@ string smsDropPack(smsDrop [int] drops) {
 		// the reader and should write the same nothing.
 		boolean needEach = d.each > 1.0;
 		string mafia = d.priceMafia == d.price ? "" : d.priceMafia.to_string();
-		// The empty field is still written when a count follows it, because the count is read by
-		// position and would otherwise be read as KoLmafia's price. With nothing after it there
-		// is nothing to hold a place for, so the usual drop packs exactly as it always did.
-		if (mafia != "" || needEach) p.append(":" + mafia);
-		if (needEach) p.append(":" + to_string(d.each, "%.1f"));
+		// "" when Irrat's file has never listed the item, which the reader must be able to tell
+		// from the 0 that means it listed it and nothing moved.
+		string sold = d.inFeed ? d.sold.to_string() : "";
+		// Every optional field holds a place for the ones after it, because they are read by
+		// position: a count with no empty price before it would be read as KoLmafia's price,
+		// and a sold figure with no empty count before it as a count.
+		if (mafia != "" || needEach || sold != "") p.append(":" + mafia);
+		if (needEach || sold != "") {
+			p.append(":" + (needEach ? to_string(d.each, "%.1f") : ""));
+		}
+		if (sold != "") p.append(":" + sold);
 	}
 	return p.to_string();
 }

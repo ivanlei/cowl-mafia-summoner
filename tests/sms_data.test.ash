@@ -415,24 +415,58 @@ void main() {
 	smsDrop [int] countMe;
 	countMe[0] = new smsDrop($item[time residue], 100.0, "m", 3300, "irrat", 3300, "mall",
 		0, 0, true, 3.0, "3");
-	check(smsDropPack(countMe) == "m:100.00:3300::3.0",
+	// ":0" at the end because these carry inFeed = true: Irrat's file lists the item and nothing
+	// moved, which is a figure and not a gap. See the sales cases below.
+	check(smsDropPack(countMe) == "m:100.00:3300::3.0:0",
 		"a multidrop packs its count too, got " + smsDropPack(countMe));
 	countMe[0] = new smsDrop($item[time residue], 100.0, "m", 3300, "irrat", 3300, "mall",
 		0, 0, true, 1.5, "1-2");
-	check(smsDropPack(countMe) == "m:100.00:3300::1.5",
+	check(smsDropPack(countMe) == "m:100.00:3300::1.5:0",
 		"a range packs its midpoint, not its spec, got " + smsDropPack(countMe));
 	countMe[0] = new smsDrop($item[seal-clubbing club], 25.0, "", 100, "irrat", 100, "mall",
 		0, 0, true, 1.0, "");
-	check(smsDropPack(countMe) == ":25.00:100",
-		"a count of one writes nothing, got " + smsDropPack(countMe));
+	// Two held places, not none: the count itself still writes nothing, but the sales figure
+	// after it needs both the price slot and the count slot to be there to be read as the sixth
+	// field. ":25.00:100:0" would hand the reader 0 as KoLmafia's price for the drop.
+	check(smsDropPack(countMe) == ":25.00:100:::0",
+		"a count of one writes nothing but still holds its place, got " + smsDropPack(countMe));
 	// The place-holding empty field is the whole reason the count sits last. With a count after
 	// it the colon has to be there or the count is read as KoLmafia's price; with nothing after
 	// it there is no place to hold, which is why the three cases above pack three different
 	// shapes from the same two prices.
 	countMe[0] = new smsDrop($item[time residue], 100.0, "m", 3300, "irrat", 2900, "mall",
 		0, 0, true, 3.0, "3");
-	check(smsDropPack(countMe) == "m:100.00:3300:2900:3.0",
+	check(smsDropPack(countMe) == "m:100.00:3300:2900:3.0:0",
 		"both prices and a count, got " + smsDropPack(countMe));
+
+	// --- the week's sales, and the difference between 0 and nothing --------------------------
+	//
+	// The sixth field feeds the sales-volume highlight, which asks of every row on every
+	// keystroke whether the Meat it claims is in drops that actually move. The one distinction
+	// it cannot lose is this one: Irrat's file listing an item and recording no sales is a
+	// finding, and Irrat's file never having heard of the item is not. Both would read as 0
+	// through to_int(), so the absent case has to pack as an absence.
+	smsDrop [int] soldMe;
+	soldMe[0] = new smsDrop($item[seal-clubbing club], 25.0, "", 100, "irrat", 100, "mall",
+		0, 0, false, 1.0, "");
+	check(smsDropPack(soldMe) == ":25.00:100",
+		"an item Irrat never listed packs no sales field at all, got " + smsDropPack(soldMe));
+	soldMe[0] = new smsDrop($item[seal-clubbing club], 25.0, "", 100, "irrat", 100, "mall",
+		0, 400, true, 1.0, "");
+	check(smsDropPack(soldMe) == ":25.00:100:::0",
+		"an item that sold none packs a zero, got " + smsDropPack(soldMe));
+	soldMe[0] = new smsDrop($item[seal-clubbing club], 25.0, "", 100, "irrat", 100, "mall",
+		1374, 400, true, 1.0, "");
+	check(smsDropPack(soldMe) == ":25.00:100:::1374",
+		"and a week of sales packs the figure, got " + smsDropPack(soldMe));
+	// Both empty fields held at once: no disagreement between the sources and a count of one,
+	// with a sales figure after them. This is the ordinary drop on the page now, so if the
+	// place-holding is wrong anywhere it is wrong almost everywhere -- and the reader would take
+	// 1,374 for KoLmafia's price, making the row's Meat column the sales count times the rate.
+	soldMe[0] = new smsDrop($item[seal-clubbing club], 25.0, "", 100, "irrat", 90, "mall",
+		1374, 400, true, 3.0, "3");
+	check(smsDropPack(soldMe) == ":25.00:100:90:3.0:1374",
+		"every field at once packs in order, got " + smsDropPack(soldMe));
 
 	// --- Irrat's price file ------------------------------------------------------------------
 

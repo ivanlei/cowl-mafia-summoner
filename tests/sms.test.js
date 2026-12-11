@@ -316,7 +316,10 @@ const written = new Set();
 });
 // The prefixes the page builds with a slug after them, which the regexes above cannot see whole.
 ['zg', 'fl'].forEach((p) => written.add(p));
-const known = new Set(['rt', 'nt', 'zg', 'fl']);
+// 'sv' is the sales tick's, and it is its own prefix rather than another 'fl' deliberately:
+// within a group one tick is enough, so in Also it would OR with "has drops" instead of
+// narrowing it. See the group's own comment in the ASH.
+const known = new Set(['rt', 'nt', 'zg', 'fl', 'sv']);
 const strays = Array.from(written).filter((g) => !known.has(g));
 check(strays.length === 0, 'every filter prefix the page writes is one of ours'
 	+ (strays.length ? ' -- stray: ' + strays.join(', ') : ''));
@@ -519,6 +522,86 @@ check(sms.manuelInit(184).title === 'Initiative +184%', 'and a plain figure carr
 check(sms.manuelInit(-25).title === 'Initiative -25%', 'including a negative one');
 check(sms.manuelInit('') === null && sms.manuelInit(null) === null,
 	'a monster with no initiative figure gets no icon');
+
+// --- whether the Meat is real ---------------------------------------------------------------
+
+// The pack as sms_data.ash writes it, for the fields these cases turn on. The sixth field is the
+// week's sales and an EMPTY one means nobody counted, which is the distinction every case below
+// is really about.
+const drop = (o) => [o.fg || '', (o.r || 0).toFixed(2), o.p || 0, '',
+	o.ea ? o.ea.toFixed(1) : '', o.sv === undefined ? '' : o.sv].join(':');
+const OPT = { item: 0, kills: 10, conditional: false, source: 'irrat' };
+const share = (packed, over) => sms.liquidShare(sms.unpack(packed), Object.assign({}, OPT, over));
+
+// The sixth field has to survive the fifth being absent, which is the ordinary case: a drop that
+// gives one of the item writes an empty count and the sales figure after it.
+check(sms.unpack('::10.00:100::3')[0].sold === 3, 'a sales figure reads past an empty count');
+check(sms.unpack('::10.00:100')[0].sold === null, 'no sixth field is nobody counted');
+check(sms.unpack('::10.00:100::')[0].sold === null, 'an empty sixth field is too');
+// THE DISTINCTION THE WHOLE FEATURE TURNS ON. Number('') is 0, so a reader that did not say this
+// out loud would call 46% of priced items "listed, and nothing moved" when the truth for some of
+// them is that Irrat's file has never heard of the item.
+check(sms.unpack('::10.00:100::0')[0].sold === 0, 'a zero is a zero and not an absence');
+
+// One drop, 10 kills at a 100% rate: 10 collected. 10 sold clears 95% of 10, 9 does not.
+check(share(drop({ r: 100, p: 500, sv: 10 })).liquid === true, 'sales that cover the haul are liquid');
+check(share(drop({ r: 100, p: 500, sv: 9 })).liquid === false, 'a week short of the haul is not');
+// 9.5 is exactly the bar, and the bar is "at least".
+check(share(drop({ r: 100, p: 500, sv: 9.5 })).liquid === true, 'exactly 95% passes');
+
+// MEAT-WEIGHTED, which is the decision this feature was built on. Both rows have one dead drop
+// out of two; they differ only in which drop the Meat is in, and that is the whole question.
+const rich = drop({ r: 100, p: 1000, sv: 50 }) + '|' + drop({ r: 100, p: 1, sv: 0 });
+const poor = drop({ r: 100, p: 1, sv: 50 }) + '|' + drop({ r: 100, p: 1000, sv: 0 });
+check(share(rich).liquid === true, 'a dead drop worth nothing costs the row nothing');
+check(share(poor).liquid === false, 'a dead drop holding the Meat fails the row');
+check(share(rich).dead === 1 && share(poor).dead === 1, 'both rows still report the dead drop');
+
+// Counting instead of weighting is what the alielf showed: three of four drops moving, the
+// fourth dead, and the totals clearing the bar on the strength of the three. Pinned so that a
+// later simplification back to summed volumes cannot pass quietly.
+const alielf = drop({ r: 100, p: 1, sv: 3000 }) + '|' + drop({ r: 100, p: 1, sv: 3000 })
+	+ '|' + drop({ r: 100, p: 1, sv: 3000 }) + '|' + drop({ r: 100, p: 1000, sv: 0 });
+check(share(alielf).liquid === false, 'sales piled up on cheap drops do not carry a dead rich one');
+
+// A drop nobody counted cannot be liquid, and is reported apart from one that failed to sell:
+// the panel says which, and they are not the same news.
+const untold = drop({ r: 100, p: 1000 });
+check(share(untold).liquid === false, 'an uncounted drop is not liquid');
+check(share(untold).uncounted === 1 && share(untold).dead === 0, 'and is not called a dead one');
+
+// Worth no Meat is no part of the Meat. 299 drops here are untradeable items nobody can even
+// autosell, and a row must not be marked down for one it was never credited with.
+check(share(drop({ r: 100, p: 1000, sv: 50 }) + '|' + drop({ r: 100, p: 0 })).liquid === true,
+	'a worthless drop neither helps nor hurts');
+
+// Nothing to realise is not something to be reassured about.
+check(share(drop({ r: 100, p: 0, sv: 0 })).liquid === false, 'a row worth no Meat is not liquid');
+check(share('').liquid === false, 'nor is a row with no drops at all');
+
+// Admitted on exactly killValue's terms, so the share can never be a share of Meat the Likely
+// column did not count.
+const condDrops = drop({ fg: 'c', r: 100, p: 1000, sv: 0 }) + '|' + drop({ r: 100, p: 10, sv: 50 });
+check(share(condDrops).liquid === true, 'a conditional drop is left out while the column leaves it out');
+check(share(condDrops, { conditional: true }).liquid === false, 'and counted once the tick counts it');
+// A rate too small to land anything in this many kills hands you nothing to sell.
+check(share(drop({ r: 0.1, p: 100000, sv: 0 }) + '|' + drop({ r: 100, p: 10, sv: 50 })).liquid === true,
+	'a drop you will not see does not fail the row');
+// +item moves how many you collect, so it moves the bar the same sales figure is held to.
+const edge = drop({ r: 50, p: 100, sv: 5 });
+check(share(edge).liquid === true, '5 sold covers the 5 you collect at +0');
+check(share(edge, { item: 100 }).liquid === false, 'and does not cover the 10 you collect at +100');
+
+// The per-drop test the panel marks with is the one the row is judged by, not a second one.
+check(sms.dropLiquid(10, 10) === true && sms.dropLiquid(9, 10) === false,
+	'the panel and the row apply the same bar');
+check(sms.dropLiquid(null, 10) === null, 'and the panel can tell that nobody counted');
+
+// The tick's token is spelt in two files, the same trap the flag tokens fell into.
+check(read('relay/relay_Summon_my_Summoner.ash').indexOf("value='sv-high'") > 0,
+	'the page writes the sales tick');
+check(read('relay/sms.js').indexOf("SV_TOKEN = 'sv-high'") > 0,
+	'and the script looks for the same token');
 
 // Each prefix the script is told about is one the stylesheet or the page actually uses, so a
 // prefix cannot be renamed in one file and left behind in the other.

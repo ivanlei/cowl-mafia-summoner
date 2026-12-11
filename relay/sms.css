@@ -237,6 +237,26 @@ body {
 /* Striped by a class the script sets, not by nth-child: nth-child counts rows the filter has
  * hidden, so as soon as anything is filtered the stripes come out in pairs and gaps. */
 .sms-row.sms-odd { background: var(--sms-row); }
+
+/* A row whose Meat is in drops that actually move.
+ *
+ * AN EDGE, NOT A BACKGROUND. The stripes are a background already, and a second one would either
+ * fight them or replace them -- and on a page where a quarter of the rows qualify, a quarter of
+ * the table changing colour reads as a different table rather than as a mark on some of it.
+ * Inset on the first cell, so it costs no layout and moves with the row through a sort.
+ *
+ * Green because the page already spends --sms-ok on "yes, this one is ready" in the mimic
+ * column, and this is the same kind of yes. */
+.sms-row.sms-liquid td:first-child { box-shadow: inset 3px 0 0 var(--sms-ok); }
+
+/* The same verdict per drop, in the panel's Sold/wk column: this is where a reader goes to find
+ * out why a row they expected to be marked is not. Colour on the figure itself rather than a
+ * glyph beside it -- the column is three characters wide and a marker would be wider than the
+ * number it qualifies. "Untold" is the page's ordinary note grey and italic, because nobody
+ * counting is not a verdict at all and must not read as a bad one. */
+.sms-drops td.sms-sv-yes { color: var(--sms-ok); }
+.sms-drops td.sms-sv-no { color: var(--sms-bad); }
+.sms-drops td.sms-sv-untold { color: var(--sms-note); font-style: italic; }
 .sms-row:hover { background: var(--sms-hover); cursor: pointer; }
 .sms-row:focus-visible { outline: 2px solid var(--sms-big); outline-offset: -2px; }
 .sms-pic { width: 34px; padding: 1px 4px; }
