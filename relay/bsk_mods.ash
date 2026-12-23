@@ -463,6 +463,21 @@ boolean bskModIsNumber(string value) {
 	return m.find();
 }
 
+// WHETHER THIS NUMBER IS A PERCENTAGE, which KoLmafia does not say and which
+// changes what the number means.
+//
+// "Weapon Damage Percent: +50" reads better as "Wpn Dmg +50%" than as a word
+// nobody needs spelled out in a narrow column. And A DROP IS A PERCENTAGE TOO:
+// "Item Drop: +10" means +10%, so a bare +10 beside a +5 that really is five
+// points of Mysticality reads as the same kind of number when it is not.
+//
+// A flag is not a number, so it is never a percentage.
+boolean bskModIsPercent(string name, boolean flag) {
+	if (flag) return false;
+	if (name.ends_with(" Percent")) return true;
+	return name.ends_with(" Drop");
+}
+
 // A MODIFIER'S NAME AND VALUE ARE DATA, NOT MARKUP. Most are a word and a
 // number, but KoLmafia hands back whatever KoL put there -- the legendary
 // weapons keep a whole styled <span> in theirs -- so neither goes into the page
@@ -506,7 +521,10 @@ int bskFirstOf(bskMod [int] mods, boolean [string] names) {
 	return at;
 }
 
-// An Evaluated Modifiers string as boxes.
+// An Evaluated Modifiers string as boxes, WITHOUT THE RUN AROUND THEM, so that a
+// caller showing several effects at once can put every box in one run -- which
+// is what makes the comma between them work: the comma belongs to the box before
+// it, so a box that ends its own run has none, and two runs side by side touch.
 //
 // THREE FOLDS, AND NO MORE. Where an effect grants all three stats, or all five
 // resistances, by the same amount, KoLmafia states them separately and the row
@@ -519,13 +537,38 @@ int bskFirstOf(bskMod [int] mods, boolean [string] names) {
 // the width for the same information. They apply only when every member is
 // present AND equal: an effect granting Muscle +20 and Moxie +10 is two
 // different facts and stays two boxes.
-string bskModBoxes(string evm) {
+//
+// FOLDED ON THE NAME KoLMAFIA GAVE, not on the shortened one: "Muscle Percent"
+// and "Muscle" shorten to the same label and are not the same modifier, so a
+// fold keyed on the label would match one against the other.
+string bskModBoxesBare(string evm) {
 	bskMod [int] mods;
+	// What each one will be drawn as, worked out once: the shortened label, the
+	// value with its quotes off and its percent sign on, and the family.
+	string [int] label;
+	string [int] value;
+	string [int] elem;
+
 	int n = 0;
 	foreach i, raw in bskSplitMods(evm) {
 		bskMod m = bskReadMod(raw);
 		if (m.name == "" || bskModIsNoise(m.name) || bskModIsZero(m)) continue;
+
+		string name = m.name;
+		boolean percent = bskModIsPercent(name, m.flag);
+		if (name.ends_with(" Percent")) name = name.substring(0, name.length() - 8);
+
+		// A QUOTED VALUE IS A NAME, NOT A NUMBER: the skill an item grants, or an
+		// effect it gives on its own -- worth saying, not worth the quotes.
+		string v = m.value;
+		if (v.starts_with("\"") && v.ends_with("\"") && v.length() > 1) {
+			v = v.substring(1, v.length() - 1);
+		}
+
 		mods[n] = m;
+		label[n] = bskModShort(name);
+		value[n] = v + (percent ? "%" : "");
+		elem[n] = bskModElement(name);
 		n = n + 1;
 	}
 	if (count(mods) == 0) return "";
@@ -534,20 +577,20 @@ string bskModBoxes(string evm) {
 	string [int] foldbox;
 
 	// Every member present, and all of them the same value.
-	void foldSame(boolean [string] names, string label, string elem) {
+	void foldSame(boolean [string] names, string said, string family) {
 		string shared = "";
 		foreach name in names {
 			int at = bskIndexOfMod(mods, name);
 			if (at < 0) return;
-			if (shared == "") shared = mods[at].value;
-			else if (mods[at].value != shared) return;
+			if (shared == "") shared = value[at];
+			else if (value[at] != shared) return;
 		}
 		int first = bskFirstOf(mods, names);
 		if (first < 0) return;
 		foreach name in names {
 			folded[bskIndexOfMod(mods, name)] = true;
 		}
-		foldbox[first] = bskModBox(label, shared, elem, false);
+		foldbox[first] = bskModBox(said, shared, family, false);
 	}
 
 	foldSame($strings[Muscle, Mysticality, Moxie], "All Attr", "stat");
@@ -556,17 +599,22 @@ string bskModBoxes(string evm) {
 		Stench Resistance, Sleaze Resistance], "All Res", "prismatic");
 
 	buffer out;
-	out.append("<span class=\"bsk-mods-run\">");
 	foreach i, m in mods {
 		if (foldbox contains i) {
 			out.append(foldbox[i]);
 			continue;
 		}
 		if (folded contains i) continue;
-		out.append(bskModBox(bskModShort(m.name), m.value, bskModElement(m.name), m.flag));
+		out.append(bskModBox(label[i], value[i], elem[i], m.flag));
 	}
-	out.append("</span>");
 	return out.to_string();
+}
+
+// One effect's modifiers, as a run of their own.
+string bskModBoxes(string evm) {
+	string boxes = bskModBoxesBare(evm);
+	if (boxes == "") return "";
+	return "<span class=\"bsk-mods-run\">" + boxes + "</span>";
 }
 
 string bskEffectBoxes(effect e) {

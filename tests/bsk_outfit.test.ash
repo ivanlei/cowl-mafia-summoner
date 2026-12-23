@@ -545,6 +545,61 @@ void checkModFolds() {
 		"and neither does a string of nothing but noise");
 }
 
+// A PERCENTAGE THAT DOES NOT SAY SO READS AS THE WRONG KIND OF NUMBER. KoLmafia
+// states "Item Drop: +10" and "Weapon Damage Percent: +50" with no sign, so a
+// bare +10 lands beside a +5 that really is five points of Mysticality.
+void checkModPercent() {
+	string pct = bskModBoxes("Weapon Damage Percent: +50");
+	check(pct.contains_text("+50%"), "a Percent modifier's value carries the sign, got " + pct);
+	check(!pct.contains_text("Percent"), "and the word comes off the label");
+
+	check(bskModBoxes("Item Drop: +10").contains_text("+10%"),
+		"a Drop is a percentage too, which KoLmafia does not say");
+	check(!bskModBoxes("Maximum HP: +20").contains_text("%"),
+		"and a flat number is not");
+
+	// The fold has to carry it: "All Attr +50" where the three were percentages
+	// says half the fact.
+	string trio = bskModBoxes("Muscle Percent: +50, Mysticality Percent: +50,"
+		+ " Moxie Percent: +50");
+	check(trio.contains_text("All Attr"), "the percentage trio still folds");
+	check(trio.contains_text("+50%"), "and the fold keeps the sign, got " + trio);
+
+	// FOLDED ON THE NAME KoLMAFIA GAVE, not the shortened one: "Muscle Percent"
+	// and "Muscle" shorten to the same label and are not the same modifier.
+	string mixed = bskModBoxes("Muscle: +20, Mysticality Percent: +20, Moxie: +20");
+	check(!mixed.contains_text("All Attr"),
+		"two flat stats and one percentage are not three of a kind, got " + mixed);
+
+	// A quoted value is a name -- the skill an effect grants -- worth saying but
+	// not worth the quotes.
+	string named = bskModBoxes("Skill: \"Blend\"");
+	check(named.contains_text("Blend"), "a quoted value is kept, got " + named);
+	check(!named.contains_text("&quot;"), "with its quotes off");
+	check(!named.contains_text("bsk-m-num"), "and is not bold, being prose");
+}
+
+// THE COMMA BELONGS TO THE BOX BEFORE IT, so the last box of a run carries none.
+// A run per effect therefore put two effects' boxes against each other with
+// nothing between them; every box is a sibling in one run instead.
+void checkLeadOneRun() {
+	int [effect] two;
+	two[$effect[Blood Sugar Sauce Magic]] = 10;
+	two[$effect[Peeled Eyeballs]] = 10;
+	string lead = bskEffectLead(two);
+	if (lead == "") {
+		skip("the lead is one run (no modifiers on either effect here)");
+		return;
+	}
+	int runs = 0;
+	int at = lead.index_of("bsk-mods-run");
+	while (at >= 0) {
+		runs = runs + 1;
+		at = lead.index_of("bsk-mods-run", at + 1);
+	}
+	check(runs == 1, "every effect's boxes are siblings in one run, got " + runs);
+}
+
 void main() {
 	checkPower();
 	checkHammer();
@@ -560,6 +615,8 @@ void main() {
 	checkModElement();
 	checkModBox();
 	checkModFolds();
+	checkModPercent();
+	checkLeadOneRun();
 
 	// my_name() is empty with no character loaded, and everything below reads
 	// your inventory, your closet and your display case. An empty answer would

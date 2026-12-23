@@ -1,6 +1,6 @@
 # cowl-mafia-summoner
 
-Two KoLmafia relay pages over the same question — which monster, and what for.
+Three KoLmafia relay pages over questions the game will not answer for you.
 
 **Summon my Summoner** lists every monster you could put in front of you on
 purpose, beside the three ways of doing it: what it drops, where it lives,
@@ -11,10 +11,16 @@ DNA Bank will hand you an egg of it.
 drop, ranked by what a heist is worth spending on. Same data module, same
 stylesheet, a different question — see its own section below.
 
-Both are read-only. Nothing on either page sends a fax, makes a wish, spends
-familiar experience, uses an egg or runs a heist. The single exception is the
-Refresh button described below, which reads the bank and puts your familiar
+**Beret Busking** ranks every busk your gear can reach by how much of whatever
+you asked for it gives, and will dress you for one and cast it.
+
+The first two are read-only. Nothing on either page sends a fax, makes a wish,
+spends familiar experience, uses an egg or runs a heist. The single exception is
+the Refresh button described below, which reads the bank and puts your familiar
 back.
+
+Beret Busking is the one page here that spends something, and it takes two
+clicks to do it — see **What it spends** in its own section.
 
 ## Install
 
@@ -783,6 +789,107 @@ is not known. One fight settles both: a monster with one of each, a heist
 charged, and `heist` in the CLI. Until somebody does that, they are ticks rather
 than assumptions, which is the point of their being ticks.
 
+## Beret Busking
+
+A prismatic beret grants Beret Busking: five casts a day, each handing you a
+band of effects decided **entirely by the total power of your hat, shirt and
+pants at the moment you cast**. KoL shows you nothing about that. You cast, you
+get a band, and what another outfit would have given you is not a question the
+game will answer.
+
+KoLmafia knows — `BeretManager` holds the seeded draw and hands it to scripts as
+`beret_busking_effects()`. So this page walks every power your gear can reach,
+asks KoLmafia what each one busks into, and ranks them.
+
+### The arithmetic, which is KoLmafia's and not ours
+
+    P     = hat × (1 + tao) + pants × (1 + tao + hammertime) + shirt
+    Pcap  = P                        up to 1100
+            1100 + (P − 1100)^0.8    above it
+    meat  = ceil(Pcap / 5) + 1
+    count = ceil(Pcap / 100) effects, 10 turns each — Fishy gets 1
+    seed  = Pcap + the casts you have already made today
+
+`tao` is 1 with the Tao of the Terrapin. `hammertime` is 3 while Hammertime is
+up — so **pants count quadruple with Hammertime, or quintuple with Hammertime
+and the Tao**, which is why Hammertime is worth asking for and why the page
+offers it as a search of its own.
+
+The page never reimplements the draw or the softcap: `beret_busking_effects(power,
+cast)` runs the same seeded code KoL will run. What this repository adds is the
+search over outfits, and the question of which of them you could actually wear.
+
+### The hat slot is usually free
+
+A hat's granted skill survives being worn by a **Mad Hatrack** — KoLmafia's
+`EquipmentManager.manageConditionalSkills` passes a noncombat self skill through
+to the familiar ("hat - Mad Hatrack - willowy bonnet - YES"), and Beret Busking
+is tagged `nc,self`. So the beret can sit on the Hatrack and your hat slot is
+free for a hat with power in it.
+
+It is worth a great deal, and how much depends on what hats you own: freeing the
+slot adds every hat's power to the range and multiplies the number of distinct
+powers you can land on, which is the thing the search is walking. The page says
+the counts for your own gear under the controls — hat powers, pants, shirts,
+reachable powers, effects — so tick the box and watch all five move.
+
+The tickbox is yours either way, and the page says which assumption it is
+drawing under. If you have no Mad Hatrack it says so instead and stops offering.
+
+### Two questions, two sections
+
+**Every Busk You Can Reach** keeps the cheapest outfit that reaches each power
+and ranks the lot. Pick a modifier from the list — only the ones your reachable
+effects actually carry, so nothing in it comes back empty — or type an effect's
+name, or leave it on *most effects*.
+
+**Try An Outfit** answers the other one: *if I had this on, what would the busks
+be?* The ranked table cannot, because you dress for other reasons and your hat
+is rarely the cheapest way to its own power. It is cheap to answer because the
+seed is power plus casts made and nothing else, so any outfit summing to the
+same P gives the identical busk — three numbers added up and one call.
+
+It shows the rest of today in that outfit, and **stops at a busk that grants
+Hammertime**: that triples pants power, so every line after it would be drawn at
+a power the outfit no longer has.
+
+### Where a piece could come from
+
+A row's three pieces say where each one is: worn, inventory, your closet, your
+display case, Hagnk's, craftable, a coinmaster, an NPC store, or the mall. The
+scope and the price limit are the Modifier Maximizer's own three controls, read
+from its preferences when this page has none of its own set — and **never
+written back**, so a page about busking cannot change what the maximizer does
+next.
+
+A mall price here is `historical_price()`, KoLmafia's fifth-cheapest recorded
+listing, which is the same number the maximizer screens with. The page never
+runs a mall search, and a piece it would have to buy from the mall gets no Busk
+button: buy it yourself first, and the button comes back.
+
+### What it spends
+
+The Busk button goes to a page that says exactly what it is about to do — every
+piece, where each would be fetched from, and that this is one of your five —
+and does nothing until you press the second button.
+
+Then it fetches, dresses, puts the Hatrack out, **checks the power came out to
+what the row promised**, casts, and puts all five pieces back. If the power is
+wrong it puts everything back and casts nothing, rather than spending a busk on
+a band nobody predicted. The put-back is in a `finally`, so a failure half way
+through still leaves you dressed as you were.
+
+The check asks KoLmafia for the band twice over: once for the power the menu
+promised, once for right now. Neither side of that comparison is this
+repository's arithmetic, which is the point of doing it that way.
+
+### What it remembers
+
+`relayBskEquipmentScope`, `relayBskPriceLevel` and `relayBskMaxPrice` are this
+page's own copies of the maximizer's three; `relayBskHatrack` and
+`relayBskHammertime` are the two tickboxes. `relayBskHead`, `relayBskOutfit` and
+`relayBskResults` are which sections you left open.
+
 ## Checking it
 
 ```
@@ -821,6 +928,24 @@ It also pins the drop pack the Meat columns read — the exact strings
 apart — and checks over the real catalogue that a price saying it came from
 the mall came from the mall and one saying autosell came from autosell, which
 is how the fallback order would go wrong if it ever did.
+
+Beret Busking has one:
+
+```
+call scripts/bsk_outfit.test.ash
+```
+
+It pins the power arithmetic against hand-worked cases — including the two that
+differ only in which of the two power functions you call, which is the bug that
+would spend a real busk — the splitting and shortening of a modifier string, the
+three folds and the percent rule the boxes are drawn with, the order places are
+searched in, and that the ask price is never the autosell counter. Signed in, it
+also checks that every outfit it assembles lands on a power the table reached and
+that every piece it offers can be looked back up; logged out those three skip,
+since there is no inventory to read.
+
+It writes nothing and casts nothing, so it is safe inside the KoLmafia playing
+the day.
 
 Meowster Thief has two of its own:
 

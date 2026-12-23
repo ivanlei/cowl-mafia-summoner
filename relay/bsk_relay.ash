@@ -510,9 +510,23 @@ string bskEffectTitle(int [effect] effects) {
 // still in the markup for a wider window -- which a server-side cut would have
 // thrown away.
 string bskEffectLead(int [effect] effects) {
+	// ONE RUN HOLDING EVERY EFFECT'S BOXES, not a run each. The comma between two
+	// boxes belongs to the box before it, so the last box of a run carries none --
+	// and a run of its own per effect put "Spooky Dmg +50Spell Dmg +20%" on the
+	// row with nothing between the two effects at all. They are siblings in one
+	// run instead, so the commas fall where they are read.
+	//
+	// The folds still happen per effect, which is why this gathers the boxes
+	// rather than concatenating the modifier strings: three effects each granting
+	// Muscle +20 are three facts, and a fold across them would say "All Attr +20"
+	// about something nothing granted.
 	buffer out;
-	foreach e, turns in effects out.append(bskEffectBoxes(e));
-	return out.to_string();
+	foreach e, turns in effects {
+		if (e == $effect[none]) continue;
+		out.append(bskModBoxesBare(string_modifier("Effect:" + e, "Evaluated Modifiers")));
+	}
+	if (out.to_string() == "") return "";
+	return "<span class=\"bsk-mods-run\">" + out.to_string() + "</span>";
 }
 
 // One effect as a ROW: its icon, its name, how many turns of it this busk hands
