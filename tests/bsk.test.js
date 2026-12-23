@@ -17,7 +17,7 @@ const path = require('path');
 const here = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(here, f), 'utf8');
 
-const page = read('relay/relay_Beret_Busking_New.ash');
+const page = read('relay/relay_Beret_Busking.ash');
 const lib = read('relay/bsk_relay.ash');
 const doer = read('relay/bsk_do.ash');
 const js = read('relay/bsk.js');
@@ -114,7 +114,7 @@ check(read('relay/sms.css').indexOf('.bsk-ask {') > 0, 'which the stylesheet dra
 const css = read('relay/sms.css');
 const drawn = ['sms-btn', 'sms-tab', 'sms-close', 'bsk-go'];
 [
-	['relay/relay_Beret_Busking_New.ash', page],
+	['relay/relay_Beret_Busking.ash', page],
 	['relay/relay_Meowster_Thief.ash', read('relay/relay_Meowster_Thief.ash')],
 	['relay/relay_Summon_my_Summoner.ash', read('relay/relay_Summon_my_Summoner.ash')],
 	['relay/sms.js', smsjs],

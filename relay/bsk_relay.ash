@@ -632,7 +632,7 @@ string bskAmount(float v) {
 // (KoLmafiaCLI strips "relay_" and ".ash" and turns underscores into spaces).
 // So renaming the page means renaming the file and changing this line, and
 // nothing else.
-string BSK_PAGE = "relay_Beret_Busking_New.ash";
+string BSK_PAGE = "relay_Beret_Busking.ash";
 
 // One head for the menu and the result page, which were a copy of each other.
 // One of them quietly missing the stylesheet is how a page comes out with no

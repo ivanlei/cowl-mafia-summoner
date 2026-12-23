@@ -1,4 +1,4 @@
-// relay_Beret_Busking_New.ash -- which busk to spend, and spend it.
+// relay_Beret_Busking.ash -- which busk to spend, and spend it.
 //
 // Beret Busking is five casts a day whose whole result is decided by what you
 // are wearing at the moment you cast. KoL shows you nothing about that: you cast,

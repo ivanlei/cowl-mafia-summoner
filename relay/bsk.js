@@ -211,7 +211,7 @@
 				 *
 				 * Not a push: a busk is not a place to go back to, and the menu it replaces is
 				 * one cast out of date. */
-				window.location.replace('relay_Beret_Busking_New.ash?busked=' + reply.power);
+				window.location.replace('relay_Beret_Busking.ash?busked=' + reply.power);
 				return;
 			}
 
