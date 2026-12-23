@@ -897,6 +897,96 @@ to `bsk_prefs.ash` as a section opens or shuts. The five above are the page's
 settings rather than the browser's, so they are not named for the relay at
 all.
 
+## Moods
+
+A mood is the list of triggers KoLmafia runs between adventures to keep your
+buffs up. Its only two doors are the Swing window and the gCLI, and neither is
+open in a browser — so you can run a mood from a phone and never see what is in
+it. This page shows every mood, what each one holds, what those effects come to,
+and lets you add or take away a spell.
+
+### What KoLmafia will tell you, which is very little
+
+Four facts shape the whole page:
+
+| | |
+|---|---|
+| `get_moods()` | names only — no triggers, and no `extends` parents |
+| `mood_list()` | the **current** mood's triggers, and only those |
+| the file | `settings/<user>_moods.txt` is refused by `DataFileCache`: a read of anything whose parent is `settings/` returns empty, on purpose |
+| writing | no ASH function writes a mood at all — every change is a CLI command |
+
+So reading every mood means walking them with `mood <name>`, which moves
+`currentMood` — a real setting that decides what KoLmafia does between your
+adventures. The page takes the original first, puts it back last, and **checks
+that it did**. If it could not, that is the loudest thing on the page, because
+the wrong mood quietly selected is acted on between every adventure from there.
+
+### Three things that are not obvious
+
+**A trigger line is cut, not split.** `mood_list()` formats one as
+`type | name | action`, and the action is arbitrary command text that may itself
+contain that separator. So the line is cut at the first two and everything after
+the second is the action.
+
+**A cast action can name no skill.** KoLmafia writes `cast 1 null` when the
+effect comes from somewhere that is not a skill — familiar equipment, an item —
+and the trigger is then real, in your file, and unable to ever fire. The page
+marks those rather than hiding them, and **offers to remove them**: refusing to
+remove what it refuses to create would leave the only tool that can see such a
+trigger unable to do anything about it.
+
+**A switch is checked, not trusted.** `mood_list()` always answers with whatever
+mood is current, so a switch that did not happen hands back the *previous*
+mood's triggers to be drawn under this one's name. A mood whose name is empty is
+enough to cause it — `mood ` with nothing after it is the command's own `list`
+subcommand — and so is any name it reads as one of its own words. Such a mood is
+shown, and shown as unreadable, because it is in KoLmafia's list and this page is
+the only place it is visible at all.
+
+### What the buttons do
+
+**use** switches to that mood. **add** puts a trigger on it for a spell you
+picked. **create** makes a mood and *does not* switch to it — `mood <name>` is
+the only way to make one and switching is its side effect, so the page puts your
+mood back and says so, rather than quietly changing what KoLmafia casts because
+you typed a name into a box. A mood created and left alone is in memory and not
+in the file, since a plain switch does not save settings; the page says that too.
+
+**remove** is the one that asks first, and the only one that does. KoLmafia
+cannot remove one trigger — `MoodManager.removeTriggers` has no CLI caller, only
+`trigger clear`, which takes the lot — so removing one means clearing the mood
+and putting the rest back. The list as it stands is written to
+`data/mds_moods_backup.txt` **before** anything is cleared, the triggers go back
+with their action text exactly as it was rather than recomposed, and the mood is
+counted afterwards to check it came out one shorter. The clear is also how the
+page learns what is *inherited*: a mood can extend another, `mood_list()` mixes
+the parent's triggers in with its own, and `trigger clear` removes only the local
+ones — so whatever survives the clear is the parent's and is deliberately not put
+back as a local copy.
+
+Switching, adding and creating are all reversible from the same page and do not
+ask. A question on each would train you to dismiss the one that matters.
+
+### What it will not do
+
+**Deleting a mood is KoLmafia's own window's job.**
+`MoodManager.deleteCurrentMood` has no CLI or ASH caller at all, so there is
+nothing for a page to call. Two ways round it exist and are both declined: one
+leans on a gap in `DataFileCache`'s guard over `settings/`, the other on
+`relogin`.
+
+It also will not add an effect whose name contains a comma.
+`EditMoodCommand` splits its parameter on commas before it reads the name, so
+`trigger lose_effect, Frenzied, Bloody` would name *Frenzied* and take *Bloody*
+as what to do about it. Of the effects whose default action is a skill cast —
+the only ones this page offers — exactly one has a comma. It is refused with a
+sentence rather than written wrongly.
+
+The page keeps **no preferences of its own**. There is nothing on it whose state
+is worth remembering between visits: the current mood is KoLmafia's own setting,
+and which row you left open is answered by which mood is current.
+
 ## Checking it
 
 ```
@@ -1010,6 +1100,42 @@ because a column was inserted in the middle of the table, it checks that the
 headings the page writes and the column map the script sorts by are the *same
 list*: out of step, sorting silently sorts a
 different column and nothing anywhere says so.
+
+Moods has two of its own:
+
+```
+call scripts/mds_relay.test.ash
+```
+
+```
+node tests/mds.test.js
+```
+
+The ASH half pins how a trigger line comes apart — including an action holding
+the `|` separator, which is why the line is cut rather than split — which skill a
+cast action names and that `cast 1 null` names none, what kind each trigger is,
+and the names the `mood` command will refuse because it reads them as its own
+words. `exec` and `repeat` are **prefix** matches there, so `executioner` is
+refused too; a check that only tried the bare words would pass while the page
+offered to make a mood you cannot select. It also pins that a mood keeps up only
+what its `lose_effect` triggers name — a `gain_effect` trigger exists to take an
+effect *away*, so counting it among what the mood gives you would be exactly
+backwards, and it reads as a plausible summary either way.
+
+It calls `cli_execute` nowhere, so it is safe inside the KoLmafia playing the
+day — which matters more here than for the other suites, since the page it covers
+edits moods. The two functions it does **not** cover are the two that move
+`currentMood`, because there is no way to exercise those that does not write the
+setting.
+
+The node half pins what three files have to agree on. The four verbs the script
+sends are the four the endpoint knows, and there is no fifth — a verb only one
+side knows reaches you as a sentence about a word you never typed. The file the
+question *promises* your list was saved to is the file the endpoint writes, and
+the write happens **before** the clear and not after, because a backup taken
+afterwards is a backup of the damage. And a class the page writes is either drawn
+by the stylesheet or looked for by the script: a class that is neither is dead
+markup, which is what that check found three of on its first run.
 
 ## Licence
 

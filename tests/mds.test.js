@@ -181,5 +181,26 @@ check(doer.indexOf('mdsParse(line)') > 0, 'and the endpoint reads a trigger the 
 check(page.indexOf('mds-alarm') > 0, 'the page can say the current mood did not come back');
 check(page.indexOf('if (!restored)') > 0, 'and only says it when that happened');
 
+// --- the README says what the code does -----------------------------------------------------
+
+// A README cannot be run, so what it claims is only checked if something checks it. The backup
+// path is now written in THREE places -- the endpoint that creates it, the question that
+// promises it, and the README that tells you where to look -- and the README is the one a reader
+// consults when the mood they just cleared is gone.
+const readme = read('README.md');
+if (backup) {
+	check(readme.indexOf(backup[1]) > 0, 'the README names the backup file the endpoint writes');
+}
+check(/## Moods/.test(readme), 'the README has a section for the page');
+check(readme.indexOf('mds_relay.test.ash') > 0 && readme.indexOf('tests/mds.test.js') > 0,
+	'and says how to run both of its suites');
+
+// It claims the page keeps no preferences. That is a claim about the code, and the code is what
+// settles it: a page that grew one and left the README saying otherwise would be telling a
+// reader their folds are not remembered while quietly writing a setting.
+check(/keeps \*\*no preferences of its own\*\*/.test(readme), 'the README claims no preferences');
+check(js.indexOf('_prefs.ash') < 0 && page.indexOf('set_property') < 0,
+	'and neither the page nor its script writes one');
+
 console.log(failed === 0 ? 'all checks passed' : failed + ' check(s) FAILED');
 process.exit(failed === 0 ? 0 : 1);
