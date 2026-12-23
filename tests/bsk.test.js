@@ -97,9 +97,27 @@ check(/form_field\("ajax"\)/.test(doer), 'it answers the box over ajax instead')
 // A WKWebView whose host app implements no runJavaScriptConfirmPanel delegate does not show a
 // dialog and does not block: the call returns false at once, and a control guarded by one does
 // nothing at all there, silently. These pages are read on an iPad.
-check(js.indexOf('window.confirm') < 0, 'nothing here asks through window.confirm');
-check(js.indexOf("className = 'bsk-ask'") > 0, 'the question is a box of our own');
-check(read('relay/sms.css').indexOf('.bsk-ask {') > 0, 'which the stylesheet draws');
+//
+// THE BOX IS SHARED NOW, in sms.js, since a second page has something to ask before doing. So
+// what is checked here is that this page still goes through it and has not grown a confirm of
+// its own back; the box itself is checked in tests/sms.test.js, once, for every page.
+const shared = read('relay/sms.js');
+
+// COMMENTS STRIPPED BEFORE LOOKING. Both files have a note explaining why window.confirm is not
+// used, and a check that merely searched the text found the warning and called it the crime --
+// which it did, on the first run after the box moved.
+const code = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+check(code(js).indexOf('window.confirm') < 0, 'nothing here asks through window.confirm');
+check(code(shared).indexOf('window.confirm') < 0,
+	'and nothing in the shared script does either');
+check(js.indexOf('window.smsAsk.show(') > 0, 'the question goes through the shared box');
+check(shared.indexOf("className = 'sms-ask'") > 0, 'which is a box of our own');
+check(read('relay/sms.css').indexOf('.sms-ask {') > 0, 'and which the stylesheet draws');
+
+// The words are what stays this page's own, and they are the part that must be true: a busk
+// cannot be taken back, so the question has to say so before the button that does it.
+check(/Spends one of your/.test(js), 'the question still says what pressing it spends');
+check(js.indexOf("'Busk'") > 0, 'and the word that acts is the word for the act');
 
 // --- no button is left to the platform -------------------------------------------------------------
 
@@ -126,8 +144,9 @@ const drawn = ['sms-btn', 'sms-tab', 'sms-close', 'bsk-go'];
 		check(drawn.some((c) => b.indexOf(c) > 0), name + ' draws its button: ' + b.trim());
 	});
 });
-// The two the script builds as elements rather than as markup.
-check((js.match(/className = 'sms-btn/g) || []).length === 2,
+// The two the shared box builds as elements rather than as markup -- the same class as every
+// button these pages draw, so the question's buttons are not a second kind of button.
+check((shared.match(/className = 'sms-btn/g) || []).length === 2,
 	'and the question box builds both of its buttons out of the same class');
 
 // --- the folds are remembered under one set of names ------------------------------------------

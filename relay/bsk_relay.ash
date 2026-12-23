@@ -456,15 +456,8 @@ string bskName(string raw) {
 	return smsAttr(smsPlain(raw));
 }
 
-// The wiki's own search, which is how every name on these pages is linked.
-//
-// A PLAIN AMPERSAND. The entity belongs to markup, not to the URL, and a page
-// that bakes "&amp;" into the query reads the parameter as "amp;search" -- which
-// lands on the wiki's front door with nothing searched for. Whatever writes this
-// into an attribute escapes it; this returns the URL.
 string bskWiki(string name) {
-	return "https://wiki.kingdomofloathing.com/index.php?go=Go&search="
-		+ smsPlain(name).url_encode();
+	return smsWikiSearch(name);
 }
 
 // A piece as a cell: its icon, its name, and under it where it is and what

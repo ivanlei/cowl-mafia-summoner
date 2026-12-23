@@ -1445,13 +1445,16 @@ if (typeof document !== 'undefined' && document.getElementById('sms-body')) (fun
 	}
 
 	var refresh = document.getElementById('sms-refresh');
-	refresh.addEventListener('click', function () {
-		/* Said before it happens, not after: this one button equips a familiar, and a reader who
-		 * did not expect that should see it coming. */
-		if (!window.confirm('This equips the Chest Mimic for a moment, reads the DNA Bank\'s own' +
-				' page, and puts your familiar back. It spends no turn and extracts nothing.')) {
-			return;
-		}
+	/* Said before it happens, not after: this one button equips a familiar, and a reader who did
+	 * not expect that should see it coming.
+	 *
+	 * THIS WAS A window.confirm AND WAS THEREFORE DEAD ON AN IPAD. A WKWebView whose host app
+	 * implements no runJavaScriptConfirmPanel delegate does not show a dialog and does not
+	 * block: the call returns false at once, so the guard read as Cancel and this button did
+	 * nothing at all -- silently, on the device these pages are actually read on. The busking
+	 * page had already worked that out and built a box for it; this goes through the same one
+	 * now that the box is shared. */
+	function readTheBank() {
 		refresh.disabled = true;
 		say('Reading the bank…');
 		var url = '/sms_bank.ash?pwd=' + encodeURIComponent(smsPwd) + '&t=' + Date.now();
@@ -1471,6 +1474,14 @@ if (typeof document !== 'undefined' && document.getElementById('sms-body')) (fun
 			refresh.disabled = false;
 			say(err.message, 'bad');
 		});
+	}
+
+	refresh.addEventListener('click', function () {
+		window.smsAsk.show(refresh, [
+			'This equips the Chest Mimic for a moment, reads the DNA Bank\'s own page, and puts'
+				+ ' your familiar back.',
+			'It spends no turn and extracts nothing.'
+		], 'Read it', '', readTheBank);
 	});
 
 	value();
@@ -1478,4 +1489,125 @@ if (typeof document !== 'undefined' && document.getElementById('sms-body')) (fun
 	 * runs those ticks are a claim the table has not been held to. It stripes at the end. */
 	apply();
 	bridgeOldSettings();
+}());
+
+/* --- Asking before something that cannot be taken back ---------------------------------------
+ *
+ * THE QUESTION IS A BOX, NOT A BROWSER DIALOG. A WKWebView whose host app implements no
+ * runJavaScriptConfirmPanel delegate does not show a dialog and does not block: the call
+ * returns false, at once, and the page carries on as though you had pressed Cancel. A control
+ * guarded by one therefore does nothing at all there, silently, which is the worst shape a bug
+ * can take -- the page looks alive and one button is dead. These pages are read on an iPad.
+ *
+ * So the box is ours. It is placed the way the description box above is placed, which is the
+ * one piece of this that is not new: beside the thing it is about, flipped to the other side
+ * where there is no room, and nudged off the window's edge rather than hung over it.
+ *
+ * HERE RATHER THAN ON A PAGE because a second page now needs one, and because a page that had
+ * not been told was still guarding a real button with the dialog that does not work. A copy of
+ * a hundred lines of popup placement is how two boxes start drifting apart -- the same reason
+ * the section box shape was folded into one place. What a page keeps for itself is the only
+ * part that is really its own: the words, and what the word that acts is called. */
+(function () {
+	'use strict';
+	if (typeof document === 'undefined') return;
+
+	var box = null;
+	var anchor = null;
+
+	function element() {
+		if (box) return box;
+		box = document.createElement('div');
+		box.className = 'sms-ask';
+		box.hidden = true;
+		/* On the body rather than inside the row: a row is a <details> that scrolls and clips,
+		 * and a box anchored to a button near its bottom edge would be cut in half by the thing
+		 * it is asking about. */
+		document.body.appendChild(box);
+		return box;
+	}
+
+	function place(el, at) {
+		var r = at.getBoundingClientRect();
+		var w = el.offsetWidth;
+		var h = el.offsetHeight;
+		var gap = 8;
+		var left = r.right + gap;
+		if (left + w > window.innerWidth - gap) left = r.left - gap - w;
+		if (left < gap) left = gap;
+		var top = r.top;
+		if (top + h > window.innerHeight - gap) top = window.innerHeight - gap - h;
+		if (top < gap) top = gap;
+		el.style.left = Math.round(left) + 'px';
+		el.style.top = Math.round(top) + 'px';
+	}
+
+	/* CANCEL IS EVERY OTHER WAY OUT: Escape, a click outside, a second press on the button
+	 * itself. All of them close the box and do nothing, because the one gesture that spends
+	 * something should be the one that says the word. */
+	function close() {
+		if (!box || box.hidden) return;
+		box.hidden = true;
+		box.innerHTML = '';
+		anchor = null;
+	}
+
+	/* said: the lines of the question, as plain strings. yesWord: what the button that acts is
+	 * called -- the word for the act, never "OK". yesClass: an extra class for it, where a page
+	 * paints that button as the loss it is. */
+	function show(at, said, yesWord, yesClass, onYes) {
+		/* The same button twice is a reader putting the question away. */
+		if (anchor === at && box && !box.hidden) { close(); return; }
+
+		var el = element();
+		el.innerHTML = '';
+		said.forEach(function (line) {
+			var p = document.createElement('p');
+			p.appendChild(document.createTextNode(line));
+			el.appendChild(p);
+		});
+
+		var row = document.createElement('div');
+		row.className = 'sms-ask-row';
+
+		var no = document.createElement('button');
+		no.type = 'button';
+		no.className = 'sms-btn';
+		no.appendChild(document.createTextNode('Cancel'));
+		no.addEventListener('click', function (e) { e.stopPropagation(); close(); });
+
+		var yes = document.createElement('button');
+		yes.type = 'button';
+		yes.className = 'sms-btn' + (yesClass ? ' ' + yesClass : '');
+		yes.appendChild(document.createTextNode(yesWord));
+		yes.addEventListener('click', function (e) {
+			e.stopPropagation();
+			close();
+			onYes();
+		});
+
+		row.appendChild(no);
+		row.appendChild(yes);
+		el.appendChild(row);
+
+		anchor = at;
+		el.hidden = false;
+		place(el, at);
+		/* The word that acts takes the focus, so Escape and Return are both answers. */
+		yes.focus();
+	}
+
+	/* The question goes away on anything that is not it, the same way a description does. */
+	document.addEventListener('click', function (event) {
+		if (!box || box.hidden) return;
+		if (box.contains(event.target)) return;
+		if (anchor && anchor.contains(event.target)) return;
+		close();
+	});
+	document.addEventListener('scroll', close, true);
+	document.addEventListener('keydown', function (event) {
+		if (event.key === 'Escape') close();
+	});
+
+	window.smsAsk = { show: show, close: close };
 }());

@@ -694,17 +694,52 @@ check(shared.indexOf('class="sms-desc" data-desc=') > 0,
 	'the sibling panel marks its item pictures');
 check(shared.indexOf('smsDescribe.wire(modalBody)') > 0, 'and hands over the element it rewrites');
 
+// --- asking before a button does something -------------------------------------------------
+
+// THE DIALOG THAT DOES NOT WORK. A WKWebView whose host app implements no
+// runJavaScriptConfirmPanel delegate does not show a dialog and does not block: window.confirm
+// returns false at once, so a button guarded by one does nothing at all, silently, on the device
+// these pages are read on. The busking page worked that out and built a box; the "read the DNA
+// Bank" button here was still guarded by the dialog, and so was dead on an iPad. It now goes
+// through the same box.
+//
+// Comments are stripped before looking, because both files carry a note naming the thing they
+// warn about -- a check that merely searched the text found the warning and called it the crime.
+const askSrc = read('relay/sms.js');
+const noComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+check(noComments(askSrc).indexOf('window.confirm') < 0,
+	'no button on these pages asks through a browser dialog');
+check(/window\.smsAsk = \{/.test(askSrc), 'the shared question box is there to ask with instead');
+check(askSrc.indexOf("], 'Read it', '', readTheBank);") > 0,
+	'and the button that equips your familiar asks through it');
+
+// The box's own two rules, since a box that draws as nothing asks nothing.
+const askCss = read('relay/sms.css');
+check(askCss.indexOf('.sms-ask {') > 0, 'the stylesheet draws the box');
+check(askCss.indexOf('.sms-ask-row {') > 0, 'and the row its buttons sit in');
+
 // --- a wiki URL is a URL, not markup ----------------------------------------------------------
 
-// Both pages build the wiki link with a plain &. An &amp; baked into the string looks right in
-// a row, which drops it straight into an href, and is wrong everywhere the value passes through
-// the script, which escapes what it is given: the browser then reads the parameter as
-// "amp;search", and the wiki gets go=Go and no search term. That is a link that looks like it
-// works right up until somebody follows one, and it shipped.
-['relay/relay_Summon_my_Summoner.ash', 'relay/relay_Meowster_Thief.ash'].forEach(function (f) {
+// The wiki link is built with a plain &. An &amp; baked into the string looks right in a row,
+// which drops it straight into an href, and is wrong everywhere the value passes through the
+// script, which escapes what it is given: the browser then reads the parameter as "amp;search",
+// and the wiki gets go=Go and no search term. That is a link that looks like it works right up
+// until somebody follows one, and it shipped.
+//
+// ONE PLACE BUILDS IT NOW, which is why this checks sms_data.ash rather than each page. There
+// were three copies of the URL -- one per page -- and three copies are three chances to put the
+// entity back; the fourth page wanting one was the reason to fold them together. The pages are
+// still checked for the entity, because the thing that shipped was a page writing its own.
+const wikiSrc = read('relay/sms_data.ash');
+check(wikiSrc.indexOf('go=Go&search=') > 0, 'sms_data.ash builds the wiki link with a plain &');
+check(wikiSrc.indexOf('go=Go&amp;search=') < 0, 'and does not bake the entity into it');
+check(/string smsWikiSearch\(/.test(wikiSrc), 'and it is one function, not one per page');
+
+['relay/relay_Summon_my_Summoner.ash', 'relay/relay_Meowster_Thief.ash',
+	'relay/bsk_relay.ash'].forEach(function (f) {
 	const src = read(f);
-	check(src.indexOf('go=Go&search=') > 0, f + ' builds the wiki link with a plain &');
-	check(src.indexOf('go=Go&amp;search=') < 0, f + ' does not bake the entity into it');
+	check(src.indexOf('go=Go&amp;search=') < 0, f + ' does not bake the entity into a link');
+	check(src.indexOf('index.php?go=Go') < 0, f + ' builds no wiki URL of its own');
 });
 
 const MANUEL_KEYS = ['n', 'img', 'ph', 'el', 'atk', 'def', 'hp', 'init', 'ml', 'mh',

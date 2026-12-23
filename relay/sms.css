@@ -907,8 +907,12 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
  * one button is dead. These pages are read on an iPad, so the box is ours.
  *
  * Placed beside the button like the description box, and built out of the same tokens, so
- * the two floating things on these pages are plainly the same kind of thing. */
-.bsk-ask {
+ * the two floating things on these pages are plainly the same kind of thing.
+ *
+ * SHARED, like the box it is drawn by: smsAsk in sms.js raises this for any page that has
+ * something to ask before doing. Only the word that acts is a page's own — see .bsk-ask-go
+ * below, which is the busking page painting its own. */
+.sms-ask {
 	position: fixed;
 	z-index: 50;
 	max-width: 22em;
@@ -921,10 +925,10 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 	font-size: 13px;
 	line-height: 1.35;
 }
-.bsk-ask[hidden] { display: none; }
-.bsk-ask p { margin: 0 0 6px; }
+.sms-ask[hidden] { display: none; }
+.sms-ask p { margin: 0 0 6px; }
 
-.bsk-ask-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+.sms-ask-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
 
 /* The word that spends, painted as the loss it is: five a day and no way back. Not colour
  * alone — it is the one button on the far side of the pair, and it is the one that says

@@ -30,60 +30,14 @@
 
 	/* --- The question ------------------------------------------------------------------- */
 
-	/* WINDOW.CONFIRM IS DEAD ON THE DEVICE THESE PAGES ARE READ ON. A WKWebView whose host app
-	 * implements no runJavaScriptConfirmPanel delegate does not show a dialog and does not
-	 * block: the call returns false, at once, and the page carries on as though you had pressed
-	 * Cancel. A control guarded by one therefore does nothing at all there, silently, which is
-	 * the worst shape a bug can take -- the page looks alive and one button is dead.
+	/* The box itself is smsAsk's, in sms.js -- a browser dialog is dead in a WKWebView with no
+	 * confirm delegate, and that note lives there with the code it explains. What stays here is
+	 * the only part that is this page's own: what the question says, and that the word which
+	 * acts is "Busk".
 	 *
-	 * So the box is ours. It is placed the way the description box is placed, which is the one
-	 * piece of this that is not new: beside the thing it is about, flipped to the other side
-	 * where there is no room, and nudged off the window's edge rather than hung over it. */
-	var askBox = null;
-	var askAnchor = null;
-	var askYes = null;
-
-	function askElement() {
-		if (askBox) return askBox;
-		askBox = document.createElement('div');
-		askBox.className = 'bsk-ask';
-		askBox.hidden = true;
-		/* On the body rather than inside the row: a row is a <details> that scrolls and clips,
-		 * and a box anchored to a button near its bottom edge would be cut in half by the thing
-		 * it is asking about. */
-		document.body.appendChild(askBox);
-		return askBox;
-	}
-
-	function place(box, anchor) {
-		var at = anchor.getBoundingClientRect();
-		var w = box.offsetWidth;
-		var h = box.offsetHeight;
-		var gap = 8;
-		var left = at.right + gap;
-		if (left + w > window.innerWidth - gap) left = at.left - gap - w;
-		if (left < gap) left = gap;
-		var top = at.top;
-		if (top + h > window.innerHeight - gap) top = window.innerHeight - gap - h;
-		if (top < gap) top = gap;
-		box.style.left = Math.round(left) + 'px';
-		box.style.top = Math.round(top) + 'px';
-	}
-
-	/* CANCEL IS EVERY OTHER WAY OUT: Escape, a click outside, a second press on the button
-	 * itself. All of them close the box and do nothing, because the one gesture that spends a
-	 * busk should be the one that says the word. */
-	function closeAsk() {
-		if (!askBox || askBox.hidden) return;
-		askBox.hidden = true;
-		askBox.innerHTML = '';
-		askAnchor = null;
-		askYes = null;
-	}
-
-	/* What the question says. Three lines at most: what goes on, where anything has to come
-	 * from, and what it costs. The facts are the row's own, written onto the button by
-	 * bskGoButton -- see its note for why they are attributes rather than a parse of the href. */
+	 * Three lines at most: what goes on, where anything has to come from, and what it costs. The
+	 * facts are the row's own, written onto the button by bskGoButton -- see its note for why
+	 * they are attributes rather than a parse of the href. */
 	function lines(link) {
 		var said = [];
 		var wears = link.getAttribute('data-bsk-wears') || '';
@@ -101,47 +55,8 @@
 	}
 
 	function ask(link, onYes) {
-		/* The same button twice is a reader putting the question away. */
-		if (askAnchor === link && askBox && !askBox.hidden) { closeAsk(); return; }
-
-		var box = askElement();
-		box.innerHTML = '';
-		lines(link).forEach(function (line) {
-			var p = document.createElement('p');
-			p.appendChild(document.createTextNode(line));
-			box.appendChild(p);
-		});
-
-		var row = document.createElement('div');
-		row.className = 'bsk-ask-row';
-
-		var no = document.createElement('button');
-		no.type = 'button';
-		no.className = 'sms-btn';
-		no.appendChild(document.createTextNode('Cancel'));
-		no.addEventListener('click', function (e) { e.stopPropagation(); closeAsk(); });
-
-		var yes = document.createElement('button');
-		yes.type = 'button';
 		/* Painted as a loss, because it is one: five a day, and no way back. */
-		yes.className = 'sms-btn bsk-ask-go';
-		yes.appendChild(document.createTextNode('Busk'));
-		yes.addEventListener('click', function (e) {
-			e.stopPropagation();
-			closeAsk();
-			onYes();
-		});
-
-		row.appendChild(no);
-		row.appendChild(yes);
-		box.appendChild(row);
-
-		askAnchor = link;
-		askYes = yes;
-		box.hidden = false;
-		place(box, link);
-		/* The word that acts takes the focus, so Escape and Return are both answers. */
-		yes.focus();
+		window.smsAsk.show(link, lines(link), 'Busk', 'bsk-ask-go', onYes);
 	}
 
 	/* --- The blind, while the cast is out ------------------------------------------------ */
@@ -244,18 +159,6 @@
 			cast(link);
 		});
 	}, true);
-
-	/* The question goes away on anything that is not it, the same way a description does. */
-	document.addEventListener('click', function (event) {
-		if (!askBox || askBox.hidden) return;
-		if (askBox.contains(event.target)) return;
-		if (askAnchor && askAnchor.contains(event.target)) return;
-		closeAsk();
-	});
-	document.addEventListener('scroll', closeAsk, true);
-	document.addEventListener('keydown', function (event) {
-		if (event.key === 'Escape') closeAsk();
-	});
 
 	/* --- remembering which boxes were left open ---------------------------------------------- */
 
