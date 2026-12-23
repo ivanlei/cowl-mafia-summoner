@@ -414,3 +414,224 @@ boolean [string] bskNotable() {
 	worth["Hammertime"] = true;                      // +300% pants power: a bigger busk
 	return worth;
 }
+
+// --- What a busk looks like -------------------------------------------------
+//
+// NAMES ARE DECODED THEN ESCAPED, which is this repository's way and is worth
+// stating because the obvious alternative is a trap. A KoL name arrives from
+// KoLmafia carrying its own entities -- the Jalapeno Saucesphere comes out with
+// an &ntilde; in it -- so a page that escapes the ampersand turns it into
+// "Jalape&ntilde;o" on screen, and a page that escapes nothing has an apostrophe
+// ending the next attribute it is written into.
+//
+// smsPlain() decodes it to the real character and smsAttr() escapes all five
+// that markup cannot hold, which works everywhere and needs no rule about which
+// quote the attribute used. It needs the page to declare a charset, which it
+// does.
+string bskName(string raw) {
+	return smsAttr(smsPlain(raw));
+}
+
+// The wiki's own search, which is how every name on these pages is linked.
+//
+// A PLAIN AMPERSAND. The entity belongs to markup, not to the URL, and a page
+// that bakes "&amp;" into the query reads the parameter as "amp;search" -- which
+// lands on the wiki's front door with nothing searched for. Whatever writes this
+// into an attribute escapes it; this returns the URL.
+string bskWiki(string name) {
+	return "https://wiki.kingdomofloathing.com/index.php?go=Go&search="
+		+ smsPlain(name).url_encode();
+}
+
+// A piece as a cell: its icon, its name, and under it where it is and what
+// getting it would cost.
+//
+// The same three parts in the same order as an effect row below -- icon, name,
+// then the quiet line that says the rest. The icon carries its descid so the
+// page's description box can raise what KoL says about it.
+string bskPieceHtml(bskPiece p) {
+	if (p.where == "nothing") return "<span class='bsk-none'>(nothing)</span>";
+
+	buffer out;
+	out.append("<span class='bsk-piece'>");
+	out.append("<span class='bsk-piece-icon'>"
+		+ "<a href='#' class='sms-desc' data-desc='" + p.it.descid
+		+ "' title='What KoL says about it'>"
+		+ "<img src='/images/itemimages/"
+		+ (p.it.image == "" ? "blank.gif" : p.it.image) + "' alt='' class='sms-img'>"
+		+ "</a></span>");
+	out.append("<span class='bsk-piece-what'>");
+	out.append("<b><a class='sms-wiki' target='_blank' rel='noreferrer' href='"
+		+ smsAttr(bskWiki(p.it.to_string())) + "'>" + bskName(p.it.to_string()) + "</a></b>");
+	out.append(" <span class='bsk-dim'>" + p.power + "</span>");
+	out.append("<div class='bsk-where'>");
+	out.append(p.where);
+	if (p.price > 0) {
+		out.append(" &middot; " + p.price + " " + (p.currency == "" ? "meat" : p.currency));
+	}
+	if (p.seller != "") out.append(" &middot; " + bskName(p.seller));
+	if (p.turns > 0) out.append(" &middot; " + p.turns + " adv");
+	if (p.reach != "") out.append(" <span class='bsk-blocked'>" + bskName(p.reach) + "</span>");
+	out.append("</div></span></span>");
+	return out.to_string();
+}
+
+// THE WHOLE LIST AS PLAIN TEXT, for the row's title.
+//
+// The lead below is one line and is cut by the browser wherever the column ends,
+// so hovering the row is how you read the rest. One effect a line, named and
+// then what it does, because a run-on of forty modifiers in a tooltip is no more
+// readable than the cut line it is explaining.
+//
+// Newlines are what a title attribute breaks on, and &#10; is how one survives
+// being written into an attribute. It is appended AFTER each part is escaped, so
+// its own ampersand is not escaped along with the text.
+string bskEffectTitle(int [effect] effects) {
+	buffer out;
+	boolean first = true;
+	foreach e, turns in effects {
+		if (!first) out.append("&#10;");
+		out.append(bskName(e.to_string()) + " " + bskTurns(turns));
+		string mods = bskEffectModText(e, 0);
+		if (mods != "") out.append(" &mdash; " + bskName(mods));
+		first = false;
+	}
+	return out.to_string();
+}
+
+// What the whole busk hands you, as one run of boxes, for the row you have not
+// opened yet.
+//
+// The summary said "10 effects" and stopped, so choosing between two busks meant
+// opening both.
+//
+// Not truncated here. The lead is one nowrap line with text-overflow: ellipsis,
+// so the browser cuts it at whatever width the column has and the whole list is
+// still in the markup for a wider window -- which a server-side cut would have
+// thrown away.
+string bskEffectLead(int [effect] effects) {
+	buffer out;
+	foreach e, turns in effects out.append(bskEffectBoxes(e));
+	return out.to_string();
+}
+
+// One effect as a ROW: its icon, its name, how many turns of it this busk hands
+// you, and what it does underneath.
+//
+// Three columns of free-standing blocks read as a wall; one column of rows reads
+// down, which is how you compare ten of them.
+//
+// THE TURN COUNT IS ALWAYS SHOWN. Written only when it was not ten, on the
+// grounds that ten is the usual answer and a column of (10) is noise -- true of a
+// block, less true of a row, where it lands in the same place every time and the
+// eye skips it until it differs. A reader comparing busks is comparing durations
+// among other things, and a number that appears only sometimes cannot be
+// compared at a glance.
+//
+// `fresh` is whether this is a list of what a busk JUST HANDED YOU rather than a
+// list of what one would. It decides one thing: whether an effect you have
+// active is dimmed and labelled.
+//
+// ON A MENU IT IS WORTH SAYING. A busk that re-ups something you already have is
+// still a busk, but it is not what you are shopping for, so the row is quietened
+// and says "(active)".
+//
+// ON A RECEIPT IT IS A LIE BY ARITHMETIC. Every effect a busk just gave you is
+// active by definition, so the whole box came out faded with "(active)" after
+// every name -- which read as a section greyed out for some reason, and was
+// exactly that, for a reason that stopped being true the moment the busk landed.
+string bskEffectHtml(effect e, int turns, boolean [string] notable, boolean fresh) {
+	boolean have = !fresh && have_effect(e) > 0;
+	boolean star = notable contains e.to_string();
+
+	// DIVS RATHER THAN A TABLE ROW, which is what lets the list flow into
+	// columns: a busk hands you up to sixteen effects and they were one column
+	// down the left third of the page, with the other two thirds empty, so
+	// reading one meant a scroll past the ones you had already read.
+	buffer out;
+	out.append("<div class='bsk-effect" + (have ? " bsk-had" : "") + (star ? " bsk-star" : "") + "'>");
+
+	out.append("<span class='bsk-effect-icon'>"
+		+ "<a href='#' class='sms-desc' data-desc='" + e.descid + "' data-desc-kind='effect'"
+		+ " title='What KoL says about it'>"
+		+ "<img src='/images/itemimages/"
+		+ (e.image == "" ? "blank.gif" : e.image) + "' alt='' class='sms-img'>"
+		+ "</a></span>");
+
+	out.append("<span class='bsk-effect-what'>");
+	// NO STAR CHARACTER. A notable effect is marked by the cell it is in being
+	// filled rather than by a character in front of its name; the row already
+	// carries the class.
+	out.append("<b><a class='sms-wiki' target='_blank' rel='noreferrer' href='"
+		+ smsAttr(bskWiki(e.to_string())) + "'>" + bskName(e.to_string()) + "</a></b>");
+	out.append(" <span class='bsk-turns'>" + bskTurns(turns) + "</span>");
+	if (have) out.append(" <span class='bsk-dim'>(active)</span>");
+	string boxes = bskEffectBoxes(e);
+	if (boxes != "") out.append("<div class='bsk-mods'>" + boxes + "</div>");
+	out.append("</span></div>");
+	return out.to_string();
+}
+
+// A list of what a busk WOULD give you, which is every list but the two
+// receipts. Under the four-argument form, because ASH resolves a call against
+// what it has already read.
+string bskEffectHtml(effect e, int turns, boolean [string] notable) {
+	return bskEffectHtml(e, turns, notable, false);
+}
+
+// A number as it reads on a row: no trailing ".0" on the whole ones, which is
+// most of them.
+string bskAmount(float v) {
+	int whole = v.to_int();
+	return whole == v ? whole.to_string() : v.to_string();
+}
+
+// --- The furniture both pages wear ------------------------------------------
+
+// THE MENU'S OWN FILENAME, in one place, because three things depend on it and
+// two of them are not the file: the result page links back to it, and
+// KoLmafia's relay menu takes the entry's name from the filename itself
+// (KoLmafiaCLI strips "relay_" and ".ash" and turns underscores into spaces).
+// So renaming the page means renaming the file and changing this line, and
+// nothing else.
+string BSK_PAGE = "relay_Beret_Busking_New.ash";
+
+// One head for the menu and the result page, which were a copy of each other.
+// One of them quietly missing the stylesheet is how a page comes out with no
+// surface at all.
+void bskHead(buffer out, string title) {
+	out.append("<html>\n<head>\n");
+	out.append("<title>" + title + "</title>\n");
+	// Names carry entities and this page's own text has em dashes in it;
+	// KoLmafia's relay server puts no charset on what it serves, so say it here
+	// or the browser guesses wrong -- and bskName() leans on this, since it
+	// decodes a name to the real character rather than passing the entity on.
+	out.append("<meta charset='utf-8'>\n");
+	out.append("<meta name='viewport' content='width=device-width, initial-scale=1'>\n");
+	// The project's one stylesheet, not a file of this page's own. Its `sms-`
+	// prefix names the project rather than the page, which is why this page's
+	// own rules live in it under a `bsk-` prefix instead of in a second file
+	// holding the same tokens and the same geometry twice.
+	out.append(smsStyleLink("sms.css") + "\n");
+	out.append("</head>\n<body>\n<div id='bsk'>\n");
+}
+
+void bskFoot(buffer out) {
+	out.append("</div>\n</body>\n</html>\n");
+}
+
+// A section of either page: KoL's blue bar with the name centred on it, and the
+// body folded away behind it.
+//
+// A <details>, so folding needs no script at all -- which is what lets the whole
+// of stage one of this page work with JavaScript turned off.
+void bskBoxStart(buffer out, string id, string title, boolean open, boolean heading) {
+	out.append("<details id='" + id + "' class='sms-box'" + (open ? " open" : "") + ">\n");
+	out.append("<summary class='sms-box-bar'>"
+		+ (heading ? "<h1>" + title + "</h1>" : title) + "</summary>\n");
+	out.append("<div class='sms-box-body'>\n");
+}
+
+void bskBoxEnd(buffer out) {
+	out.append("</div>\n</details>\n");
+}
