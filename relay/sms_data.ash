@@ -1255,3 +1255,46 @@ string smsBankFileText(int [int] bank) {
 	}
 	return out.to_string();
 }
+
+// --- A section of a page ------------------------------------------------------
+
+// KoL's blue-barred section, as a <details> so it folds. Every page here
+// divides itself with these.
+//
+// THE GAME'S OWN BAR, not a heading of our own: the bar with the section's name
+// on it in white is how KoL separates one part of a page from the next, and a
+// page of ours that invents its own heading instead is a page that does not
+// look like the game it is part of.
+//
+// HERE RATHER THAN ON A PAGE because there is more than one page now. This is a
+// four-tag shape and a class name that the stylesheet has to agree with; a
+// second copy of it is a second thing to keep in step with sms.css, and the
+// copy that drifts is the one nobody is looking at.
+//
+// A <details> and its <summary>, not the game's two-row table: the bar then
+// folds the section away by itself, with no script, and still does with
+// scripting off.
+//
+// `heading` makes the bar the page's own <h1>. A summary may hold one heading
+// element, and the box whose name IS the page's name should not carry that name
+// twice, once as a heading above the bar and once on it. So the first box on a
+// page asks for it and the rest do not.
+void smsBoxStart(buffer out, string id, string title, boolean open, boolean heading) {
+	out.append("<details id='" + id + "' class='sms-box'" + (open ? " open" : "") + ">\n");
+	out.append("<summary class='sms-box-bar'>"
+		+ (heading ? "<h1>" + title + "</h1>" : title) + "</summary>\n");
+	out.append("<div class='sms-box-body'>\n");
+}
+
+void smsBoxEnd(buffer out) {
+	out.append("</div>\n</details>\n");
+}
+
+// Whether a section opens or shuts, from the preference the browser writes as
+// you fold it. "" is never-set, which is the page's own default rather than
+// shut -- a section added later arrives open rather than silently hidden.
+boolean smsBoxOpen(string pref, boolean byDefault) {
+	string was = get_property(pref);
+	if (was == "") return byDefault;
+	return was == "true";
+}

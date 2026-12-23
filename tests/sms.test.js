@@ -339,10 +339,16 @@ check(/on\.join\(' '\)/.test(read('relay/sms.js')),
 // Every section is KoL's own box: a <details> whose <summary> is the blue bar. The bar carries
 // the NAME AND NOTHING ELSE, which is how the game writes one -- a count of what is ticked, or
 // a second line, is this page's invention in the one place it is meant to look like the game it
-// is part of. One writer builds all three, so the shape is pinned once, here.
-check(/out\.append\("<details id='" \+ id \+ "' class='sms-box'"/.test(page),
+// is part of. One writer builds every box on every page, so the shape is pinned once, here.
+//
+// THAT WRITER IS sms_data.ash's now. It was this page's, until a second page wanted the same
+// four tags and a copy each became two things to keep in step with sms.css. What is pinned did
+// not change with it: these two checks are the same assertions against the same source, read
+// out of the file that now holds it.
+const boxSrc = read('relay/sms_data.ash');
+check(/out\.append\("<details id='" \+ id \+ "' class='sms-box'"/.test(boxSrc),
 	'a box is a details, so its bar folds it with no script at all');
-const barSrc = page.match(/<summary class='sms-box-bar'>"\s*\+ \(heading \? "<h1>" \+ title \+ "<\/h1>" : title\)/);
+const barSrc = boxSrc.match(/<summary class='sms-box-bar'>"\s*\+ \(heading \? "<h1>" \+ title \+ "<\/h1>" : title\)/);
 check(barSrc !== null,
 	'and its bar holds the title, alone or as the page heading, and nothing besides');
 
