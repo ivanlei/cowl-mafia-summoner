@@ -101,14 +101,38 @@ check(js.indexOf('window.confirm') < 0, 'nothing here asks through window.confir
 check(js.indexOf("className = 'bsk-ask'") > 0, 'the question is a box of our own');
 check(read('relay/sms.css').indexOf('.bsk-ask {') > 0, 'which the stylesheet draws');
 
-// --- the buttons are the page's own ----------------------------------------------------------------
+// --- no button is left to the platform -------------------------------------------------------------
 
-// A bare <button> is the platform's, which on this page is a blue rounded pill among square
-// bordered controls.
-const buttons = page.match(/<button[^>]*>/g) || [];
-check(buttons.length > 0, 'the page has buttons');
-check(buttons.every((b) => b.indexOf("class='sms-btn'") > 0),
-	'and every one of them wears the page\u2019s own button style');
+// A bare <button> is the platform's, which inside the relay browser is a blue rounded pill
+// beside the game's own chunky square ones. KoL states its shape outright in styles.css --
+// `input.button { border: 2px black solid; ... -webkit-appearance: none }` -- and
+// appearance:none is the load-bearing line: without it Safari keeps drawing the pill and
+// ignores most of the rest.
+//
+// Every <button> on every page of this project, and the one <a> drawn as one. A class missing
+// here is a control that looks like it came from somewhere else, which nothing reports.
+const css = read('relay/sms.css');
+const drawn = ['sms-btn', 'sms-tab', 'sms-close', 'bsk-go'];
+[
+	['relay/relay_Beret_Busking_New.ash', page],
+	['relay/relay_Meowster_Thief.ash', read('relay/relay_Meowster_Thief.ash')],
+	['relay/relay_Summon_my_Summoner.ash', read('relay/relay_Summon_my_Summoner.ash')],
+	['relay/sms.js', smsjs],
+	['relay/mt.js', read('relay/mt.js')],
+	['relay/bsk.js', js]
+].forEach(([name, text]) => {
+	const buttons = text.match(/<button[^>]*>/g) || [];
+	buttons.forEach((b) => {
+		check(drawn.some((c) => b.indexOf(c) > 0), name + ' draws its button: ' + b.trim());
+	});
+});
+// The two the script builds as elements rather than as markup.
+check((js.match(/className = 'sms-btn/g) || []).length === 2,
+	'and the question box builds both of its buttons out of the same class');
+
+check(/-webkit-appearance: none/.test(css), 'the stylesheet turns the platform button off');
+check(/border: 2px solid var\(--sms-btn-edge\)/.test(css), 'and gives it KoL\u2019s 2px edge');
+check(!/\.sms-btn[^{]*\{[^}]*border-radius: [1-9]/.test(css), 'with no radius on it');
 
 console.log(failed === 0 ? 'all checks passed' : failed + ' check(s) FAILED');
 process.exit(failed === 0 ? 0 : 1);

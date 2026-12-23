@@ -31,6 +31,12 @@
 	 * beside a dark page is a hole in it. */
 	--sms-bar:     light-dark(blue, #1b347d);
 	--sms-bar-ink: light-dark(#fff, #e9ecef);
+	/* KoL's own button edge, which its styles.css states outright as `border: 2px black
+	 * solid`. Black is right on its white page and invisible on a dark one, so dark mode
+	 * takes the heaviest grey that still reads as an edge rather than as text. */
+	--sms-btn-edge: light-dark(#000, #8b949e);
+	/* And `input.button:active { background-color: #ccc; }`, which is the press. */
+	--sms-btn-down: light-dark(#ccc, #343a44);
 }
 
 /* The hidden attribute is how everything on this page shows and hides -- rows, the tally's
@@ -70,42 +76,86 @@ body {
 	gap: 10px;
 	margin: 0 0 8px;
 }
-.sms-find input {
+/* EVERY BOX YOU TYPE IN HAS AN EDGE, said once rather than per control.
+ *
+ * Left to the platform a text box is white on white in light mode and an edgeless patch of
+ * the page in dark, where it reads as a gap between two labels rather than as somewhere to
+ * type. A select keeps its arrow and is still obviously a control; a bare text box has
+ * nothing at all.
+ *
+ * It was three near-identical copies, one per place a box happened to be added, so the
+ * fourth box anybody adds had none -- which is exactly what happened to the busking page's
+ * Max price. One rule, matched on what the control IS, so a box added anywhere on any of
+ * these pages is drawn without anyone remembering to.
+ *
+ * Square, like the buttons and like KoL's own fields. */
+input[type="text"],
+input[type="search"],
+input[type="number"],
+input[type="password"] {
 	font: inherit;
 	padding: 3px 6px;
-	min-width: 18em;
 	color: var(--sms-ink);
 	background: var(--sms-page);
 	border: 1px solid var(--sms-edge);
-	border-radius: 3px;
+	border-radius: 0;
+	-webkit-border-radius: 0;
 }
+/* Which box has the keyboard, said plainly: a page can have several, and the answer is
+   otherwise a caret somewhere off the side of it. */
+input[type="text"]:focus,
+input[type="search"]:focus,
+input[type="number"]:focus,
+input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
+
+/* What the find box alone wants: room for a phrase. */
+.sms-find input { min-width: 18em; }
 /* The Value column's two numbers and its tick, in the same row as the find box. A number field
  * sized to its content rather than to the browser's default, which is wide enough for a postcode
  * and makes three small settings look like a form. */
 .sms-set { white-space: nowrap; color: var(--sms-note); }
 .sms-set input[type=number] {
-	font: inherit;
 	width: 5em;
 	padding: 3px 4px;
 	margin: 0 2px;
 	text-align: right;
-	color: var(--sms-ink);
-	background: var(--sms-page);
-	border: 1px solid var(--sms-edge);
-	border-radius: 3px;
 }
 .sms-set-tick { cursor: pointer; }
 
-.sms-btn {
+/* A BUTTON LOOKS LIKE KoL'S, which is not a matter of taste: these pages are read inside
+ * the relay browser, beside the game's own, and a rounded hairline control among the
+ * game's chunky square ones reads as something that does not belong to the page.
+ *
+ * The shape is KoL's own, copied out of its styles.css rather than from a screenshot:
+ *
+ *     input.button { border: 2px black solid; font-weight: bold; background: #FFFFFF;
+ *                    color: #000000; -webkit-appearance: none; -webkit-border-radius: 0; }
+ *     input.button:active { background-color: #ccc; }
+ *
+ * appearance:none is the load-bearing line, and both spellings of it are needed. Without
+ * it Safari keeps drawing the platform's pill and ignores most of the rest -- which is how
+ * these came to be blue rounded buttons in the first place.
+ *
+ * The colours go through the page's tokens rather than being KoL's literals, so they are
+ * KoL's exactly in light mode and legible in dark, where black on black is nothing. */
+.sms-btn,
+.sms-tab,
+.bsk-go {
 	font: inherit;
-	padding: 3px 9px;
+	font-weight: bold;
+	padding: 2px 9px;
 	cursor: pointer;
 	color: var(--sms-ink);
-	background: var(--sms-panel);
-	border: 1px solid var(--sms-edge);
-	border-radius: 3px;
+	-webkit-text-fill-color: var(--sms-ink);
+	background: var(--sms-page);
+	border: 2px solid var(--sms-btn-edge);
+	border-radius: 0;
+	-webkit-border-radius: 0;
+	-webkit-appearance: none;
+	appearance: none;
 }
-.sms-btn:hover { background: var(--sms-hover); }
+.sms-btn:hover, .sms-tab:hover, .bsk-go:hover { background: var(--sms-panel); }
+.sms-btn:active, .sms-tab:active, .bsk-go:active { background: var(--sms-btn-down); }
 .sms-said { color: var(--sms-note); margin: 0 0 8px; min-height: 1.2em; }
 .sms-said.sms-bad-said { color: var(--sms-bad); }
 .sms-said.sms-ok-said { color: var(--sms-ok); }
@@ -367,19 +417,14 @@ body {
 /* The two price sources, one tab each. Built like .sms-btn rather than as a new kind of control,
    and marked by aria-selected, which is the state the control actually has: these are tabs. */
 .sms-tabs { display: flex; gap: 4px; margin: 0 0 6px; }
+/* Shape and edge from the button rule above; what is a tab's own is that an unselected one
+   is quiet. The text fill goes beside every colour this page sets on text, for the reason
+   .sms-none states: a fill is what actually paints glyphs, and something in iPadOS Safari's
+   stack sets one. */
 .sms-tab {
-	font: inherit;
-	padding: 2px 10px;
-	cursor: pointer;
 	color: var(--sms-note);
-	/* Beside every colour this page sets on text, for the reason .sms-none states: a text fill
-	   is what actually paints glyphs, and something in iPadOS Safari's stack sets one. */
 	-webkit-text-fill-color: var(--sms-note);
-	background: var(--sms-panel);
-	border: 1px solid var(--sms-edge);
-	border-radius: 3px;
 }
-.sms-tab:hover { background: var(--sms-hover); }
 .sms-tab[aria-selected="true"] {
 	color: var(--sms-ink);
 	-webkit-text-fill-color: var(--sms-ink);
@@ -596,26 +641,11 @@ body {
 /* A control and its own label are one thing and do not come apart at a line end. */
 .bsk-controls label { white-space: nowrap; }
 
-/* A TEXT BOX HAS TO LOOK LIKE ONE WHEN THE PAGE IS DARK. Left to the platform it is a
- * white-on-white field in light mode and an edgeless patch of the page in dark — the Max
- * price box read as a gap between two labels rather than as somewhere to type. A select
- * keeps its arrow and so is still obviously a control; a bare text box has nothing.
- *
- * Built from .sms-btn's three values, because a box you type in and a button you press are
- * the same kind of object on this page and should have the same edge. */
+/* The edge is the project's, up by .sms-find; these two rows want only a tighter box. */
 .bsk-controls select,
 .bsk-controls input[type="text"] { font: inherit; font-size: 13px; }
 
-.bsk-controls input[type="text"] {
-	background: var(--sms-page);
-	border: 1px solid var(--sms-edge);
-	border-radius: 3px;
-	color: var(--sms-ink);
-	padding: 2px 5px;
-}
-/* Which of the two boxes has the keyboard, said plainly: they sit in different rows and
- * the answer is otherwise a caret somewhere off the side of the page. */
-.bsk-controls input[type="text"]:focus { border-color: var(--sms-big); outline: none; }
+.bsk-controls input[type="text"] { padding: 2px 5px; }
 
 .bsk-dim { color: var(--sms-note); font-weight: normal; }
 .bsk-none { color: var(--sms-note); font-style: italic; }
@@ -835,17 +865,15 @@ body {
 .bsk-log li { margin-bottom: 2px; }
 
 /* The one pressable thing in a row, which has to read as pressable without being a <button>:
- * it is a link, because with no script the whole cast is three ordinary pages. */
+ * it is an <a>, because what it carries is a URL and the script is what turns following it
+ * into a question. Shape and edge from the button rule above, so it reads as the same kind
+ * of control as the two it sits among; what is its own is that it is smaller, since there
+ * is one on every row of a long list, and that it is not underlined. */
 .bsk-go {
-	background: var(--sms-panel);
-	border: 1px solid var(--sms-edge);
-	color: var(--sms-big);
-	-webkit-text-fill-color: var(--sms-big);
 	font-size: 12px;
-	padding: 1px 7px;
+	padding: 1px 6px;
 	text-decoration: none;
 }
-.bsk-go:hover { background: var(--sms-hover); }
 
 /* --- Asking before it spends -------------------------------------------------------- */
 
@@ -881,6 +909,7 @@ body {
 .bsk-ask-go {
 	color: var(--sms-bad);
 	-webkit-text-fill-color: var(--sms-bad);
+	/* border-COLOR, so the 2px KoL edge above is kept and only its colour changes. */
 	border-color: var(--sms-bad);
 }
 
