@@ -37,6 +37,12 @@
 	--sms-btn-edge: light-dark(#000, #8b949e);
 	/* And `input.button:active { background-color: #ccc; }`, which is the press. */
 	--sms-btn-down: light-dark(#ccc, #343a44);
+	/* A field's edge is the button's, for the same reason: left to the platform a text box
+	 * gets `2px inset` grey, and `inset` is a bevel rather than a line -- its top and left
+	 * sides are painted DARKER than the colour given, which on a black page is near enough
+	 * to nothing. Measured in a real WebKit, which is what these are read in:
+	 * `2px inset rgb(128,128,128)`. A uniform line beats it on every side. */
+	--sms-field-edge: var(--sms-btn-edge);
 }
 
 /* The hidden attribute is how everything on this page shows and hides -- rows, the tally's
@@ -97,7 +103,7 @@ input[type="password"] {
 	padding: 3px 6px;
 	color: var(--sms-ink);
 	background: var(--sms-page);
-	border: 1px solid var(--sms-edge);
+	border: 1px solid var(--sms-field-edge);
 	border-radius: 0;
 	-webkit-border-radius: 0;
 }
