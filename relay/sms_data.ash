@@ -775,7 +775,14 @@ void smsZoneMap(boolean [monster, string] zones, boolean [monster, string] group
 		foreach mon, rate in appearance_rates(place) {
 			if (rate <= 0.0) continue;
 			if (mon == $monster[none]) continue;
-			zones[mon, place.to_string()] = true;
+			// Decoded here, at the one place a location's NAME enters the page, rather
+			// than at each of the four that print or search it: KoLmafia stores these as
+			// the game writes them, so "LavaCo&trade; Lamp Factory" went into the Where
+			// column, into the panel's zone list and into the find box exactly like that
+			// on both pages. The group CODE beside it is deliberately left alone -- it is
+			// looked up against the cached zone tree, which stores whatever KoLmafia
+			// handed over, and a decoded code would match nothing in it.
+			zones[mon, smsPlain(place.to_string())] = true;
 			if (place.zone != "") groups[mon, place.zone] = true;
 		}
 	}
