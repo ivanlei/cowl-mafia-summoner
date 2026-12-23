@@ -67,9 +67,6 @@ body {
  * the same table geometry, maintained three times and drifting from the first time any was
  * touched. */
 #sms, #mt, #bsk { max-width: 1100px; margin: 0 auto; }
-/* The page's name is the bar of its first box, as an h1 so the page still has one heading --
- * see smsBoxStart. It takes the bar's own type rather than a heading's: a bar is a bar. */
-#sms h1, #mt h1, #bsk h1 { font: inherit; margin: 0; }
 .sms-note { color: var(--sms-note); margin: 0 0 8px; }
 .sms-found { color: var(--sms-ink); }
 
@@ -179,8 +176,17 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
  * KoLmafia preference rather than in this browser. */
 .sms-box { margin: 0 0 10px; }
 /* Every bar on the page is one height and one weight, including the one that is an h1: a
- * section's name is not more or less important for being the page's name too. */
-.sms-box > summary > h1 { display: inline; }
+ * section's name is not more or less important for being the page's name too. The page's name IS
+ * the bar of its first box -- an h1 so the page still has one heading -- and it takes the bar's
+ * own type rather than a heading's, because a bar is a bar.
+ *
+ * ON THE BOX, NOT ON THE PAGE. This was `#sms h1, #mt h1, #bsk h1`, a list of page ids that a
+ * fourth page had to know to join -- and the one that did not came out at 26px in a 13px bar,
+ * with the browser's own h1 margins making that bar half again as tall as every other. Nothing
+ * said so: the rule above it claimed one height and one weight, and read as though it delivered
+ * them. Every h1 any page here writes is this one, written by smsBoxStart, so the box is where
+ * the rule belongs and no page can be left out of it again. */
+.sms-box > summary > h1 { display: inline; font: inherit; margin: 0; }
 
 /* The bar.
  *
