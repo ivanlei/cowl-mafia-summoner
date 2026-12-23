@@ -897,6 +897,88 @@ to `bsk_prefs.ash` as a section opens or shuts. The five above are the page's
 settings rather than the browser's, so they are not named for the relay at
 all.
 
+## Maximizer
+
+KoLmafia's Modifier Maximizer has a window in the Swing client and a `maximize`
+command in the gCLI, and nothing in the relay browser. This is that window,
+drawn where you are playing: an expression, the equipment scope, the price
+controls, the eight filters, and the list of suggestions with its two buttons.
+
+Nothing here maximizes anything. ASH's `maximize()` runs KoLmafia's own Java
+maximizer — the same code the window and the command run — and hands back the
+rows the window would list. The page carries them to the browser and sends your
+clicks back.
+
+### What it adds to the window
+
+Three things the maximizer does not tell a caller, worked out in
+`relay/mxr_relay.ash`:
+
+**Which toggle a suggestion belongs under.** `maximize()` returns seven fields
+and not one of them is which filter produced the row, so the row's *verb* is
+read instead — the same word KoLmafia's own filter switches on. It is the verb
+of the **last** step of the command, because a chain is acquisition and then
+action: the first word of `make X;use 1 X` is about shopping, not about the
+row.
+
+**Which suggestions *Equip All* may run.** An allowlist of two verbs, `equip`
+and `familiar`, so it fails closed. The obvious rule — an effect boost is not
+equipment, and neither is the Horsery — lets `boombox`, `mcd` and `absorb`
+through as equipment. A button labelled Equip All should not be the thing that
+changes your Mind Control Device, burns one of the day's eleven song changes,
+or eats an item.
+
+**Which suggestion a row number means.** The browser sends row numbers, never
+commands; the commands come from the file the last maximize wrote. So the most
+any page in your browser can get out of the exec endpoint is a suggestion the
+maximizer has already made, and only with the password hash a page KoLmafia
+drew for you carries.
+
+### One box, not a field and a dropdown
+
+The expression is `relay/sms_combo.js`'s box in its **free** mode: what you
+type is the answer, and the list under it is a shortcut to something you typed
+before. Focus shows the whole list rather than what matches what is already in
+the box, and Enter maximizes unless you have arrowed into the list.
+
+It is not a `<datalist>`, which is what this started as and which was the wrong
+tool twice over: a datalist filters its options against whatever is already in
+the box — and the box opens holding your most recent expression, so ten entries
+showed as the two that happened to contain it — and Safari draws its popup in
+the wrong place entirely when the page is inside a frame, which in the relay
+browser it always is.
+
+### What it will not tell you
+
+**Why a refusal was refused.** A command that fails tells ASH `false` and
+nothing else; KoLmafia's own words go to the gCLI, which has no log of its own
+and nothing in ASH reads. The only way back to them is the mirror the gCLI can
+be pointed at — and KoLmafia keeps exactly **one** mirror for the whole
+process, so a page that opened its own would silently take it away from
+anything else using it. So a refused maximize says that it was refused, a
+command that would not run names itself, and the reason stays in the gCLI.
+
+### What it remembers
+
+`mxrEquipmentScope`, `mxrPriceLevel` and `mxrMaxPrice` are this page's own
+three, written when you maximize. Each is unset until then, which is what makes
+it fall through to the maximizer's own `maximizerEquipmentScope`,
+`maximizerPriceLevel` and `maximizerMaxPrice` — the values *Preferences →
+Maximizer* sets and the window opens with. Writing those from here would change
+what the window opens with next time, so this page never does.
+
+`maximizerLastFilters` and `maximizerMRUList` **are** shared with the window, on
+purpose. It reads the filters when it opens and writes them on every change, so
+this page doing the same keeps the two in step; and `maximize()` adds every
+expression to the recent list whoever called it, so the window's dropdown and
+this page's list are one list without either side arranging it.
+
+`mxrGroups` is whether the suggestions are grouped by kind at all. `relayMxrControls`,
+`relayMxrResults` and `relayMxrCollapsed` are which sections and which groups
+you left open — they carry the `relay` prefix the other pages' folds do because
+they are the same kind of thing, written the same way: the browser posts them to
+`mxr_prefs.ash` as something opens or shuts.
+
 ## Checking it
 
 ```

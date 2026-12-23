@@ -1015,3 +1015,206 @@ select.smscombo-source {
 	font-size: 11px;
 	padding: 3px 4px;
 }
+
+/* --- The Maximizer page -----------------------------------------------------
+ *
+ * The controls inside its first section and the suggestions inside its second.
+ * The sections themselves, the buttons and the expression box are all above. */
+:root {
+	--mxr-status:      light-dark(#cfdeff, #1d2b4d);
+	--mxr-status-warn: light-dark(#ffe2e2, #3a2222);
+}
+
+.mxr-page {
+	margin: 0 auto;
+	max-width: 560px;
+}
+
+.mxr-expr {
+	display: flex;
+	gap: 4px;
+	margin-bottom: 6px;
+}
+
+/* THE BOX TAKES THE ROW, which the combo's own rules cannot know: 22em is
+ * right for a box floating in a sentence and wrong for the one control of a
+ * row with a button on the end of it. The list gets the same width so the two
+ * edges line up.
+ *
+ * min-width:0 on the wrapper because a flex item will not shrink below the
+ * width of what is inside it otherwise, and what is inside it is a text box
+ * with a width of its own. */
+.mxr-expr .smscombo {
+	display: block;
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.mxr-expr .smscombo-box,
+.mxr-expr .smscombo-list {
+	box-sizing: border-box;
+	width: 100%;
+}
+
+/* The window's two rows of equipment and price controls, as cells of one grid
+ * so the price field sits under "on hand" and the levels under the rest. */
+.mxr-grid {
+	align-items: center;
+	display: grid;
+	gap: 2px 8px;
+	grid-template-columns: auto auto auto auto;
+	justify-content: start;
+	margin-bottom: 4px;
+}
+
+.mxr-levels {
+	grid-column: span 2;
+}
+
+.mxr-levels .mxr-pick + .mxr-pick {
+	margin-left: 8px;
+}
+
+.mxr-label {
+	color: var(--sms-ink);
+	font-weight: bold;
+}
+
+.mxr-pick {
+	white-space: nowrap;
+}
+
+.mxr-price {
+	width: 80px;
+}
+
+.mxr-filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 8px;
+	margin-bottom: 8px;
+}
+
+/* All and None are smaller than the page's other buttons. They are a shortcut
+ * for the eight boxes beside them rather than an action, which is what the
+ * smaller size is saying; at the full size they pushed the eighth filter onto
+ * a line of its own. */
+.mxr-filters button.mxr-small {
+	font-size: 11px;
+	padding: 1px 6px;
+}
+
+.mxr-status {
+	background: var(--mxr-status);
+	border: 1px solid var(--sms-bar);
+	margin-bottom: 4px;
+	padding: 3px 6px;
+	/* A reason goes on a line under ours, and it is one line of its own however
+	 * long it is: the box is as wide as the page and a reason can be a
+	 * sentence. */
+	white-space: pre-line;
+}
+
+.mxr-status.mxr-warn {
+	background: var(--mxr-status-warn);
+	border-color: var(--sms-bad);
+}
+
+.mxr-rows {
+	border-collapse: collapse;
+	width: 100%;
+}
+
+.mxr-rows td {
+	border-bottom: 1px solid var(--sms-edge);
+	padding: 2px 3px;
+	vertical-align: middle;
+}
+
+.mxr-rows td.mxr-check,
+.mxr-rows td.mxr-icon {
+	width: 20px;
+}
+
+.mxr-rows td.mxr-score {
+	font-weight: bold;
+	text-align: right;
+	white-space: nowrap;
+}
+
+/* Rows the maximizer lists without anything to run -- gear you are already
+ * wearing, its notes about where it stopped -- greyed as the window greys
+ * them. */
+.mxr-rows tr.mxr-inert td {
+	color: var(--sms-note);
+}
+
+.mxr-after {
+	color: var(--sms-ink);
+}
+
+/* ONE ROW ABOVE THE LIST AND ONE BELOW, so the pair is near whichever end of it
+ * you are reading; see mxr.js. The row above wants a gap over the status line
+ * and the one below wants a gap under the last suggestion, which is the same
+ * margin either way. */
+.mxr-actions {
+	display: flex;
+	gap: 4px;
+	justify-content: flex-end;
+	margin: 6px 0;
+}
+
+/* WITH NOTHING BETWEEN THEM THERE IS ONLY ONE ROW. Before you have maximized
+ * anything the two rows sit against each other, which reads as the page having
+ * drawn its buttons twice rather than as a list with its buttons at both ends.
+ * mxr.js sets this on the lower row while the list is empty; the upper one
+ * stays, so the pair does not move when rows arrive. */
+.mxr-actions.mxr-spare {
+	display: none;
+}
+
+/* The group headings: one section per top-level toggle. See mxr.js for how a
+ * row is sorted into one, and mxr_relay.ash's mxrKind() for why it has to be
+ * worked out rather than asked for.
+ *
+ * A heading is a button because that is what it does -- it opens and shuts the
+ * rows under it -- and a button can be reached by the keyboard and says
+ * aria-expanded without any help. */
+.mxr-group td {
+	border-top: 1px solid var(--sms-edge);
+	padding: 4px 0 2px;
+}
+
+.mxr-group:first-child td {
+	border-top: 0;
+}
+
+/* DELIBERATELY NOT THE HOUSE BUTTON, which is why it carries no sms-btn and
+ * why the browser's own button is reset here instead. A heading that looks
+ * like Equip All reads as something to do rather than as a fold, and eight of
+ * them turn a list of suggestions into eight panels. */
+.mxr-rows button.mxr-groupname {
+	appearance: none;
+	-webkit-appearance: none;
+	background: none;
+	border: 0;
+	border-radius: 0;
+	color: var(--sms-ink);
+	cursor: pointer;
+	font: inherit;
+	font-weight: bold;
+	padding: 1px 2px;
+	text-align: left;
+}
+
+/* The caret is the state, so it keeps the ink; the count is a detail and steps
+ * back from it. */
+.mxr-caret {
+	display: inline-block;
+	width: 1em;
+}
+
+.mxr-count {
+	color: var(--sms-note);
+	font-weight: normal;
+}

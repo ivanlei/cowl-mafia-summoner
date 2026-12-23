@@ -247,3 +247,52 @@ string mxrKind(effect eff, item it, skill sk, string command) {
 
 	return "other";
 }
+
+// --- Folds --------------------------------------------------------------------
+
+// KEYED, NOT TITLED, and carrying the `relay` prefix the other pages' folds do,
+// because they are the same kind of thing written the same way: the browser
+// posts them to mxr_prefs.ash as a section opens or shuts. A title that changes
+// would otherwise lose everybody's folds, and a key that reads nothing like the
+// title is worse than one that reads a little like it.
+//
+// HERE RATHER THAN ON THE PAGE, for the one reason the sibling pages hold theirs
+// in a library: the page has a main() of its own, so the save endpoint cannot
+// import it.
+string MXR_PREF_CONTROLS = "relayMxrControls";
+string MXR_PREF_RESULTS = "relayMxrResults";
+
+// WHICH GROUPS INSIDE THE RESULTS ARE SHUT, as a comma-separated list of kinds.
+// What is SHUT is what gets stored, not what is open: an empty setting is then
+// the list as it has always been, and a group added here later arrives open
+// rather than silently hidden.
+string MXR_PREF_COLLAPSED = "relayMxrCollapsed";
+
+// --- What the page opens with ---------------------------------------------------
+
+string mxrPageJson() {
+	buffer out;
+	out.append("{");
+	// The endpoints want it back, and only a page KoLmafia drew for you has it.
+	out.append("\"pwd\":" + mxrQuoted(my_hash()) + ",");
+	out.append("\"settings\":" + mxrSettingsNow().mxrSettingsJson() + ",");
+	out.append("\"collapsed\":" + mxrQuoted(get_property(MXR_PREF_COLLAPSED)) + ",");
+	out.append("\"groups\":" + (mxrGroups() ? "true" : "false") + ",");
+	out.append("\"filterNames\":[");
+	foreach i, name in mxrFilterNames() {
+		if (i > 0) out.append(",");
+		out.append(mxrQuoted(name));
+	}
+	out.append("],");
+	// Most recent first, as the window's dropdown lists them.
+	out.append("\"recent\":[");
+	boolean first = true;
+	foreach i, expr in split_string(get_property("maximizerMRUList"), ";") {
+		if (expr == "") continue;
+		if (!first) out.append(",");
+		first = false;
+		out.append(mxrQuoted(expr));
+	}
+	out.append("]}");
+	return out.to_string();
+}
