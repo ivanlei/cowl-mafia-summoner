@@ -7,7 +7,7 @@ purpose, beside the three ways of doing it: what it drops, where it lives,
 whether a fax bot carries it, whether a wish can name it, and whether the Mimic
 DNA Bank will hand you an egg of it.
 
-**Burgle my Beagle** lists every item a Cat Burglar could steal, one row per
+**Meowster Thief** lists every item a Cat Burglar could steal, one row per
 drop, ranked by what a heist is worth spending on. Same data module, same
 stylesheet, a different question — see its own section below.
 
@@ -25,8 +25,8 @@ command for installing a script project, which a terminal has no idea about:
 git checkout https://github.com/ivanlei/cowl-mafia-summoner
 ```
 
-It arrives in the relay menu as **Summon my Summoner** and **Burgle my
-Beagle** — mafia makes one entry per `relay_*.ash`, naming it after the file.
+It arrives in the relay menu as **Summon my Summoner** and **Meowster
+Thief** — mafia makes one entry per `relay_*.ash`, naming it after the file.
 There is no build step and no CDN — but one other project comes along with
 it. `dependencies.txt` at the root names `libraryaddict/KolItemPrices`, which
 mafia reads on checkout and again whenever that file changes in an update, so
@@ -599,7 +599,7 @@ What it stores, in `data/sms_bank.txt`, is numbers: a monster id and how many
 samples it still needs. The page's **donate** list — which is the contents of
 *your* egg — is never parsed, never cached and never shown.
 
-## Burgle my Beagle
+## Meowster Thief
 
 The Cat Burglar earns a heist for every 10 combat wins, then 20, then 40, 80,
 160, 320 — and a heist **ignores the drop rate entirely**: you pick an item off
@@ -655,7 +655,7 @@ the Palindome"). The take- ticks are ANDed over a row's own doubts instead: a
 quest item that is also pickpocket-only needs **both** ticked before the page
 will claim it, because showing it on one would be the page claiming more than
 you asked it to. That is why the two live in separate attributes with separate
-predicates, pinned against each other in `tests/bmb.test.js`.
+predicates, pinned against each other in `tests/mt.test.js`.
 
 ### The columns
 
@@ -744,16 +744,16 @@ and mimic.
 
 | preference | what it holds |
 |---|---|
-| `bmbHeaderOpen`, `bmbTakesOpen`, `bmbFiltersOpen`, `bmbDropsOpen` | which boxes were left open |
-| `bmbFilterTicks` | the ticked filters, as their tokens separated by spaces |
-| `bmbItemBonus` | the *+item* figure |
-| `bmbHeists` | the number of heists, once you have typed over the prefill |
-| `bmbPriceSource` | `irrat` or `mafia` |
-| `bmbTakeFixed`, `bmbTakePickpocket`, `bmbTakeQuest`, `bmbTakeConditional`, `bmbTakeNoPickpocket`, `bmbTakeUltraRare` | each take- tick, one preference each |
+| `mtHeaderOpen`, `mtTakesOpen`, `mtFiltersOpen`, `mtDropsOpen` | which boxes were left open |
+| `mtFilterTicks` | the ticked filters, as their tokens separated by spaces |
+| `mtItemBonus` | the *+item* figure |
+| `mtHeists` | the number of heists, once you have typed over the prefill |
+| `mtPriceSource` | `irrat` or `mafia` |
+| `mtTakeFixed`, `mtTakePickpocket`, `mtTakeQuest`, `mtTakeConditional`, `mtTakeNoPickpocket`, `mtTakeUltraRare` | each take- tick, one preference each |
 
 Each take- tick gets its own preference rather than a line of JSON for the same
 reason the sibling page's eight are named: a tick you can read in a settings file
-and set from the CLI is a tick you can script around. `relay/bmb_prefs.ash`
+and set from the CLI is a tick you can script around. `relay/mt_prefs.ash`
 saves them, and like `sms_prefs.ash` it **never takes a preference name from the
 request** — every field is read by name and checked before it is written.
 
@@ -803,14 +803,14 @@ apart — and checks over the real catalogue that a price saying it came from
 the mall came from the mall and one saying autosell came from autosell, which
 is how the fallback order would go wrong if it ever did.
 
-Burgle my Beagle has two of its own:
+Meowster Thief has two of its own:
 
 ```
-call scripts/bmb_data.test.ash
+call scripts/mt_data.test.ash
 ```
 
 ```
-node tests/bmb.test.js
+node tests/mt.test.js
 ```
 
 The ASH half pins the heist rules against KoLmafia's live data — that a
@@ -820,14 +820,14 @@ and so is not quietly covered by the boss exclusion, that the doubts come out
 space-separated with no space at either end, and that a monster with nothing
 takeable gets no entry, so a row can never point at a monster the page did not
 write out. It writes nothing, so it is safe inside the KoLmafia playing the day
-— which is why the 10/20/40 doubling is tested through `bmbHeistsFromCharge`
+— which is why the 10/20/40 doubling is tested through `mtHeistsFromCharge`
 rather than by setting `_catBurglarCharge`.
 
 The node half pins the take- tick rule (the AND, including both ways a row with
 two doubts can be half-ticked), the two flags that opt out of +item, and the
 ranking's claim that rare-and-expensive outranks both expensive-and-common and
 rare-and-worthless. It also reads the six ticks **out of the page** and checks
-each one's `data-field` against the token `bmbDoubts` writes, because `bmb.js`
+each one's `data-field` against the token `mtDoubts` writes, because `mt.js`
 joins `hr-` to that field: the ultra-rare tick was written `data-field="ur"`
 against rows carrying `hr-ultrarare`, which hid all fourteen of them with no
 error anywhere, and this test is what found it.

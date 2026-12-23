@@ -1,4 +1,4 @@
-/* bmb.js -- Burgle my Beagle: the take- ticks, the four numbers, sorting, and the panel.
+/* mt.js -- Meowster Thief: the take- ticks, the four numbers, sorting, and the panel.
  *
  * Loaded after sms.js, which carries smsPure: both pages read a packed drop, price it and write
  * a number of Meat through exactly the same code, so they cannot come to different views of the
@@ -16,8 +16,8 @@
  * this file on its own: in a browser sms.js has already run and left the global behind, and under
  * node nothing is global and the module has to be asked for by name. Written as one expression
  * because the alternative -- reading a global from inside the functions -- is a ReferenceError
- * the moment a test calls one of them, which is how it read before tests/bmb.test.js existed. */
-var bmbPure = (function (smsPure) {
+ * the moment a test calls one of them, which is how it read before tests/mt.test.js existed. */
+var mtPure = (function (smsPure) {
 	'use strict';
 
 	/* The take- ticks, and they are ANDed.
@@ -139,25 +139,25 @@ var bmbPure = (function (smsPure) {
 }(typeof smsPure !== 'undefined' ? smsPure
 	: (typeof require === 'function' ? require('./sms.js') : null)));
 
-if (typeof module !== 'undefined' && module.exports) module.exports = bmbPure;
+if (typeof module !== 'undefined' && module.exports) module.exports = mtPure;
 
-if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (function () {
+if (typeof document !== 'undefined' && document.getElementById('mt-body')) (function () {
 	'use strict';
 
-	var body = document.getElementById('bmb-body');
+	var body = document.getElementById('mt-body');
 	var rows = Array.prototype.slice.call(body.querySelectorAll('.sms-row'));
-	var find = document.getElementById('bmb-find');
+	var find = document.getElementById('mt-find');
 	var found = document.querySelector('.sms-found');
-	var empty = document.getElementById('bmb-empty');
-	var modal = document.getElementById('bmb-modal');
-	var modalBody = document.getElementById('bmb-modal-body');
-	var itemIn = document.getElementById('bmb-item');
-	var heistsIn = document.getElementById('bmb-heists');
-	var mafiaIn = document.getElementById('bmb-mafia-prices');
+	var empty = document.getElementById('mt-empty');
+	var modal = document.getElementById('mt-modal');
+	var modalBody = document.getElementById('mt-modal-body');
+	var itemIn = document.getElementById('mt-item');
+	var heistsIn = document.getElementById('mt-heists');
+	var mafiaIn = document.getElementById('mt-mafia-prices');
 
 	/* The four boxes, by the field each one is remembered in. */
 	var BOXES = {
-		head: 'bmb-header', takes: 'bmb-takes', filters: 'bmb-filters', drops: 'bmb-drops'
+		head: 'mt-header', takes: 'mt-takes', filters: 'mt-filters', drops: 'mt-drops'
 	};
 
 	var esc = smsPure.esc;
@@ -175,7 +175,7 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 	var mons = null;
 	function monFor(tr) {
 		if (mons === null) {
-			var tag = document.getElementById('bmb-mons');
+			var tag = document.getElementById('mt-mons');
 			try {
 				mons = JSON.parse(tag.textContent);
 			} catch (err) {
@@ -215,14 +215,14 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 		};
 	}
 
-	/* The take- ticks as a set, for bmbPure.allowed. */
+	/* The take- ticks as a set, for mtPure.allowed. */
 	function ticked() {
 		var on = {};
-		Array.prototype.forEach.call(document.querySelectorAll('.bmb-take'), function (box) {
+		Array.prototype.forEach.call(document.querySelectorAll('.mt-take'), function (box) {
 			if (box.checked) on['hr-' + box.getAttribute('data-field')] = true;
 		});
 		/* The tick's field and the row's token are spelt the same but for the prefix, which is
-		 * what tests/bmb.test.js pins: the page writes hr-fixed on a row and data-field="fixed"
+		 * what tests/mt.test.js pins: the page writes hr-fixed on a row and data-field="fixed"
 		 * on the tick, and a drifting pair would hide every row of a category in silence. */
 		return on;
 	}
@@ -238,15 +238,15 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 			var tr = rows[i];
 			var d = tr._d;
 			if (!d) continue;
-			var chance = bmbPure.heistChance(d.flag, d.rate, opt.item);
+			var chance = mtPure.heistChance(d.flag, d.rate, opt.item);
 			var each = d.each > 0 ? d.each : 1;
 			var price = smsPure.priceAt(d, opt.source);
-			var saved = chance === null ? null : bmbPure.turnsSaved(chance, each);
+			var saved = chance === null ? null : mtPure.turnsSaved(chance, each);
 
 			tr._rate = chance === null ? -1 : chance * 100;
 			tr._each = price;
 			tr._worth = price * opt.heists;
-			tr._score = bmbPure.worthStealing(price, chance, each);
+			tr._score = mtPure.worthStealing(price, chance, each);
 
 			/* A rate nobody has measured reads as an em dash, never as 0: 0% says "this never
 			 * falls", and the truth is that nobody has counted. */
@@ -265,7 +265,7 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 			if (tr._score > 0) {
 				tr.cells[COLUMN.score].innerHTML = '<span title="'
 					+ esc(smsPure.meatText(price)) + ' Meat, and '
-					+ esc(bmbPure.savedText(saved)) + ' fights saved">'
+					+ esc(mtPure.savedText(saved)) + ' fights saved">'
 					+ esc(smsPure.meatText(tr._score)) + '</span>';
 			} else {
 				tr.cells[COLUMN.score].innerHTML = '<span class="sms-none">&mdash;</span>';
@@ -301,7 +301,7 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 			 * willing to CLAIM the row at all, where the filters only decide whether this
 			 * reader wants to look at it. An empty table means something different depending
 			 * on which of the two emptied it, and the line below says which. */
-			var ok = bmbPure.allowed(tr._h, on);
+			var ok = mtPure.allowed(tr._h, on);
 			if (!ok) hiddenByTick += 1;
 			if (ok) ok = want.n === 0 || smsPure.matches(tr._f, want.groups);
 			if (ok && needle !== '') ok = tr._s.indexOf(needle) >= 0;
@@ -370,12 +370,12 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 
 	function saveNow() {
 		var opt = options();
-		var url = '/bmb_prefs.ash?pwd=' + encodeURIComponent(bmbPwd)
+		var url = '/mt_prefs.ash?pwd=' + encodeURIComponent(mtPwd)
 			+ '&ticks=' + encodeURIComponent(tickedNow())
 			+ '&item=' + encodeURIComponent(String(opt.item))
 			+ '&heists=' + encodeURIComponent(String(opt.heists))
 			+ '&source=' + encodeURIComponent(opt.source);
-		Array.prototype.forEach.call(document.querySelectorAll('.bmb-take'), function (box) {
+		Array.prototype.forEach.call(document.querySelectorAll('.mt-take'), function (box) {
 			url += '&' + encodeURIComponent(box.getAttribute('data-field'))
 				+ '=' + (box.checked ? '1' : '0');
 		});
@@ -476,11 +476,11 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 	 * Irrat's file has no row for the item, so nobody counted rather than nobody bought. */
 	function soldCells(d, opt) {
 		var counted = typeof d.sv === 'number';
-		/* The verdict, and the heists it is measured against, are bmbPure's -- see
+		/* The verdict, and the heists it is measured against, are mtPure's -- see
 		 * sellsEnough for why the denominator is the heists and not a count of kills. With no
 		 * heists to spend the number still shows, uncoloured, because it is a fact about the
 		 * item either way. */
-		var verdict = bmbPure.sellsEnough(counted ? d.sv : null, opt.heists);
+		var verdict = mtPure.sellsEnough(counted ? d.sv : null, opt.heists);
 		var mark = verdict === '' ? '' : ' sms-sv-' + verdict;
 		var why = verdict === '' ? ''
 			: (verdict === 'untold'
@@ -534,12 +534,12 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 			 * underneath it. The answers below are one mark wide now, and a heading has to be
 			 * no wider than what it heads. */
 			+ '<th class="sms-num">Fights saved</th>'
-			+ '<th class="bmb-take-col" title="Whether a heist can take this one.">Can take</th>'
+			+ '<th class="mt-take-col" title="Whether a heist can take this one.">Can take</th>'
 			+ '</tr></thead><tbody>');
 		mon.d.forEach(function (d) {
-			var chance = bmbPure.heistChance(d.fg, d.r, opt.item);
+			var chance = mtPure.heistChance(d.fg, d.r, opt.item);
 			var price = opt.source === 'mafia' ? (d.pm === undefined ? d.p : d.pm) : d.p;
-			var saved = chance === null ? null : bmbPure.turnsSaved(chance, d.ea || 1);
+			var saved = chance === null ? null : mtPure.turnsSaved(chance, d.ea || 1);
 			/* One mark each, with the sentence behind it in a title.
 			 *
 			 * This column read "only if you say so" and "no -- an accordion steal", which in
@@ -561,17 +561,17 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 				why = '<span class="sms-yes" title="A heist takes this by a rule the wiki'
 					+ ' states outright.">yes</span>';
 			} else {
-				why = '<span class="bmb-why" title="' + esc(d.hw || '') + '">?</span>';
+				why = '<span class="mt-why" title="' + esc(d.hw || '') + '">?</span>';
 			}
 			/* The picture opens KoL's description, the name opens the wiki: the two things a
 			 * reader wants to know about an item they are deciding whether to steal, and the
 			 * two places that answer them. The picture is the game's own handle for the first
 			 * -- clicking an item's icon is how you read it everywhere else in KoL -- so it
 			 * does here what it does there. */
-			out.push('<tr' + (d.n === chosen ? ' class="bmb-chosen"' : '') + '>'
+			out.push('<tr' + (d.n === chosen ? ' class="mt-chosen"' : '') + '>'
 				+ '<td class="sms-pic">'
 				+ (d.di
-					? '<a href="#" class="bmb-desc" data-desc="' + esc(d.di)
+					? '<a href="#" class="mt-desc" data-desc="' + esc(d.di)
 						+ '" title="What KoL says about it">'
 					: '')
 				+ '<img src="/images/itemimages/' + esc(d.img)
@@ -593,8 +593,8 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 				+ (volume ? soldCells(d, opt) : '')
 				+ '<td class="sms-num">' + (saved === null
 					? '<span class="sms-none">&mdash;</span>'
-					: esc(bmbPure.savedText(saved))) + '</td>'
-				+ '<td class="bmb-take-col">' + why + '</td></tr>');
+					: esc(mtPure.savedText(saved))) + '</td>'
+				+ '<td class="mt-take-col">' + why + '</td></tr>');
 		});
 		out.push('</tbody></table>');
 		return out.join('');
@@ -640,7 +640,7 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 				+ ' front of you at all.'));
 		modalBody.innerHTML = out.join('');
 		modal.hidden = false;
-		document.getElementById('bmb-close').focus();
+		document.getElementById('mt-close').focus();
 	}
 
 	function closePanel() {
@@ -666,14 +666,14 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 	/* Delegated, because the panel's contents are rewritten on every open -- a listener bound
 	 * to a picture would be bound to a picture that no longer exists. */
 	modalBody.addEventListener('click', function (e) {
-		var a = e.target.closest ? e.target.closest('.bmb-desc') : null;
+		var a = e.target.closest ? e.target.closest('.mt-desc') : null;
 		if (!a) return;
 		e.preventDefault();
 		descPopup(a.getAttribute('data-desc'));
 	});
 
-	document.getElementById('bmb-close').addEventListener('click', closePanel);
-	document.getElementById('bmb-modal-back').addEventListener('click', closePanel);
+	document.getElementById('mt-close').addEventListener('click', closePanel);
+	document.getElementById('mt-modal-back').addEventListener('click', closePanel);
 	document.addEventListener('keydown', function (e) {
 		if (e.key === 'Escape' && !modal.hidden) closePanel();
 	});
@@ -690,7 +690,7 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 
 	document.addEventListener('change', function (e) {
 		if (!e.target || !e.target.classList) return;
-		if (e.target.classList.contains('sms-f') || e.target.classList.contains('bmb-take')) {
+		if (e.target.classList.contains('sms-f') || e.target.classList.contains('mt-take')) {
 			apply();
 			saveSoon();
 		}
@@ -725,7 +725,7 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 		if (box) box.addEventListener('toggle', saveSoon);
 	});
 
-	document.getElementById('bmb-clear').addEventListener('click', function () {
+	document.getElementById('mt-clear').addEventListener('click', function () {
 		Array.prototype.forEach.call(document.querySelectorAll('.sms-f'), function (box) {
 			box.checked = false;
 		});

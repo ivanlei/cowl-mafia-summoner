@@ -671,7 +671,7 @@ check(sms.whereItLives(Object.assign({}, BEEP, { z: [] }), 'nowhere at all')
 // the script, which escapes what it is given: the browser then reads the parameter as
 // "amp;search", and the wiki gets go=Go and no search term. That is a link that looks like it
 // works right up until somebody follows one, and it shipped.
-['relay/relay_Summon_my_Summoner.ash', 'relay/relay_Burgle_My_Beagle.ash'].forEach(function (f) {
+['relay/relay_Summon_my_Summoner.ash', 'relay/relay_Meowster_Thief.ash'].forEach(function (f) {
 	const src = read(f);
 	check(src.indexOf('go=Go&search=') > 0, f + ' builds the wiki link with a plain &');
 	check(src.indexOf('go=Go&amp;search=') < 0, f + ' does not bake the entity into it');
@@ -680,7 +680,7 @@ check(sms.whereItLives(Object.assign({}, BEEP, { z: [] }), 'nowhere at all')
 const MANUEL_KEYS = ['n', 'img', 'ph', 'el', 'atk', 'def', 'hp', 'init', 'ml', 'mh',
 	'boss', 'ik', 'fact', 'fk', 'ret', 'st', 'z', 'g'];
 [['relay/relay_Summon_my_Summoner.ash', 'Summon my Summoner'],
-	['relay/relay_Burgle_My_Beagle.ash', 'Burgle my Beagle']].forEach(function (pair) {
+	['relay/relay_Meowster_Thief.ash', 'Meowster Thief']].forEach(function (pair) {
 	const text = read(pair[0]);
 	MANUEL_KEYS.forEach(function (key) {
 		check(text.indexOf('\\"' + key + '\\":') > 0,

@@ -1,4 +1,4 @@
-// Burgle my Beagle -- everything a Cat Burglar could steal, and what one heist is worth.
+// Meowster Thief -- everything a Cat Burglar could steal, and what one heist is worth.
 //
 // The sibling page, Summon my Summoner, asks what a batch of kills is worth, so its rows are
 // monsters. A heist is not farming: it ignores the drop rate entirely, takes one named item off
@@ -9,17 +9,17 @@
 // The name in KoLmafia's relay menu comes from this file's name: KoLmafiaCLI strips "relay_" and
 // ".ash" and turns underscores into spaces, which is why it is spelt the way it is.
 //
-// The page only arranges what relay/bmb_data.ash and relay/sms_data.ash return, and shares its
+// The page only arranges what relay/mt_data.ash and relay/sms_data.ash return, and shares its
 // stylesheet with the sibling page. Nothing here reaches the game.
 
-import "relay/bmb_data.ash";
+import "relay/mt_data.ash";
 
 // --- the wiki ------------------------------------------------------------------------------------
 
 // Searched rather than linked straight at a page, the same way the sibling page does it: a
 // monster whose wiki page is named for a disambiguation still lands, and a name we have slightly
 // wrong lands on a search instead of a red link.
-string bmbWiki(smsMon mon) {
+string mtWiki(smsMon mon) {
 	string looking = mon.mon.wiki_name == "" ? mon.name : mon.mon.wiki_name;
 	// A plain & here, not &amp;. This is a URL, not markup: whoever writes it into HTML escapes
 	// it there, once. Baking the entity in looked right in the row -- which puts it straight
@@ -38,8 +38,8 @@ string bmbWiki(smsMon mon) {
 //
 // The take- ticks are NOT here. They are in data-h and they are ANDed, which is the opposite
 // rule: "count fixed-rate drops" has to mean "also show these", where a facet tick means "show
-// only these". Two rules, two attributes, two predicates -- see bmb.js.
-string bmbMonFacets(smsMon mon) {
+// only these". Two rules, two attributes, two predicates -- see mt.js.
+string mtMonFacets(smsMon mon) {
 	buffer f;
 	// The four summon routes, one group, exactly as the sibling page spells them so that a
 	// reader moving between the pages ticks the same words. "unsummonable" is this page's own:
@@ -70,7 +70,7 @@ string bmbMonFacets(smsMon mon) {
 }
 
 // The drop's own facets, appended to its monster's.
-string bmbDropFacets(smsDrop d) {
+string mtDropFacets(smsDrop d) {
 	buffer f;
 	// A kill gives several of it, which changes how many turns you would otherwise spend and so
 	// changes the Per Turn column -- but not what a heist hands over. See the Per Turn comment.
@@ -90,7 +90,7 @@ string bmbDropFacets(smsDrop d) {
 // row of that monster and there are 4,659 rows. Its ZONES are deliberately not in it -- the
 // places above are the same information in fewer and better words, and 4,659 copies of a zone
 // list is a quarter of a megabyte of attribute saying what the places already say.
-string bmbMonSearch(smsMon mon) {
+string mtMonSearch(smsMon mon) {
 	buffer s;
 	s.append(mon.name);
 	s.append(" " + mon.phylum);
@@ -104,7 +104,7 @@ string bmbMonSearch(smsMon mon) {
 
 // What each doubt means, in the words the tick beside it uses. The marker on a row carries all
 // of its own, joined, so a reader can see what the row is leaning on without opening anything.
-string bmbDoubtWords(string token) {
+string mtDoubtWords(string token) {
 	switch (token) {
 	case "hr-fixed":
 		return "a fixed-rate gear drop \u2014 the wiki neither allows these nor forbids them";
@@ -126,12 +126,12 @@ string bmbDoubtWords(string token) {
 	return token;
 }
 
-string bmbWhyTitle(string doubts) {
+string mtWhyTitle(string doubts) {
 	buffer t;
 	t.append("This row assumes: ");
 	foreach i, token in doubts.split_string(" ") {
 		if (i > 0) t.append("; ");
-		t.append(bmbDoubtWords(token));
+		t.append(mtDoubtWords(token));
 	}
 	t.append(".");
 	return t.to_string();
@@ -143,7 +143,7 @@ string bmbWhyTitle(string doubts) {
 // It carries the monster's WHOLE drop list, verdicts and all, because that is what the panel is
 // for: the row says what to steal, the panel says what else was on the menu and which rule each
 // of those is leaning on.
-string bmbMonJson(smsMon mon) {
+string mtMonJson(smsMon mon) {
 	buffer j;
 	j.append("{\"n\":\"" + smsJson(mon.name) + "\"");
 	j.append(",\"img\":\"" + smsJson(mon.image) + "\"");
@@ -165,7 +165,7 @@ string bmbMonJson(smsMon mon) {
 	j.append(",\"samples\":" + mon.samples);
 	j.append(",\"ur\":" + (mon.ultraRare ? "1" : "0"));
 	j.append(",\"ret\":" + (mon.retired ? "1" : "0"));
-	j.append(",\"wiki\":\"" + smsJson(bmbWiki(mon)) + "\"");
+	j.append(",\"wiki\":\"" + smsJson(mtWiki(mon)) + "\"");
 
 	j.append(",\"st\":[");
 	foreach i, t in mon.subTypes {
@@ -219,14 +219,14 @@ string bmbMonJson(smsMon mon) {
 		// taken is still LISTED -- the panel's job is the whole menu, including the greyed-out
 		// half of it, because "why is the Chest of the Bonerdagon not on this page" is a
 		// question the page should answer rather than leave to silence.
-		j.append(",\"take\":" + (bmbCanEverTake(mon, d) ? "1" : "0"));
-		string doubts = bmbDoubts(mon, d);
+		j.append(",\"take\":" + (mtCanEverTake(mon, d) ? "1" : "0"));
+		string doubts = mtDoubts(mon, d);
 		j.append(",\"h\":\"" + smsJson(doubts) + "\"");
 		// The doubts in words, written here rather than rebuilt in the browser: the panel marks
 		// such a drop with the same ? the row does, and the two have to say the same thing. The
-		// alternative was bmbDoubtWords spelt a second time in JavaScript, which is a pair of
+		// alternative was mtDoubtWords spelt a second time in JavaScript, which is a pair of
 		// wordings that agree on the day they are written and not for long after.
-		if (doubts != "") j.append(",\"hw\":\"" + smsJson(bmbWhyTitle(doubts)) + "\"");
+		if (doubts != "") j.append(",\"hw\":\"" + smsJson(mtWhyTitle(doubts)) + "\"");
 		j.append(",\"q\":" + (d.thing.quest ? "1" : "0") + "}");
 	}
 	j.append("]}");
@@ -237,7 +237,7 @@ string bmbMonJson(smsMon mon) {
 
 // Where it lives, in the width of a column. The whole list is in the panel, and the places are
 // in the find box either way.
-string bmbZoneCell(smsMon mon) {
+string mtZoneCell(smsMon mon) {
 	if (count(mon.zones) == 0) return "<span class='sms-none'>nowhere</span>";
 	string first = mon.zones[0];
 	if (count(mon.zones) == 1) return smsAttr(first);
@@ -246,11 +246,11 @@ string bmbZoneCell(smsMon mon) {
 
 // A row is a drop. Its monster's facts are not in it -- they are in the catalogue block at the
 // end of the page, and the row says which entry is its own.
-void bmbRowOut(buffer out, bmbRow row, smsMon mon, string monFacets, string monSearch) {
+void mtRowOut(buffer out, mtRow row, smsMon mon, string monFacets, string monSearch) {
 	out.append("<tr class='sms-row' data-m='" + row.monAt + "'");
 	// Both halves are written with a leading space, so the join needs nothing between them and
 	// the first space comes off here. smsPure.matches pads both ends itself.
-	string facets = monFacets + bmbDropFacets(row.drop);
+	string facets = monFacets + mtDropFacets(row.drop);
 	out.append(" data-f=\"" + facets.substring(1, facets.length()) + "\"");
 	if (row.doubts != "") out.append(" data-h=\"" + smsAttr(row.doubts) + "\"");
 	string thing = smsPlain(row.drop.thing.to_string());
@@ -266,7 +266,7 @@ void bmbRowOut(buffer out, bmbRow row, smsMon mon, string monFacets, string monS
 		+ smsAttr(row.drop.thing.image) + "' alt='' loading='lazy' class='sms-img'></td>");
 	out.append("<td class='sms-name'>" + smsAttr(thing));
 	if (row.doubts != "") {
-		out.append(" <span class='bmb-why' title='" + smsAttr(bmbWhyTitle(row.doubts))
+		out.append(" <span class='mt-why' title='" + smsAttr(mtWhyTitle(row.doubts))
 			+ "'>?</span>");
 	}
 	out.append("</td>");
@@ -275,18 +275,18 @@ void bmbRowOut(buffer out, bmbRow row, smsMon mon, string monFacets, string monS
 	// where the name IS the wiki link. One link per monster, at the point where a reader has
 	// already said they want to know more about this one.
 	out.append("<td class='sms-name'>" + smsAttr(mon.name) + "</td>");
-	out.append("<td class='sms-zone'>" + bmbZoneCell(mon) + "</td>");
+	out.append("<td class='sms-zone'>" + mtZoneCell(mon) + "</td>");
 	// The four numbers are written empty and filled by the script before the first paint: every
 	// one of them depends on the reader's +item, heists or price source, and the server has no
 	// idea what those will be.
-	out.append("<td class='sms-num bmb-rate'></td>");
-	out.append("<td class='sms-num bmb-each'></td>");
-	out.append("<td class='sms-num bmb-worth'></td>");
-	out.append("<td class='sms-num bmb-score'></td>");
+	out.append("<td class='sms-num mt-rate'></td>");
+	out.append("<td class='sms-num mt-each'></td>");
+	out.append("<td class='sms-num mt-worth'></td>");
+	out.append("<td class='sms-num mt-score'></td>");
 	out.append("</tr>\n");
 }
 
-string bmbTh(string label, string key, boolean numeric, string why) {
+string mtTh(string label, string key, boolean numeric, string why) {
 	return "<th class='sms-th" + (numeric ? " sms-num" : "") + "' data-sort='" + key
 		+ "' tabindex='0' role='button'"
 		+ (why == "" ? "" : " title='" + smsAttr(why) + "'")
@@ -299,18 +299,18 @@ string bmbTh(string label, string key, boolean numeric, string why) {
 // contents under it inside a thin blue border -- because that is how KoL divides a page of its
 // own, and because the two pages should look like two parts of one thing. A <details> and its
 // <summary>, so a bar folds its section away with no script at all.
-void bmbBoxStart(buffer out, string id, string title, boolean open, boolean heading) {
+void mtBoxStart(buffer out, string id, string title, boolean open, boolean heading) {
 	out.append("<details id='" + id + "' class='sms-box'" + (open ? " open" : "") + ">\n");
 	out.append("<summary class='sms-box-bar'>"
 		+ (heading ? "<h1>" + title + "</h1>" : title) + "</summary>\n");
 	out.append("<div class='sms-box-body'>\n");
 }
 
-void bmbBoxEnd(buffer out) {
+void mtBoxEnd(buffer out) {
 	out.append("</div></details>\n");
 }
 
-boolean bmbBoxOpen(string pref, boolean byDefault) {
+boolean mtBoxOpen(string pref, boolean byDefault) {
 	string was = get_property(pref);
 	if (was == "") return byDefault;
 	return was == "true";
@@ -324,56 +324,56 @@ boolean bmbBoxOpen(string pref, boolean byDefault) {
 // table, and these say what the table is claiming. Every one of them is a question the wiki does
 // not answer, so the honest page is the one that shows you which answer it is assuming and lets
 // you change it.
-void bmbTakeTick(buffer out, string id, string field, string pref, boolean byDefault,
+void mtTakeTick(buffer out, string id, string field, string pref, boolean byDefault,
 	string label, string why, int n) {
 	out.append("<label class='sms-tick' title='" + smsAttr(why) + "'>"
-		+ "<input type='checkbox' class='bmb-take' id='" + id + "' data-field='" + field + "'"
-		+ (bmbTake(pref, byDefault) ? " checked" : "") + "> " + smsAttr(label)
+		+ "<input type='checkbox' class='mt-take' id='" + id + "' data-field='" + field + "'"
+		+ (mtTake(pref, byDefault) ? " checked" : "") + "> " + smsAttr(label)
 		+ " <span class='sms-count'>" + n + "</span></label>\n");
 }
 
-void bmbTakes(buffer out, int [string] doubted) {
-	bmbBoxStart(out, "bmb-takes", "What A Cat Can Take",
-		bmbBoxOpen(BMB_PREF_TAKES, true), false);
+void mtTakes(buffer out, int [string] doubted) {
+	mtBoxStart(out, "mt-takes", "What A Cat Can Take",
+		mtBoxOpen(BMB_PREF_TAKES, true), false);
 	out.append("<p class='sms-note'>A heist cannot take a conditional drop, most quest items, a"
 		+ " boss&rsquo;s drop, or an accordion steal &mdash; and the wiki leaves out"
 		+ " &ldquo;nearly everything&rdquo; from the Sea. Bosses and accordion steals are not on"
 		+ " this page at all. Everything else below is a rule we are <em>not sure of</em>: tick"
 		+ " it and the page assumes a cat can take it. A row leaning on one says so with a"
-		+ " <span class='bmb-why'>?</span>.</p>\n");
+		+ " <span class='mt-why'>?</span>.</p>\n");
 	out.append("<div class='sms-group'><div class='sms-ticks'>\n");
-	bmbTakeTick(out, "bmb-take-fixed", "fixed", BMB_PREF_FIXED, true,
+	mtTakeTick(out, "mt-take-fixed", "fixed", BMB_PREF_FIXED, true,
 		"fixed-rate gear",
 		"KoLmafia's `f` flag: the 0.1%-0.33% drops +item does not move. Nothing in the wiki's"
 		+ " exclusion list covers them, and Hugs and Kisses -- which a heist is a superset of"
 		+ " -- ignores the drop rate entirely. Against that: if these could be heisted, the"
 		+ " wiki's collection counts for them would not top out in single figures.",
 		doubted["hr-fixed"]);
-	bmbTakeTick(out, "bmb-take-pp", "pp", BMB_PREF_PP, true,
+	mtTakeTick(out, "mt-take-pp", "pp", BMB_PREF_PP, true,
 		"pickpocket-only",
 		"Never falls off the corpse. Hugs and Kisses cannot take one, and all the wiki says is"
 		+ " that a heist can take anything Hugs and Kisses can -- which rules these neither in"
 		+ " nor out.",
 		doubted["hr-pp"]);
-	bmbTakeTick(out, "bmb-take-quest", "quest", BMB_PREF_QUEST, true,
+	mtTakeTick(out, "mt-take-quest", "quest", BMB_PREF_QUEST, true,
 		"quest items",
 		"\"Most quest items cannot be stolen (notable exception: filthworm scent glands).\""
 		+ " KoLmafia's own quest flag is the closest a script gets to that rule, and it is a"
 		+ " near fit rather than the rule itself.",
 		doubted["hr-quest"]);
-	bmbTakeTick(out, "bmb-take-cond", "cond", BMB_PREF_COND, false,
+	mtTakeTick(out, "mt-take-cond", "cond", BMB_PREF_COND, false,
 		"conditional drops",
 		"\"Conditional drops cannot be stolen\" -- except that some modern ones can be, while"
 		+ " their condition is met. This page cannot see whether yours is, and the usual case"
 		+ " is that the quest is shut and the drop is not there at all.",
 		doubted["hr-cond"]);
-	bmbTakeTick(out, "bmb-take-nopp", "nopp", BMB_PREF_NOPP, false,
+	mtTakeTick(out, "mt-take-nopp", "nopp", BMB_PREF_NOPP, false,
 		"not pickpocketable",
 		"KoLmafia's `n` flag, which is how the Sea's drops are written. The wiki's reason for"
 		+ " leaving the Sea out is that nearly everything there is impervious to"
 		+ " pickpocketing -- nearly.",
 		doubted["hr-nopp"]);
-	bmbTakeTick(out, "bmb-take-ultrarare", "ultrarare", BMB_PREF_UR, false,
+	mtTakeTick(out, "mt-take-ultrarare", "ultrarare", BMB_PREF_UR, false,
 		"ultra-rare monsters",
 		"Nothing in the wiki excludes them and KoLmafia's data flags their drops as ordinary,"
 		+ " so by both sources a heist should work. But no route can summon one, their items"
@@ -381,14 +381,14 @@ void bmbTakes(buffer out, int [string] doubted) {
 		+ " minted. Off by default.",
 		doubted["hr-ultrarare"]);
 	out.append("</div></div>\n");
-	bmbBoxEnd(out);
+	mtBoxEnd(out);
 }
 
 // --- the filters ---------------------------------------------------------------------------------
 
 // One group of ticks from a count per label, token derived from the label's slug -- exactly as
 // the row derives its own, which is what keeps the two halves spelling a place the same way.
-void bmbFilterGroup(buffer out, string heading, string prefix, int [string] counts,
+void mtFilterGroup(buffer out, string heading, string prefix, int [string] counts,
 	boolean [string] picked) {
 	if (count(counts) == 0) return;
 	out.append("<div class='sms-group'><div class='sms-group-head'>" + heading + "</div>\n");
@@ -406,7 +406,7 @@ void bmbFilterGroup(buffer out, string heading, string prefix, int [string] coun
 // tick -- "lives nowhere" -- while the row carries fl-nozone, so deriving one from the other
 // would give fl-lives-nowhere and a tick that matched nothing at all. The sibling page learnt
 // that the hard way; see smsFilterGroupTokens.
-void bmbFilterGroupTokens(buffer out, string heading, string prefix, int [string] counts,
+void mtFilterGroupTokens(buffer out, string heading, string prefix, int [string] counts,
 	string [string] labels, boolean [string] picked) {
 	if (count(counts) == 0) return;
 	out.append("<div class='sms-group'><div class='sms-group-head'>" + heading + "</div>\n");
@@ -420,7 +420,7 @@ void bmbFilterGroupTokens(buffer out, string heading, string prefix, int [string
 	out.append("</div></div>\n");
 }
 
-void bmbPlaceCluster(buffer out, string prefix, string heading, int [string] counts,
+void mtPlaceCluster(buffer out, string prefix, string heading, int [string] counts,
 	boolean [string] picked) {
 	out.append("<div class='sms-places'><div class='sms-sub-head'>" + smsAttr(heading)
 		+ "</div>\n");
@@ -437,11 +437,11 @@ void bmbPlaceCluster(buffer out, string prefix, string heading, int [string] cou
 // monster lives in one or two of them and two groups would AND a tick from each; sub-headed
 // because a hundred-odd names in one alphabetical strip is a thing to scroll rather than read.
 // Counts here are ROWS, not monsters, which is the right unit on a page whose row is a drop.
-void bmbFilterPlaces(buffer out, string heading, string prefix, int [string] counts,
+void mtFilterPlaces(buffer out, string heading, string prefix, int [string] counts,
 	string [string] rootOf, boolean [string] picked) {
 	if (count(counts) == 0) return;
 	if (count(rootOf) == 0) {
-		bmbFilterGroup(out, heading, prefix, counts, picked);
+		mtFilterGroup(out, heading, prefix, counts, picked);
 		return;
 	}
 
@@ -467,14 +467,14 @@ void bmbFilterPlaces(buffer out, string heading, string prefix, int [string] cou
 	out.append("<div class='sms-ticks-cols'>\n");
 	foreach top in clustered {
 		if (top == loner) continue;
-		bmbPlaceCluster(out, prefix, top, clustered[top], picked);
+		mtPlaceCluster(out, prefix, top, clustered[top], picked);
 	}
-	if (clustered contains loner) bmbPlaceCluster(out, prefix, loner, clustered[loner], picked);
+	if (clustered contains loner) mtPlaceCluster(out, prefix, loner, clustered[loner], picked);
 	out.append("</div>\n");
 	out.append("</div></div>\n");
 }
 
-void bmbFilters(buffer out, bmbTable t) {
+void mtFilters(buffer out, mtTable t) {
 	boolean [string] picked = smsPickedTicks(get_property(BMB_PREF_TICKS));
 	int [string] areas;
 	int [string] flags;
@@ -517,7 +517,7 @@ void bmbFilters(buffer out, bmbTable t) {
 	flagText["nozone"] = "lives nowhere";
 	flagText["multi"] = "a kill gives several";
 
-	bmbBoxStart(out, "bmb-filters", "Filters", bmbBoxOpen(BMB_PREF_FILTERS, false), false);
+	mtBoxStart(out, "mt-filters", "Filters", mtBoxOpen(BMB_PREF_FILTERS, false), false);
 
 	boolean haveBank = smsBankRead();
 
@@ -569,7 +569,7 @@ void bmbFilters(buffer out, bmbTable t) {
 	}
 	out.append("</div></div>\n");
 
-	bmbFilterGroupTokens(out, "Also", "fl", flags, flagText, picked);
+	mtFilterGroupTokens(out, "Also", "fl", flags, flagText, picked);
 
 	// A group of its own for one tick, on purpose: its own prefix is what makes it AND with
 	// everything else rather than OR inside Also. See the sibling page's Sales group.
@@ -583,11 +583,11 @@ void bmbFilters(buffer out, bmbTable t) {
 		+ "</span></label>\n");
 	out.append("</div></div>\n");
 
-	bmbFilterPlaces(out, "Where It Lives", "zg", areas, smsPlaceRoots(smsZones()), picked);
+	mtFilterPlaces(out, "Where It Lives", "zg", areas, smsPlaceRoots(smsZones()), picked);
 
 	out.append("<div class='sms-panel-foot'><button type='button' class='sms-btn'"
-		+ " id='bmb-clear'>Clear all</button></div>\n");
-	bmbBoxEnd(out);
+		+ " id='mt-clear'>Clear all</button></div>\n");
+	mtBoxEnd(out);
 }
 
 // --- the page ------------------------------------------------------------------------------------
@@ -596,7 +596,7 @@ void main() {
 	// true: every monster with an id, not only the ones some route reaches. A heist works on
 	// whatever you last fought, so the 206 monsters you can only walk into belong here -- and
 	// so, behind a tick that starts off, do the 14 ultra-rares. See smsCatalogue.
-	bmbTable t = bmbBuild(smsCatalogue(true));
+	mtTable t = mtBuild(smsCatalogue(true));
 
 	// How many rows lean on each doubt, for the counts beside the six ticks.
 	int [string] doubted;
@@ -619,7 +619,7 @@ void main() {
 
 	buffer out;
 	out.append("<!DOCTYPE html>\n<html><head>\n");
-	out.append("<title>Burgle my Beagle</title>\n");
+	out.append("<title>Meowster Thief</title>\n");
 	// Item names carry entities and the page's own text has em dashes in it; KoLmafia's relay
 	// server puts no charset on what it serves, so say it here or the browser guesses wrong.
 	out.append("<meta charset='utf-8'>\n");
@@ -627,16 +627,16 @@ void main() {
 	// The sibling page's stylesheet, not one of our own. The two pages are two parts of one
 	// project and should look it, and a second file would be the same tokens and the same table
 	// geometry maintained twice. Its `sms-` prefix therefore names the project rather than the
-	// page -- which is why the root div below is #bmb and sms.css names both.
+	// page -- which is why the root div below is #mt and sms.css names both.
 	out.append(smsStyleLink("sms.css") + "\n");
-	out.append("<script type='text/javascript'>var bmbPwd = \"" + my_hash() + "\";</script>\n");
-	out.append("</head>\n<body>\n<div id='bmb'>\n");
+	out.append("<script type='text/javascript'>var mtPwd = \"" + my_hash() + "\";</script>\n");
+	out.append("</head>\n<body>\n<div id='mt'>\n");
 
 	boolean havePrices = smsItemPricesRead();
 
-	bmbBoxStart(out, "bmb-header", "Burgle My Beagle", bmbBoxOpen(BMB_PREF_HEAD, true), true);
+	mtBoxStart(out, "mt-header", "Meowster Thief", mtBoxOpen(BMB_PREF_HEAD, true), true);
 
-	out.append("<p class='sms-note' id='bmb-tally'>" + count(t.rows) + " things a Cat Burglar"
+	out.append("<p class='sms-note' id='mt-tally'>" + count(t.rows) + " things a Cat Burglar"
 		+ " might steal, from " + count(t.mons) + " monsters &mdash; " + plain
 		+ " of them by a rule the wiki states outright."
 		+ " <span class='sms-found' hidden></span></p>\n");
@@ -654,7 +654,7 @@ void main() {
 	}
 
 	out.append("<div class='sms-controls'>\n");
-	out.append("<label class='sms-find'>Find <input type='search' id='bmb-find'"
+	out.append("<label class='sms-find'>Find <input type='search' id='mt-find'"
 		+ " placeholder='item, monster or place' autocomplete='off'"
 		+ " spellcheck='false'></label>\n");
 	// +item is the reader's own and is not read off the character: it is what they would be
@@ -662,23 +662,23 @@ void main() {
 	string wasItem = get_property(BMB_PREF_ITEM);
 	out.append("<label class='sms-set' title='What you would be wearing if you farmed this the"
 		+ " hard way. A heist ignores the drop rate, so this changes what a heist SAVES you and"
-		+ " never what it gives you.'>+item <input type='number' id='bmb-item' value='"
+		+ " never what it gives you.'>+item <input type='number' id='mt-item' value='"
 		+ (wasItem == "" ? "0" : wasItem.to_int().to_string())
 		+ "' min='-100' max='10000' step='25' inputmode='numeric'>%</label>\n");
 	// Prefilled from KoLmafia's counters the first time, then from the reader's own preference.
-	// See bmbHeistsInHand: that figure is arithmetic on mafia's bookkeeping rather than an
+	// See mtHeistsInHand: that figure is arithmetic on mafia's bookkeeping rather than an
 	// answer from the game, which is why it is an input you can type over and why the line
 	// below says where it came from.
-	int inHand = bmbHeistsInHand();
+	int inHand = mtHeistsInHand();
 	string wasHeists = get_property(BMB_PREF_HEISTS);
-	out.append("<label class='sms-set'>heists <input type='number' id='bmb-heists' value='"
+	out.append("<label class='sms-set'>heists <input type='number' id='mt-heists' value='"
 		+ (wasHeists == "" ? (inHand > 0 ? inHand : 1).to_string()
 			: wasHeists.to_int().to_string())
 		+ "' min='0' max='9999' step='1' inputmode='numeric'></label>\n");
 	out.append("<label class='sms-set sms-set-tick' title='"
 		+ "Unticked: Irrat&apos;s prices, which carry weekly sales and do not report a parked"
 		+ " price as a market one. Ticked: KoLmafia&apos;s own stored mall prices.'>"
-		+ "<input type='checkbox' id='bmb-mafia-prices'"
+		+ "<input type='checkbox' id='mt-mafia-prices'"
 		+ (havePrices
 			? (get_property(BMB_PREF_SOURCE) == "mafia" ? " checked" : "")
 			: " checked disabled")
@@ -688,69 +688,69 @@ void main() {
 		+ inHand + "</strong> heist" + (inHand == 1 ? "" : "s")
 		+ " banked. That is its bookkeeping rather than the game&rsquo;s answer &mdash; this"
 		+ " page asks KoL nothing &mdash; so type over it if it is wrong.</p>\n");
-	bmbBoxEnd(out);
+	mtBoxEnd(out);
 
-	bmbTakes(out, doubted);
-	bmbFilters(out, t);
+	mtTakes(out, doubted);
+	mtFilters(out, t);
 
-	bmbBoxStart(out, "bmb-drops", "Things To Steal (Click For Details)",
-		bmbBoxOpen(BMB_PREF_DROPS, true), false);
+	mtBoxStart(out, "mt-drops", "Things To Steal (Click For Details)",
+		mtBoxOpen(BMB_PREF_DROPS, true), false);
 	out.append("<div class='sms-wrap'>\n");
-	out.append("<table class='sms-table' id='bmb-table'><thead><tr>");
+	out.append("<table class='sms-table' id='mt-table'><thead><tr>");
 	out.append("<th class='sms-th-plain'></th>");
-	out.append(bmbTh("Item", "item", false, ""));
-	out.append(bmbTh("Monster", "name", false, ""));
-	out.append(bmbTh("Where", "zone", false, ""));
-	out.append(bmbTh("Rate", "rate", true,
+	out.append(mtTh("Item", "item", false, ""));
+	out.append(mtTh("Monster", "name", false, ""));
+	out.append(mtTh("Where", "zone", false, ""));
+	out.append(mtTh("Rate", "rate", true,
 		"How often it falls on its own, at your +item. A heist ignores this entirely; it is"
 		+ " here because it is what the heist is saving you. Sort it the other way for the"
 		+ " rarest things first."));
-	out.append(bmbTh("Meat each", "each", true, ""));
-	out.append(bmbTh("Worth", "worth", true,
+	out.append(mtTh("Meat each", "each", true, ""));
+	out.append(mtTh("Worth", "worth", true,
 		"One of the item for every heist you spend, at the price beside it."));
-	// NOT a quantity of Meat, and the title says so. See bmbPure.worthStealing for why a page
+	// NOT a quantity of Meat, and the title says so. See mtPure.worthStealing for why a page
 	// about a scarce resource needs one number that is high for "expensive" and high for "hard
 	// to get otherwise", rather than two columns that each answer half the question.
-	out.append(bmbTh("Worth stealing", "score", true,
+	out.append(mtTh("Worth stealing", "score", true,
 		"Its price multiplied by the number of fights a heist saves you. High means expensive"
 		+ " AND hard to get any other way, which is what a heist is for. A ranking, not an"
 		+ " amount of Meat \u2014 the default sort."));
-	out.append("</tr></thead>\n<tbody id='bmb-body'>\n");
+	out.append("</tr></thead>\n<tbody id='mt-body'>\n");
 	foreach i, row in t.rows {
 		smsMon mon = t.mons[row.monAt];
 		// Worked out per monster rather than per row. Slugging a monster's places again for
 		// each of its drops is the whole catalogue's places slugged three times over, and
 		// smsSlug builds a matcher per call.
-		bmbRowOut(out, row, mon, bmbMonFacets(mon), bmbMonSearch(mon));
+		mtRowOut(out, row, mon, mtMonFacets(mon), mtMonSearch(mon));
 	}
 	out.append("</tbody></table>\n</div>\n");
-	out.append("<p class='sms-note sms-empty' id='bmb-empty' hidden>Nothing matches that.</p>\n");
-	bmbBoxEnd(out);
+	out.append("<p class='sms-note sms-empty' id='mt-empty' hidden>Nothing matches that.</p>\n");
+	mtBoxEnd(out);
 
 	// The monsters, once each, in the order the rows refer to them. type='application/json'
 	// rather than a variable, so the browser never runs it as code and a name carrying
 	// something that looks like code is just text.
-	out.append("<script id='bmb-mons' type='application/json'>[");
+	out.append("<script id='mt-mons' type='application/json'>[");
 	foreach i, mon in t.mons {
 		if (i > 0) out.append(",");
-		out.append(bmbMonJson(mon));
+		out.append(mtMonJson(mon));
 	}
 	out.append("]</script>\n");
 
-	out.append("<div id='bmb-modal' class='sms-modal' hidden>\n");
-	out.append("<div class='sms-modal-back' id='bmb-modal-back'></div>\n");
+	out.append("<div id='mt-modal' class='sms-modal' hidden>\n");
+	out.append("<div class='sms-modal-back' id='mt-modal-back'></div>\n");
 	out.append("<div class='sms-modal-box' role='dialog' aria-modal='true'"
 		+ " aria-labelledby='sms-modal-name'>\n");
-	out.append("<button type='button' class='sms-close' id='bmb-close'"
+	out.append("<button type='button' class='sms-close' id='mt-close'"
 		+ " aria-label='Close'>&times;</button>\n");
-	out.append("<div id='bmb-modal-body'></div>\n");
+	out.append("<div id='mt-modal-body'></div>\n");
 	out.append("</div>\n</div>\n");
 
 	out.append("</div>\n");
 	// sms.js first: it carries smsPure, which this page's arithmetic is built on, and its own
 	// page script stands down when it cannot find the sibling page's table.
 	out.append(smsScriptTag("sms.js") + "\n");
-	out.append(smsScriptTag("bmb.js") + "\n");
+	out.append(smsScriptTag("mt.js") + "\n");
 	out.append("</body></html>\n");
 	write(out.to_string());
 }

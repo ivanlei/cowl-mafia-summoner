@@ -415,7 +415,7 @@ var smsPure = (function () {
 	/* Out here rather than in the page half below, because BOTH pages open a panel on a monster
 	 * and a reader moving between them should meet the same entry: the same picture at the same
 	 * size, the same facts in the same order, the same badges. Two copies would be two entries
-	 * within a month -- which is what the first version of Burgle my Beagle's panel already
+	 * within a month -- which is what the first version of Meowster Thief's panel already
 	 * was, down to a 30px picture and a different word for the same fact.
 	 *
 	 * Pure string building, so it belongs here with the rest of smsPure and is testable under
@@ -476,7 +476,7 @@ var smsPure = (function () {
 	 * that decides whether a fight is worth starting.
 	 *
 	 * `extra` is each page's own facts, as [label, html] pairs appended after the shared ones:
-	 * the summoning page has none, and Burgle my Beagle adds how you would meet the monster and
+	 * the summoning page has none, and Meowster Thief adds how you would meet the monster and
 	 * whether it is an ultra-rare, both of which are columns next door and have nowhere else to
 	 * go here. Anything in it is already escaped, like every other value passed to factLine. */
 	function manuelHead(e, extra) {
@@ -510,7 +510,7 @@ var smsPure = (function () {
 		 * beside them say, and saying it twice is what this entry no longer does. */
 		if (e.st && e.st.length) factLine(out, 'Sub-type', esc(e.st.join(', ')));
 		/* The summoning page has no boss in it -- a boss is not copyable and a wish will not
-		 * name one -- and Burgle my Beagle leaves them out because a heist cannot take their
+		 * name one -- and Meowster Thief leaves them out because a heist cannot take their
 		 * drops. So this line is here for the day one becomes reachable, not for show. */
 		if (e.boss) factLine(out, 'Boss', 'Yes');
 		/* Yes and No rather than a line that is there or missing: on the monsters that cannot
@@ -581,7 +581,7 @@ var smsPure = (function () {
 
 if (typeof module !== 'undefined' && module.exports) module.exports = smsPure;
 
-/* Guarded on this page's own table, not merely on there being a document. Burgle my Beagle loads
+/* Guarded on this page's own table, not merely on there being a document. Meowster Thief loads
  * this file for smsPure -- the two pages price a drop, read a rate and write a number of Meat
  * through exactly the same arithmetic, which is the whole point of having it out here -- and
  * everything below assumes Summon my Summoner's markup from its first line. On any other page

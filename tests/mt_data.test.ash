@@ -1,25 +1,25 @@
-// Checks the three things Burgle my Beagle decides for itself: whether a cat could ever take a
+// Checks the three things Meowster Thief decides for itself: whether a cat could ever take a
 // drop, which doubts a row rests on, and what a day's cat-burglar charge is worth in heists.
 //
 // Every fixture is hand-built here -- no saved page, no captured relay response. Run it from
 // KoLmafia's CLI:
 //
-//     call scripts/bmb_data.test.ash
+//     call scripts/mt_data.test.ash
 //
 // It reads KoLmafia's own item and monster data and writes nothing, so it is safe to run inside
 // the KoLmafia that is playing the day. That is also why the heist count is tested through
-// bmbHeistsFromCharge rather than by setting _catBurglarCharge.
+// mtHeistsFromCharge rather than by setting _catBurglarCharge.
 
-import "relay/bmb_data.ash";
+import "relay/mt_data.ash";
 
-int bmb_failures = 0;
+int mt_failures = 0;
 
 void check(boolean ok, string what) {
 	if (ok) {
 		print("  ok   " + what);
 	} else {
 		print("  FAIL " + what, "red");
-		bmb_failures = bmb_failures + 1;
+		mt_failures = mt_failures + 1;
 	}
 }
 
@@ -60,54 +60,54 @@ void main() {
 
 	// Two exclusions, and the wiki states both outright, which is why neither gets a tick: a
 	// boss's drop cannot be heisted, and an accordion steal is not a drop a cat reaches.
-	check(bmbCanEverTake(ordinary, fixtureDrop(plain, "")),
+	check(mtCanEverTake(ordinary, fixtureDrop(plain, "")),
 		"an ordinary drop of an ordinary monster can be taken");
-	check(!bmbCanEverTake(boss, fixtureDrop(plain, "")),
+	check(!mtCanEverTake(boss, fixtureDrop(plain, "")),
 		"a boss's drop never can, whatever the ticks say");
-	check(!bmbCanEverTake(ordinary, fixtureDrop(plain, "a")),
+	check(!mtCanEverTake(ordinary, fixtureDrop(plain, "a")),
 		"nor can an accordion steal");
 	// The four the wiki leaves open are rows WITH A DOUBT, never rows left out: leaving one out
 	// would be the page deciding a question it cannot answer.
-	check(bmbCanEverTake(ordinary, fixtureDrop(plain, "c"))
-		&& bmbCanEverTake(ordinary, fixtureDrop(plain, "n"))
-		&& bmbCanEverTake(ordinary, fixtureDrop(plain, "f"))
-		&& bmbCanEverTake(ordinary, fixtureDrop(plain, "p"))
-		&& bmbCanEverTake(rare, fixtureDrop(plain, ""))
-		&& bmbCanEverTake(ordinary, fixtureDrop(questy, "")),
+	check(mtCanEverTake(ordinary, fixtureDrop(plain, "c"))
+		&& mtCanEverTake(ordinary, fixtureDrop(plain, "n"))
+		&& mtCanEverTake(ordinary, fixtureDrop(plain, "f"))
+		&& mtCanEverTake(ordinary, fixtureDrop(plain, "p"))
+		&& mtCanEverTake(rare, fixtureDrop(plain, ""))
+		&& mtCanEverTake(ordinary, fixtureDrop(questy, "")),
 		"every rule the wiki leaves open is a row with a doubt, not a row left out");
 
 	// --- which doubts a row rests on ------------------------------------------------------------
 
-	check(bmbDoubts(ordinary, fixtureDrop(plain, "")) == "",
+	check(mtDoubts(ordinary, fixtureDrop(plain, "")) == "",
 		"an ordinary drop rests on nothing, got '"
-			+ bmbDoubts(ordinary, fixtureDrop(plain, "")) + "'");
-	check(bmbDoubts(ordinary, fixtureDrop(plain, "f")) == "hr-fixed",
+			+ mtDoubts(ordinary, fixtureDrop(plain, "")) + "'");
+	check(mtDoubts(ordinary, fixtureDrop(plain, "f")) == "hr-fixed",
 		"a fixed-rate drop says hr-fixed, got "
-			+ bmbDoubts(ordinary, fixtureDrop(plain, "f")));
-	check(bmbDoubts(ordinary, fixtureDrop(plain, "p")) == "hr-pp",
+			+ mtDoubts(ordinary, fixtureDrop(plain, "f")));
+	check(mtDoubts(ordinary, fixtureDrop(plain, "p")) == "hr-pp",
 		"a pickpocket-only drop says hr-pp");
-	check(bmbDoubts(ordinary, fixtureDrop(plain, "c")) == "hr-cond",
+	check(mtDoubts(ordinary, fixtureDrop(plain, "c")) == "hr-cond",
 		"a conditional drop says hr-cond");
-	check(bmbDoubts(ordinary, fixtureDrop(plain, "n")) == "hr-nopp",
+	check(mtDoubts(ordinary, fixtureDrop(plain, "n")) == "hr-nopp",
 		"a drop that cannot be pickpocketed says hr-nopp");
-	check(bmbDoubts(ordinary, fixtureDrop(questy, "")) == "hr-quest",
+	check(mtDoubts(ordinary, fixtureDrop(questy, "")) == "hr-quest",
 		"a quest item says hr-quest, got "
-			+ bmbDoubts(ordinary, fixtureDrop(questy, "")));
-	check(bmbDoubts(rare, fixtureDrop(plain, "")) == "hr-ultrarare",
+			+ mtDoubts(ordinary, fixtureDrop(questy, "")));
+	check(mtDoubts(rare, fixtureDrop(plain, "")) == "hr-ultrarare",
 		"an ultra-rare monster says hr-ultrarare");
-	// Both, and bmb.js then needs BOTH ticks before it will show the row -- which is the reason
+	// Both, and mt.js then needs BOTH ticks before it will show the row -- which is the reason
 	// the doubts are a list rather than one word. The separator is one space, because the script
 	// splits on exactly that.
-	check(bmbDoubts(ordinary, fixtureDrop(questy, "p")) == "hr-pp hr-quest",
+	check(mtDoubts(ordinary, fixtureDrop(questy, "p")) == "hr-pp hr-quest",
 		"a pickpocket-only quest item says both, space-separated, got "
-			+ bmbDoubts(ordinary, fixtureDrop(questy, "p")));
-	check(bmbDoubts(rare, fixtureDrop(questy, "f")) == "hr-fixed hr-quest hr-ultrarare",
+			+ mtDoubts(ordinary, fixtureDrop(questy, "p")));
+	check(mtDoubts(rare, fixtureDrop(questy, "f")) == "hr-fixed hr-quest hr-ultrarare",
 		"and three of them come out in one string, got "
-			+ bmbDoubts(rare, fixtureDrop(questy, "f")));
+			+ mtDoubts(rare, fixtureDrop(questy, "f")));
 	// No leading or trailing space: data-h is read with split(' '), and an empty piece would ask
-	// bmb.js for a tick called hr-, which nothing ticks, which would hide the row.
-	check(!bmbDoubts(rare, fixtureDrop(questy, "f")).starts_with(" ")
-		&& !bmbDoubts(rare, fixtureDrop(questy, "f")).ends_with(" "),
+	// mt.js for a tick called hr-, which nothing ticks, which would hide the row.
+	check(!mtDoubts(rare, fixtureDrop(questy, "f")).starts_with(" ")
+		&& !mtDoubts(rare, fixtureDrop(questy, "f")).ends_with(" "),
 		"and with no space at either end");
 
 	// --- the ultra-rare flag off KoLmafia's own attribute string -----------------------------
@@ -127,16 +127,16 @@ void main() {
 	// --- a day's charge, in heists -------------------------------------------------------------
 
 	// 10 wins for the first and double for each after it: 10, 30, 70, 150, 310, 630 all told.
-	check(bmbHeistsFromCharge(0) == 0, "no wins, no heists");
-	check(bmbHeistsFromCharge(9) == 0, "nine wins is still none");
-	check(bmbHeistsFromCharge(10) == 1, "ten wins is one");
-	check(bmbHeistsFromCharge(29) == 1, "twenty-nine is still one");
-	check(bmbHeistsFromCharge(30) == 2, "thirty is two");
-	check(bmbHeistsFromCharge(69) == 2, "sixty-nine is still two");
-	check(bmbHeistsFromCharge(70) == 3, "seventy is three");
-	check(bmbHeistsFromCharge(150) == 4, "a hundred and fifty is four");
-	check(bmbHeistsFromCharge(629) == 5, "and it takes 630 to reach six");
-	check(bmbHeistsFromCharge(630) == 6, "which it does");
+	check(mtHeistsFromCharge(0) == 0, "no wins, no heists");
+	check(mtHeistsFromCharge(9) == 0, "nine wins is still none");
+	check(mtHeistsFromCharge(10) == 1, "ten wins is one");
+	check(mtHeistsFromCharge(29) == 1, "twenty-nine is still one");
+	check(mtHeistsFromCharge(30) == 2, "thirty is two");
+	check(mtHeistsFromCharge(69) == 2, "sixty-nine is still two");
+	check(mtHeistsFromCharge(70) == 3, "seventy is three");
+	check(mtHeistsFromCharge(150) == 4, "a hundred and fifty is four");
+	check(mtHeistsFromCharge(629) == 5, "and it takes 630 to reach six");
+	check(mtHeistsFromCharge(630) == 6, "which it does");
 
 	// --- the table's shape --------------------------------------------------------------------
 
@@ -154,7 +154,7 @@ void main() {
 	all[0] = nothing;
 	all[1] = two;
 
-	bmbTable t = bmbBuild(all);
+	mtTable t = mtBuild(all);
 	check(count(t.mons) == 1, "the monster with nothing takeable gets no entry, got "
 		+ count(t.mons));
 	check(count(t.rows) == 2, "and the other contributes two rows, not three, got "
@@ -165,11 +165,11 @@ void main() {
 	}
 	check(pointed, "every row points at a monster the table holds");
 	check(t.rows[1].doubts == "hr-fixed hr-quest",
-		"and carries the doubts bmbDoubts worked out, got " + t.rows[1].doubts);
+		"and carries the doubts mtDoubts worked out, got " + t.rows[1].doubts);
 
-	if (bmb_failures == 0) {
-		print("bmb_data: all checks passed", "green");
+	if (mt_failures == 0) {
+		print("mt_data: all checks passed", "green");
 	} else {
-		print("bmb_data: " + bmb_failures + " check(s) FAILED", "red");
+		print("mt_data: " + mt_failures + " check(s) FAILED", "red");
 	}
 }

@@ -1,7 +1,7 @@
-// tests/bmb.test.js -- the take- tick rule, the heist arithmetic, and the tokens that have to be
+// tests/mt.test.js -- the take- tick rule, the heist arithmetic, and the tokens that have to be
 // spelt the same way in three files.
 //
-// Run: node tests/bmb.test.js   (.github/check.py runs it too)
+// Run: node tests/mt.test.js   (.github/check.py runs it too)
 //
 // The parts needing a browser are not here. What is here is what would be wrong in front of a
 // reader without anyone noticing: a tick rule that is the opposite of the sibling page's, a
@@ -12,7 +12,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 
-const bmb = require('../relay/bmb.js');
+const mt = require('../relay/mt.js');
 const sms = require('../relay/sms.js');
 const here = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(here, f), 'utf8');
@@ -26,45 +26,45 @@ function check(ok, what) {
 // --- the take- ticks are ANDed, and that is the whole point ---------------------------------
 
 // A row with nothing to doubt is always shown, whatever is ticked. Most of the page is this row.
-check(bmb.allowed('', {}) === true, 'a row resting on no doubt shows with every tick off');
-check(bmb.allowed('', { 'hr-fixed': true }) === true, 'and with ticks on');
+check(mt.allowed('', {}) === true, 'a row resting on no doubt shows with every tick off');
+check(mt.allowed('', { 'hr-fixed': true }) === true, 'and with ticks on');
 
-check(bmb.allowed('hr-fixed', { 'hr-fixed': true }) === true,
+check(mt.allowed('hr-fixed', { 'hr-fixed': true }) === true,
 	'one doubt, its tick on: shown');
-check(bmb.allowed('hr-fixed', {}) === false, 'one doubt, its tick off: hidden');
-check(bmb.allowed('hr-fixed', { 'hr-quest': true }) === false,
+check(mt.allowed('hr-fixed', {}) === false, 'one doubt, its tick off: hidden');
+check(mt.allowed('hr-fixed', { 'hr-quest': true }) === false,
 	'a different tick does not stand in for it');
 
 // The case the separate attribute exists for. Under the sibling page's rule -- any tick within a
 // group -- a quest item that is also pickpocket-only would appear as soon as EITHER tick went
 // on, which is the page claiming a cat can take it on half the evidence the reader asked for.
-check(bmb.allowed('hr-quest hr-pp', { 'hr-quest': true, 'hr-pp': true }) === true,
+check(mt.allowed('hr-quest hr-pp', { 'hr-quest': true, 'hr-pp': true }) === true,
 	'two doubts, both ticks on: shown');
-check(bmb.allowed('hr-quest hr-pp', { 'hr-quest': true }) === false,
+check(mt.allowed('hr-quest hr-pp', { 'hr-quest': true }) === false,
 	'two doubts, one tick on: hidden -- an AND, not the filter box\u2019s OR');
-check(bmb.allowed('hr-quest hr-pp', { 'hr-pp': true }) === false,
+check(mt.allowed('hr-quest hr-pp', { 'hr-pp': true }) === false,
 	'and hidden the other way round too');
 
 // A doubt the script has never heard of hides the row rather than showing it. The page and the
 // ticks are checked against each other below; this is what happens if that check ever stops
 // being true, and hiding a row is the failure a reader can see.
-check(bmb.allowed('hr-invented', { 'hr-fixed': true }) === false,
+check(mt.allowed('hr-invented', { 'hr-fixed': true }) === false,
 	'an unknown doubt hides its row rather than passing');
 
 // --- the chance of one drop landing on one kill ----------------------------------------------
 
-check(bmb.heistChance('', 10, 0) === 0.1, 'an ordinary 10% drop at +0% item is 0.1');
-check(bmb.heistChance('', 10, 100) === 0.2, 'and 0.2 at +100%');
-check(bmb.heistChance('', 60, 200) === 1, 'a chance cannot pass 100%');
-check(bmb.heistChance('', 0, 500) === null,
+check(mt.heistChance('', 10, 0) === 0.1, 'an ordinary 10% drop at +0% item is 0.1');
+check(mt.heistChance('', 10, 100) === 0.2, 'and 0.2 at +100%');
+check(mt.heistChance('', 60, 200) === 1, 'a chance cannot pass 100%');
+check(mt.heistChance('', 0, 500) === null,
 	'a rate of 0 is unmeasured, not a chance of nothing');
-check(bmb.heistChance('', 10, -100) === 0,
+check(mt.heistChance('', 10, -100) === 0,
 	'+item cannot take a chance below nothing');
 
 // The two flags that part company with the sibling page, and the reason this module exists.
-check(bmb.heistChance('f', 0.1, 1000) === 0.001,
+check(mt.heistChance('f', 0.1, 1000) === 0.001,
 	'a fixed-rate drop ignores +item, the same as next door');
-check(bmb.heistChance('p', 25, 1000) === 0.25,
+check(mt.heistChance('p', 25, 1000) === 0.25,
 	'a pickpocket-only drop ignores +item too, because +pickpocket is what moves it');
 // Next door the same drop is null: you never get one by killing the thing, so it is no part of
 // what a batch of kills is worth. Here it is a fight a heist saves you, so it counts.
@@ -73,37 +73,37 @@ check(sms.dropChance('p', 25, 0) === null,
 
 // --- what a heist saves you --------------------------------------------------------------
 
-check(bmb.turnsSaved(0.1, 1) === 10, 'a 10% drop takes ten fights');
-check(bmb.turnsSaved(0.001, 1) === 1000, 'a 0.1% drop takes a thousand');
+check(mt.turnsSaved(0.1, 1) === 10, 'a 10% drop takes ten fights');
+check(mt.turnsSaved(0.001, 1) === 1000, 'a 0.1% drop takes a thousand');
 // The count belongs on the farming side of the comparison and nowhere else: one heist is one
 // item, whatever a kill would have handed over.
 // Within a tolerance, because 0.1 * 3 is not 0.3 in binary and the page never shows the
 // difference: savedText rounds it to 3.3 either way.
-check(Math.abs(bmb.turnsSaved(0.1, 3) - 10 / 3) < 1e-9,
+check(Math.abs(mt.turnsSaved(0.1, 3) - 10 / 3) < 1e-9,
 	'a kill giving three of it takes a third as many fights');
-check(bmb.turnsSaved(0.1, 0) === 10, 'a count of 0 reads as the ordinary one');
+check(mt.turnsSaved(0.1, 0) === 10, 'a count of 0 reads as the ordinary one');
 
 // --- the ranking ---------------------------------------------------------------------------
 
 // Rare and expensive beats expensive and common, which is the whole claim the column makes.
-const commonAndRich = bmb.worthStealing(1000000, 1, 1);
-const rareAndRich = bmb.worthStealing(1000000, 0.001, 1);
+const commonAndRich = mt.worthStealing(1000000, 1, 1);
+const rareAndRich = mt.worthStealing(1000000, 0.001, 1);
 check(rareAndRich > commonAndRich,
 	'a million-Meat 0.1% drop outranks a million-Meat certainty');
-const rareAndPoor = bmb.worthStealing(10, 0.001, 1);
+const rareAndPoor = mt.worthStealing(10, 0.001, 1);
 check(rareAndRich > rareAndPoor, 'and a rich rarity outranks a poor one');
 check(commonAndRich > rareAndPoor,
 	'a certainty worth a million still outranks a rarity worth ten');
 
 // Both of the ways a row can have nothing to say come out 0, so they sort to the bottom rather
 // than above everything on a comparison against undefined.
-check(bmb.worthStealing(1000000, null, 1) === 0, 'an unmeasured rate ranks 0');
-check(bmb.worthStealing(0, 0.001, 1) === 0, 'and so does a drop worth no Meat');
+check(mt.worthStealing(1000000, null, 1) === 0, 'an unmeasured rate ranks 0');
+check(mt.worthStealing(0, 0.001, 1) === 0, 'and so does a drop worth no Meat');
 
-check(bmb.savedText(null) === '', 'no count, no words');
-check(bmb.savedText(3.5) === '3.5', 'under ten fights keeps its half');
-check(bmb.savedText(3) === '3', 'and does not grow a pointless .0');
-check(bmb.savedText(1000) === '1,000', 'a thousand fights is grouped and whole');
+check(mt.savedText(null) === '', 'no count, no words');
+check(mt.savedText(3.5) === '3.5', 'under ten fights keeps its half');
+check(mt.savedText(3) === '3', 'and does not grow a pointless .0');
+check(mt.savedText(1000) === '1,000', 'a thousand fights is grouped and whole');
 
 // --- will the thing you stole actually sell ----------------------------------------------------
 
@@ -111,28 +111,28 @@ check(bmb.savedText(1000) === '1,000', 'a thousand fights is grouped and whole')
 // session's worth will sell, so the comparison is the likely count over those kills; a heist
 // hands you exactly one of the item, so here it is the heists you would spend. Marking the wrong
 // half of the panel green is not something anybody can see by looking.
-check(bmb.sellsEnough(9, 3) === 'yes', 'nine sold covers three heists');
-check(bmb.sellsEnough(0, 3) === 'no', 'nothing sold covers nothing');
+check(mt.sellsEnough(9, 3) === 'yes', 'nine sold covers three heists');
+check(mt.sellsEnough(0, 3) === 'no', 'nothing sold covers nothing');
 // The same figure, two answers, because the number you are trying to sell changed.
-check(bmb.sellsEnough(3, 1) === 'yes' && bmb.sellsEnough(3, 40) === 'no',
+check(mt.sellsEnough(3, 1) === 'yes' && mt.sellsEnough(3, 40) === 'no',
 	'three sold is plenty for one heist and nothing for forty');
 
 // Nobody counted is not nobody bought: Irrat's file has no row for the item at all, and 0 is a
 // real and common answer meaning it is listed and nothing moved.
-check(bmb.sellsEnough(null, 3) === 'untold', 'an item Irrat has never listed says untold');
-check(bmb.sellsEnough(undefined, 3) === 'untold', 'and so does one whose field is absent');
-check(bmb.sellsEnough(0, 3) !== 'untold', 'while nothing sold is an answer, not a gap');
+check(mt.sellsEnough(null, 3) === 'untold', 'an item Irrat has never listed says untold');
+check(mt.sellsEnough(undefined, 3) === 'untold', 'and so does one whose field is absent');
+check(mt.sellsEnough(0, 3) !== 'untold', 'while nothing sold is an answer, not a gap');
 
 // No heists, nothing to sell, nothing to judge the figure against -- and no colour either way,
 // rather than a verdict the reader did not ask for.
-check(bmb.sellsEnough(0, 0) === '', 'with no heists there is no verdict');
-check(bmb.sellsEnough(500, 0) === '', 'however well it sells');
+check(mt.sellsEnough(0, 0) === '', 'with no heists there is no verdict');
+check(mt.sellsEnough(500, 0) === '', 'however well it sells');
 
 // The two fields the cells read, written by the page only where Irrat has a row for the item.
-const bmbPage = read('relay/relay_Burgle_My_Beagle.ash');
-check(bmbPage.indexOf('\\"sv\\":') > 0 && bmbPage.indexOf('\\"sl\\":') > 0,
+const mtPage = read('relay/relay_Meowster_Thief.ash');
+check(mtPage.indexOf('\\"sv\\":') > 0 && mtPage.indexOf('\\"sl\\":') > 0,
 	'the page writes the weekly sales and the last price');
-check(read('relay/bmb.js').indexOf('smsPure.dropLiquid(') > 0,
+check(read('relay/mt.js').indexOf('smsPure.dropLiquid(') > 0,
 	'and the bar is the sibling page\u2019s own, not a second one');
 
 // --- the three files have to spell a token the same way ---------------------------------------
@@ -140,24 +140,24 @@ check(read('relay/bmb.js').indexOf('smsPure.dropLiquid(') > 0,
 // The trap this is here for: the page writes hr-fixed on a row, the tick carries
 // data-field="fixed", and the script joins the two with a prefix. Any one of the three renamed
 // on its own hides every row of that category without a word anywhere.
-const page = read('relay/relay_Burgle_My_Beagle.ash');
-const data = read('relay/bmb_data.ash');
-const prefs = read('relay/bmb_prefs.ash');
+const page = read('relay/relay_Meowster_Thief.ash');
+const data = read('relay/mt_data.ash');
+const prefs = read('relay/mt_prefs.ash');
 const DOUBTS = ['fixed', 'pp', 'quest', 'cond', 'nopp', 'ultrarare'];
 DOUBTS.forEach(function (name) {
 	check(data.indexOf('"hr-' + name + '"') > 0 || data.indexOf(' hr-' + name) > 0,
-		'bmbDoubts can write hr-' + name);
+		'mtDoubts can write hr-' + name);
 	check(page.indexOf('"hr-' + name + '"') > 0,
 		'the page counts and names hr-' + name);
 });
 
 // Every tick the page draws, read out of the page rather than listed here: listing them would
-// make this test agree with whatever the page says instead of checking it. bmb.js's ticked()
+// make this test agree with whatever the page says instead of checking it. mt.js's ticked()
 // joins "hr-" to a tick's data-field, so the field has to be the token's own tail -- and the
 // ultra-rare tick shipped for about an hour as data-field="ur" against rows carrying
 // hr-ultrarare, which hid all fourteen of them with no error anywhere.
 const TICKS = [];
-const tickRe = /bmbTakeTick\(out, "bmb-take-([a-z]+)", "([a-z]+)"/g;
+const tickRe = /mtTakeTick\(out, "mt-take-([a-z]+)", "([a-z]+)"/g;
 let hit;
 while ((hit = tickRe.exec(page)) !== null) TICKS.push({ id: hit[1], field: hit[2] });
 check(TICKS.length === DOUBTS.length,
@@ -167,11 +167,11 @@ TICKS.forEach(function (tick) {
 		'the ' + tick.field + ' tick names its element after its field');
 	check(DOUBTS.indexOf(tick.field) >= 0,
 		'hr-' + tick.field + ' is a doubt a row can carry');
-	// The join bmb.js makes, against the token bmbDoubts writes.
+	// The join mt.js makes, against the token mtDoubts writes.
 	check(data.indexOf('" hr-' + tick.field + '"') > 0,
-		'bmbDoubts writes the token the ' + tick.field + ' tick asks for');
+		'mtDoubts writes the token the ' + tick.field + ' tick asks for');
 	check(prefs.indexOf('"' + tick.field + '"') > 0,
-		'bmb_prefs.ash reads the ' + tick.field + ' field');
+		'mt_prefs.ash reads the ' + tick.field + ' field');
 });
 
 // Every other field the script posts is a field the endpoint reads by name. A field read nowhere
@@ -179,7 +179,7 @@ TICKS.forEach(function (tick) {
 ['ticks', 'item', 'heists', 'source', 'head', 'takes', 'filters', 'drops'].forEach(
 	function (field) {
 		check(prefs.indexOf('"' + field + '"') > 0,
-			'bmb_prefs.ash reads the ' + field + ' field');
+			'mt_prefs.ash reads the ' + field + ' field');
 	});
 
 // The page and the endpoint have to agree on every preference name too, and the endpoint takes
@@ -187,11 +187,11 @@ TICKS.forEach(function (tick) {
 // way to write any preference at all.
 check(prefs.indexOf('f["pref"]') < 0 && prefs.indexOf('get_property(f[') < 0
 	&& prefs.indexOf('set_property(f[') < 0,
-	'no preference name in bmb_prefs.ash comes out of the request');
+	'no preference name in mt_prefs.ash comes out of the request');
 
 // The script asks for the two prices through the sibling's own function, so "KoLmafia prices"
 // cannot come to mean one thing on one page and something else on the other.
-check(read('relay/bmb.js').indexOf('smsPure.priceAt(') > 0,
+check(read('relay/mt.js').indexOf('smsPure.priceAt(') > 0,
 	'the rows price a drop through smsPure.priceAt');
 
 console.log(failed === 0 ? 'all checks passed' : failed + ' check(s) FAILED');

@@ -165,7 +165,7 @@ record smsMon {
 	// One of the 14 the game marks ULTRARARE. No route reaches one -- every one of them is
 	// NOCOPY, and mafia reads NOCOPY as NOWISH too (MonsterData's noWish is
 	// "NOWISH || boss || noCopy" unless an explicit WISH overrides) -- so Summon my Summoner
-	// carries none of them and never reads this field. Burgle my Beagle does: a cat burglar
+	// carries none of them and never reads this field. Meowster Thief does: a cat burglar
 	// robs whatever you walked into, and whether it can rob THESE is the page's least
 	// believable claim, so it needs to be a tick of its own there.
 	boolean ultraRare;
@@ -937,7 +937,7 @@ boolean smsCanSword(monster mon) {
 //
 //
 // `everyMonster` is the whole difference between them. Summon my Summoner asks about summoning,
-// so a monster no route reaches has nothing to say and gets no row. Burgle my Beagle asks what a
+// so a monster no route reaches has nothing to say and gets no row. Meowster Thief asks what a
 // Cat Burglar could take, and a heist works on whatever you last fought -- so the 206 monsters
 // you can only walk into belong on it, and so, uncomfortably, do the 14 ultra-rares.
 //
