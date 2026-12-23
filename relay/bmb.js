@@ -441,11 +441,6 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 
 	/* --- the panel ----------------------------------------------------------------------------- */
 
-	function factLine(out, label, value) {
-		out.push('<div class="sms-fline"><strong>' + esc(label) + ':</strong> ' + value
-			+ '</div>');
-	}
-
 	/* The monster's whole menu, including the half a cat cannot take.
 	 *
 	 * The greyed-out rows are the point of showing all of them: "why is this item not on the
@@ -498,44 +493,43 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 		var mon = monFor(tr);
 		if (!mon) return;
 		var opt = options();
+		/* The row's item, which the panel marks in the monster's menu below. The trailing ? is
+		 * the doubt marker, not part of the name. */
 		var chosen = tr.cells[COLUMN.item].textContent.replace(/\s*\?$/, '').trim();
-		var out = [];
-		out.push('<div class="sms-manuel"><div class="sms-manuel-grid">');
-		out.push('<div class="sms-manuel-pic"><img src="/images/adventureimages/'
-			+ esc(mon.img) + '" alt=""></div>');
-		out.push('<div class="sms-manuel-text">');
-		out.push('<div class="sms-fline"><strong><a class="sms-wiki" target="_blank"'
-			+ ' rel="noreferrer" href="' + esc(mon.wiki) + '">' + esc(mon.n)
-			+ '</a></strong></div>');
-		factLine(out, 'Phylum', esc(mon.ph) + (mon.el === 'none' ? '' : ', ' + esc(mon.el)));
-		factLine(out, 'Attack, Defence, HP',
-			esc(String(mon.atk)) + ' / ' + esc(String(mon.def)) + ' / ' + esc(String(mon.hp)));
-		factLine(out, 'Meat', mon.mh > 0
-			? esc(smsPure.meatText(mon.ml)) + '&ndash;' + esc(smsPure.meatText(mon.mh))
-			: '<span class="sms-none">none</span>');
-		/* The three summon routes, as one line rather than three columns: on this page they are
-		 * context for a row you have already chosen, not the question being asked. */
+
+		/* The head is smsPure's, the same one Summon my Summoner draws: the picture at the size
+		 * the game draws it, the Manuel's own badges, and the facts in the Manuel's own order.
+		 * This page's two extra facts go in through `extra` rather than being written after the
+		 * head, so they land inside the same column of labels and read as part of it. */
 		var ways = [];
 		if (mon.fax) ways.push('fax');
 		if (mon.wish) ways.push('wish');
 		if (mon.samples === 0) ways.push('DNA extract');
-		else if (mon.samples > 0) ways.push(mon.samples + ' samples short of a DNA extract');
-		factLine(out, 'Summon with', ways.length
-			? esc(ways.join(', '))
-			: '<span class="sms-none">nothing &mdash; meet it where it lives</span>');
-		factLine(out, 'Where it lives', mon.z.length
-			? esc(mon.z.join(', '))
-			: '<span class="sms-none">nowhere</span>');
-		if (mon.ur) {
-			factLine(out, 'Ultra-rare',
-				'<span class="sms-part">yes &mdash; whether a heist can touch one is this'
-				+ ' page\u2019s least certain claim</span>');
+		else if (mon.samples > 0) {
+			ways.push(mon.samples + ' samples short of a DNA extract');
 		}
-		if (mon.fact !== '') factLine(out, 'Book of Facts', esc(mon.fact));
-		out.push('</div></div></div>');
+		var extra = [['Summon with', ways.length
+			? esc(ways.join(', '))
+			: '<span class="sms-none">nothing \u2014 meet it where it lives</span>']];
+		if (mon.ur) {
+			extra.push(['Ultra-rare',
+				'<span class="sms-part">yes \u2014 whether a heist can touch one is this'
+				+ ' page\u2019s least certain claim</span>']);
+		}
+
+		var out = [smsPure.manuelHead(mon, extra)];
+		out.push('<h3>Drops</h3>');
 		out.push(dropRows(mon, opt, chosen));
+		/* A monster with no zone means something else here than it does next door, where a
+		 * summon is always the other route: on this page the population includes the 206 no
+		 * route reaches at all. */
+		out.push(smsPure.whereItLives(mon, ways.length
+			? 'Nowhere you can walk to \u2014 a summon is the only way to meet it.'
+			: 'Nowhere, and no summon reaches it \u2014 there is no way to put this one in'
+				+ ' front of you at all.'));
 		modalBody.innerHTML = out.join('');
 		modal.hidden = false;
+		document.getElementById('bmb-close').focus();
 	}
 
 	function closePanel() {

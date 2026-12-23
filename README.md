@@ -687,6 +687,21 @@ A multidrop's count is in the fights-saved denominator and nowhere else. Mafia's
 whether a multidrop hands over several is not something the game has said, and
 one is the honest reading of what you get.
 
+### The panel
+
+Clicking a row opens the same Manuel entry Summon my Summoner draws — the same
+picture at the size the game draws it, the same badges, the same facts in the
+same order — because `smsPure.manuelHead` and `smsPure.whereItLives` build it
+for both pages. It is a `smsPure` function rather than a copy for the usual
+reason: the first version of this panel *was* a copy, and inside a day it had a
+30px picture and a different word for the same fact. This page adds two lines of
+its own through the same column of labels — how you could summon the monster,
+and whether it is an ultra-rare — and keeps its own table underneath, which is
+the one part the two pages genuinely disagree about: the monster's **whole**
+menu, including the drops a cat cannot take, each saying which rule took it
+away. "Why is the Chest of the Bonerdagon not on this page" is a question the
+page should answer rather than leave to silence.
+
 ### Population
 
 Every monster with an id, not only the summonable ones — a cat works on whatever

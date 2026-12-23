@@ -410,6 +410,150 @@ var smsPure = (function () {
 		return 'https://wiki.kingdomofloathing.com/index.php?go=Go&search=' + encodeURIComponent(name);
 	}
 
+	/* --- the Manuel entry, which both pages draw ------------------------------------------- */
+
+	/* Out here rather than in the page half below, because BOTH pages open a panel on a monster
+	 * and a reader moving between them should meet the same entry: the same picture at the same
+	 * size, the same facts in the same order, the same badges. Two copies would be two entries
+	 * within a month -- which is what the first version of Burgle my Beagle's panel already
+	 * was, down to a 30px picture and a different word for the same fact.
+	 *
+	 * Pure string building, so it belongs here with the rest of smsPure and is testable under
+	 * node: nothing in it touches the document, and what it returns is html the caller puts in.
+	 * What each page keeps for itself is what sits BELOW the head -- its own drops table, which
+	 * is the one part the two genuinely disagree about. */
+
+	/* One labelled fact: the label in bold, the answer plain beside it, and "none" for a value
+	 * the monster has not got -- a line that says none is an answer, where a line that is simply
+	 * missing is a reader wondering whether the page forgot. The bold is on the label so the
+	 * column of them reads as a column; the answers vary in length and a bold one made each line
+	 * look like a heading of its own.
+	 * The value is already escaped by the caller, since some of them carry a span of their own. */
+	function factLine(out, label, value) {
+		out.push('<p class="sms-fline"><b>' + esc(label) + ':</b> ' + (value
+			|| '<span class="sms-none">none</span>') + '</p>');
+	}
+
+	/* One of the Manuel's icons, with the Manuel's own words on it. alt as well as title, both
+	 * the same text, exactly as the game's own entry writes them: the title is the only thing
+	 * that says what an icon means, and on a touch screen there is no hover to read it with. */
+	function manuelImg(file, words) {
+		return '<img src="/images/itemimages/' + esc(file) + '.gif" width="30" height="30"'
+			+ ' alt="' + esc(words) + '" title="' + esc(words) + '" loading="lazy">';
+	}
+
+	/* The Manuel's stat grid, and only what the Manuel puts in it: three numbers down the left
+	 * with an icon each, and a flavour icon beside them -- phylum, element, initiative. The
+	 * Meat had a fourth row here with the game's meat icon on it, which made the Meat the
+	 * loudest thing in the panel; it is a line in the text now, where the fight page keeps it.
+	 * A flavour the game has no icon for leaves its cell empty rather than inventing a picture,
+	 * so the numbers stay in a column either way. */
+	function manuelGrid(e) {
+		var rows = [
+			['nicesword', 'Attack Power', e.atk, manuelPhylum(e.ph)],
+			['whiteshield', 'Defence', e.def, manuelElement(e.el)],
+			['hp', 'Hit Points', e.hp, manuelInit(e.init)]
+		];
+		var out = ['<div class="sms-manuel-grid">'];
+		rows.forEach(function (r) {
+			out.push('<div class="sms-stat">' + manuelImg(r[0], r[1])
+				+ '<b>' + esc(r[2]) + '</b></div>');
+			out.push('<div class="sms-flavor">'
+				+ (r[3] ? manuelImg(r[3].icon, r[3].title) : '') + '</div>');
+		});
+		out.push('</div>');
+		return out.join('');
+	}
+
+	/* The whole head: the monster's picture, its name and facts, then the badges.
+	 *
+	 * Laid out like the fight page in the relay browser, which is itself the Manuel's own entry
+	 * rearranged: picture, words, numbers -- the words in the middle, where a reader's eye lands
+	 * first, rather than behind a column of icons.
+	 *
+	 * The numbers are what you would face NOW -- a scaling monster's attack computed for the
+	 * character reading the page, not the flat figure in the data file -- which is the number
+	 * that decides whether a fight is worth starting.
+	 *
+	 * `extra` is each page's own facts, as [label, html] pairs appended after the shared ones:
+	 * the summoning page has none, and Burgle my Beagle adds how you would meet the monster and
+	 * whether it is an ultra-rare, both of which are columns next door and have nowhere else to
+	 * go here. Anything in it is already escaped, like every other value passed to factLine. */
+	function manuelHead(e, extra) {
+		var out = ['<div class="sms-manuel">'];
+		out.push('<img class="sms-manuel-pic" src="/images/adventureimages/' + esc(e.img)
+			+ '" alt="">');
+		/* 99999 is not a number, it is KoLmafia saying it has none. That is the two dozen old
+		 * Sorceress' Tower stairs monsters, retired from the game and beaten with the right
+		 * item rather than fought, which is why the data has no attack worth printing. Checked
+		 * against the wiki, all 24 of them. Printing 100080 for those says the opposite of what
+		 * is true, so those get no grid at all and the explanation becomes the first line. */
+		var numbered = e.atk < 99999 && e.hp < 99999;
+		out.push('<div class="sms-manuel-text">');
+		out.push('<h2 id="sms-modal-name"><a class="sms-wiki" target="_blank"'
+			+ ' rel="noreferrer" href="' + esc(e.wiki || wikiHref(e.n)) + '">'
+			+ esc(e.n) + '</a></h2>');
+		/* The facts are label-and-value lines, the way the fight page writes them: every one of
+		 * them answers a question the reader arrived with, and a question deserves the same
+		 * shape of answer whether it is a number, a range or a yes. They were Manuel-style
+		 * bullets, and the Meat was not one of them, so the block read as a list with a stray
+		 * line under it -- half bulleted is worse than either. */
+		if (!numbered) {
+			out.push('<p class="sms-none">KoLmafia has no real numbers for this one. It is one'
+				+ ' of the old Sorceress\' Tower stairs monsters, retired from the game, which a'
+				+ ' wish still reaches \u2014 those were beaten with the right item rather than'
+				+ ' in a straight fight.</p>');
+		}
+		/* The sub-type is KoLmafia's own, not a phylum: a ghost, a skeleton, a snake. 126 rows
+		 * carry one and it is the kind of thing a banish or a tracker cares about, so it stays
+		 * even though the phylum and the element have gone -- those two are what the icons
+		 * beside them say, and saying it twice is what this entry no longer does. */
+		if (e.st && e.st.length) factLine(out, 'Sub-type', esc(e.st.join(', ')));
+		/* The summoning page has no boss in it -- a boss is not copyable and a wish will not
+		 * name one -- and Burgle my Beagle leaves them out because a heist cannot take their
+		 * drops. So this line is here for the day one becomes reachable, not for show. */
+		if (e.boss) factLine(out, 'Boss', 'Yes');
+		/* Yes and No rather than a line that is there or missing: on the monsters that cannot
+		 * be instakilled, the absence of a line is the one thing a reader must not have to
+		 * notice. */
+		factLine(out, 'Instakill', e.ik ? 'Yes' : 'No');
+		factLine(out, 'BofA', e.fact
+			? esc(e.fact) + (e.fk ? ' <span class="sms-chips">(' + esc(e.fk) + ')</span>' : '')
+			: null);
+		/* The Meat in words here rather than as a fourth badge: it is a range more often than
+		 * not, and a 30px icon made the one number nobody came here for the loudest thing in
+		 * the panel. The fight page writes it as a line too. */
+		factLine(out, 'Meat', e.mh > 0 ? esc(e.ml === e.mh ? e.ml : e.ml + '\u2013' + e.mh) : null);
+		(extra || []).forEach(function (pair) { factLine(out, pair[0], pair[1]); });
+		out.push('</div>');
+		if (numbered) out.push(manuelGrid(e));
+		out.push('</div>');
+		return out.join('');
+	}
+
+	/* Where it lives, under its own heading. `nowhere` is the page's own sentence for a monster
+	 * with no zone at all, because the two pages mean different things by it: next door a summon
+	 * is the only way to meet one, and on a page about robbing whatever you walked into, a
+	 * monster no route reaches either cannot be met at all. */
+	function whereItLives(e, nowhere) {
+		var out = ['<h3>Where It Lives</h3>'];
+		if (e.z && e.z.length) {
+			out.push('<p class="sms-chips">' + esc(e.z.join(' \u00b7 ')) + '</p>');
+			if (e.g && e.g.length) {
+				out.push('<p class="sms-chips">in ' + esc(e.g.join(', ')) + '</p>');
+			}
+		} else {
+			out.push('<p class="sms-none">' + nowhere + '</p>');
+		}
+		/* Said here rather than left to the zone names: a reader who does not recognise
+		 * "Christmas 2017" as gone from the game cannot tell this row from a live one. */
+		if (e.ret) {
+			out.push('<p class="sms-none">Retired from the game \u2014 whatever it says'
+				+ ' above is where it used to live.</p>');
+		}
+		return out.join('');
+	}
+
 	return {
 		groupOf: groupOf,
 		matches: matches,
@@ -429,7 +573,9 @@ var smsPure = (function () {
 		manuelElement: manuelElement,
 		manuelInit: manuelInit,
 		esc: esc,
-		wikiHref: wikiHref
+		wikiHref: wikiHref,
+		manuelHead: manuelHead,
+		whereItLives: whereItLives
 	};
 }());
 
@@ -841,48 +987,6 @@ if (typeof document !== 'undefined' && document.getElementById('sms-body')) (fun
 	var esc = smsPure.esc;
 	var wikiHref = smsPure.wikiHref;
 
-	/* One labelled fact in the panel's head: the label in bold, the answer plain beside it, and
-	 * "none" for a value the monster has not got -- a line that says none is an answer, where a
-	 * line that is simply missing is a reader wondering whether the page forgot. The bold is on
-	 * the label so the column of them reads as a column; the answers vary in length and a bold
-	 * one made each line look like a heading of its own.
-	 * The value is already escaped by the caller, since some of them carry a span of their own. */
-	function factLine(out, label, value) {
-		out.push('<p class="sms-fline"><b>' + esc(label) + ':</b> ' + (value
-			|| '<span class="sms-none">none</span>') + '</p>');
-	}
-
-	/* One of the Manuel's icons, with the Manuel's own words on it. alt as well as title, both
-	 * the same text, exactly as the game's own entry writes them: the title is the only thing
-	 * that says what an icon means, and on a touch screen there is no hover to read it with. */
-	function manuelImg(file, words) {
-		return '<img src="/images/itemimages/' + esc(file) + '.gif" width="30" height="30"'
-			+ ' alt="' + esc(words) + '" title="' + esc(words) + '" loading="lazy">';
-	}
-
-	/* The Manuel's stat grid, and only what the Manuel puts in it: three numbers down the left
-	 * with an icon each, and a flavour icon beside them -- phylum, element, initiative. The
-	 * Meat had a fourth row here with the game's meat icon on it, which made the Meat the
-	 * loudest thing in the panel; it is a line in the text now, where the fight page keeps it.
-	 * A flavour the game has no icon for leaves its cell empty rather than inventing a picture,
-	 * so the numbers stay in a column either way. */
-	function manuelGrid(e) {
-		var rows = [
-			['nicesword', 'Attack Power', e.atk, smsPure.manuelPhylum(e.ph)],
-			['whiteshield', 'Defence', e.def, smsPure.manuelElement(e.el)],
-			['hp', 'Hit Points', e.hp, smsPure.manuelInit(e.init)]
-		];
-		var out = ['<div class="sms-manuel-grid">'];
-		rows.forEach(function (r) {
-			out.push('<div class="sms-stat">' + manuelImg(r[0], r[1])
-				+ '<b>' + esc(r[2]) + '</b></div>');
-			out.push('<div class="sms-flavor">'
-				+ (r[3] ? manuelImg(r[3].icon, r[3].title) : '') + '</div>');
-		});
-		out.push('</div>');
-		return out.join('');
-	}
-
 	/* The same drops as the row's Meat cells, itemised: what each one is worth at the settings
 	 * showing in the toolbar, and what the total is made of. The row's number is a sum nobody
 	 * can check from the outside, so the panel shows the working -- and it goes through the same
@@ -1071,84 +1175,16 @@ if (typeof document !== 'undefined' && document.getElementById('sms-body')) (fun
 		var e = factsFor(tr);
 		if (!e) return;
 		var out = [];
-		/* Laid out like the fight page in the relay browser, which is itself the Manuel's own
-		 * entry rearranged: the monster's picture, then its name and its facts, then the Manuel
-		 * badges off to the right. Picture, words, numbers -- the words in the middle, where a
-		 * reader's eye lands first, rather than behind a column of icons.
-		 *
-		 * The numbers are what you would face NOW -- a scaling monster's attack computed for
-		 * the character reading the page, not the flat figure in the data file -- which is the
-		 * number that decides whether a fight is worth starting. */
-		out.push('<div class="sms-manuel">');
-		out.push('<img class="sms-manuel-pic" src="/images/adventureimages/' + esc(e.img)
-			+ '" alt="">');
-		/* 99999 is not a number, it is KoLmafia saying it has none. On this page that is exactly
-		 * the two dozen rows a wish alone reaches: every one of them is an old Sorceress' Tower
-		 * stairs monster, retired from the game and beaten with the right item rather than
-		 * fought, which is why the data has no attack worth printing. Checked against the wiki,
-		 * all 24 of them. Printing 100080 for those says the opposite of what is true, so those
-		 * get no grid at all and the explanation becomes the entry's first factoid. */
-		var numbered = e.atk < 99999 && e.hp < 99999;
-		out.push('<div class="sms-manuel-text">');
-		out.push('<h2 id="sms-modal-name"><a class="sms-wiki" target="_blank"' +
-			' rel="noreferrer" href="' + wikiHref(e.n) + '">' + esc(e.n) + '</a></h2>');
-		/* The Manuel's factoid list, in the Manuel's own voice. "bofa:" because that line is
-		   otherwise an effect name and a number with nothing saying what either is. It is
-		   KoLmafia's monster.fact, which comes from its bookoffacts.txt, and it is the fact for
-		   the CURRENT class and path -- the Book of Facts gives a different one to a different
-		   character, so this is what it would tell you today rather than a property of the
-		   monster. */
-		/* The facts are label-and-value lines, the way the fight page writes them: every one of
-		 * them answers a question the reader arrived with, and a question deserves the same
-		 * shape of answer whether it is a number, a range or a yes. They were Manuel-style
-		 * bullets, and the Meat was not one of them, so the block read as a list with a stray
-		 * line under it -- half bulleted is worse than either. */
-		if (!numbered) {
-			out.push('<p class="sms-none">KoLmafia has no real numbers for this one. It is one'
-				+ ' of the old Sorceress\' Tower stairs monsters, retired from the game, which a'
-				+ ' wish still reaches — those were beaten with the right item rather than in a'
-				+ ' straight fight.</p>');
-		}
-		/* The sub-type is KoLmafia's own, not a phylum: a ghost, a skeleton, a snake. 126 rows
-		 * carry one and it is the kind of thing a banish or a tracker cares about, so it stays
-		 * even though the phylum and the element have gone -- those two are what the icons
-		 * beside them say, and saying it twice is what this entry no longer does. */
-		if (e.st.length) factLine(out, 'Sub-type', esc(e.st.join(', ')));
-		/* No row in today's data is a boss -- a boss is not copyable and a wish will not name
-		 * one -- so this line is here for the day KoL makes one reachable, not for show. */
-		if (e.boss) factLine(out, 'Boss', 'Yes');
-		/* Yes and No rather than a line that is there or missing: 50 of the 1,461 rows cannot
-		 * be instakilled, and on those the absence of a line is the one thing a reader must
-		 * not have to notice. */
-		factLine(out, 'Instakill', e.ik ? 'Yes' : 'No');
-		factLine(out, 'BofA', e.fact
-			? esc(e.fact) + (e.fk ? ' <span class="sms-chips">(' + esc(e.fk) + ')</span>' : '')
-			: null);
-		/* The Meat in words here rather than as a fourth badge: it is a range more often than
-		 * not, and a 30px icon made the one number nobody came here for the loudest thing in
-		 * the panel. The fight page writes it as a line too. */
-		factLine(out, 'Meat', e.mh > 0 ? esc(e.ml === e.mh ? e.ml : e.ml + '–' + e.mh) : null);
-		out.push('</div>');
-		if (numbered) out.push(manuelGrid(e));
-		out.push('</div>');
+		/* The head is smsPure's, and so is Where It Lives: both pages draw the same entry, and
+		 * the one thing they genuinely disagree about is the drops table between them. */
+		out.push(smsPure.manuelHead(e));
 
 		out.push('<h3>Drops</h3>' + dropTabs(e.d, options().source));
 
-		out.push('<h3>Where It Lives</h3>');
-		if (e.z.length) {
-			out.push('<p class="sms-chips">' + esc(e.z.join(' · ')) + '</p>');
-			if (e.g.length) out.push('<p class="sms-chips">in ' + esc(e.g.join(', ')) + '</p>');
-		} else {
-			out.push('<p class="sms-none">Nowhere you can walk to &mdash; a summon is the only' +
-				' way to meet it.</p>');
-		}
-		/* Said here rather than left to the zone names: a reader who does not recognise
-		   "Christmas 2017" as gone from the game cannot tell this row from a live one, and
-		   for a retired monster the summon is not a shortcut but the only route there is. */
-		if (e.ret) {
-			out.push('<p class="sms-none">Retired from the game &mdash; whatever it says' +
-				' above is where it used to live.</p>');
-		}
+		/* For a monster with no zone at all, this page's own sentence: here a summon really
+		 * is the only route there is. */
+		out.push(smsPure.whereItLives(e, 'Nowhere you can walk to — a summon is the only'
+			+ ' way to meet it.'));
 
 		modalBody.innerHTML = out.join('');
 		modal.hidden = false;

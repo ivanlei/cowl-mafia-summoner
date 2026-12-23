@@ -114,6 +114,12 @@ string bmbMonJson(smsMon mon) {
 	j.append(",\"ml\":" + mon.meatLow + ",\"mh\":" + mon.meatHigh);
 	j.append(",\"fact\":\"" + smsJson(smsPlain(mon.fact)) + "\"");
 	j.append(",\"fk\":\"" + smsJson(mon.factKind) + "\"");
+	// boss and ik are read by smsPure.manuelHead, which both pages' panels are drawn by, so
+	// they are written here even though no boss reaches this page -- the shared head decides
+	// what it says about a monster, and a field it looks for and does not find is a line
+	// missing from one page and present on the other.
+	j.append(",\"boss\":" + (mon.boss ? "1" : "0"));
+	j.append(",\"ik\":" + (mon.instakill ? "1" : "0"));
 	j.append(",\"fax\":" + (mon.canFax ? "1" : "0"));
 	j.append(",\"wish\":" + (mon.wishable ? "1" : "0"));
 	j.append(",\"samples\":" + mon.samples);
@@ -121,10 +127,21 @@ string bmbMonJson(smsMon mon) {
 	j.append(",\"ret\":" + (mon.retired ? "1" : "0"));
 	j.append(",\"wiki\":\"" + smsJson(bmbWiki(mon)) + "\"");
 
-	j.append(",\"z\":[");
+	j.append(",\"st\":[");
+	foreach i, t in mon.subTypes {
+		if (i > 0) j.append(",");
+		j.append("\"" + smsJson(t) + "\"");
+	}
+	j.append("],\"z\":[");
 	foreach i, z in mon.zones {
 		if (i > 0) j.append(",");
 		j.append("\"" + smsJson(z) + "\"");
+	}
+	// The places the zones belong to, which the shared Where It Lives prints under them.
+	j.append("],\"g\":[");
+	foreach i, g in mon.groups {
+		if (i > 0) j.append(",");
+		j.append("\"" + smsJson(g) + "\"");
 	}
 	j.append("],\"d\":[");
 	int wrote = 0;
@@ -703,7 +720,8 @@ void main() {
 
 	out.append("<div id='bmb-modal' class='sms-modal' hidden>\n");
 	out.append("<div class='sms-modal-back' id='bmb-modal-back'></div>\n");
-	out.append("<div class='sms-modal-box' role='dialog' aria-modal='true'>\n");
+	out.append("<div class='sms-modal-box' role='dialog' aria-modal='true'"
+		+ " aria-labelledby='sms-modal-name'>\n");
 	out.append("<button type='button' class='sms-close' id='bmb-close'"
 		+ " aria-label='Close'>&times;</button>\n");
 	out.append("<div id='bmb-modal-body'></div>\n");
