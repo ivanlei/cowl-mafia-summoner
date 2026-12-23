@@ -1101,11 +1101,16 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 .mds-trigs {
 	border-collapse: collapse;
 	/* A TABLE IN A QUIRKS-MODE PAGE DOES NOT INHERIT font-size, and these pages have no
-	 * doctype — document.compatMode is "BackCompat". So the rows would come out at the
-	 * browser's own 16px default while the page around them is 14px, which would make these
-	 * names the largest text on the page by accident rather than by anyone's decision. Said
-	 * here so the size is a choice, and so that adding a doctype one day changes nothing. */
-	font-size: 14px;
+	 * doctype — document.compatMode is "BackCompat", measured. So left alone the rows come
+	 * out at the browser's own 16px default while the page around them is 13px, which makes
+	 * these names the largest text on the page by accident rather than by anyone's decision.
+	 *
+	 * `inherit` RATHER THAN A NUMBER. A number was written here first, and the number was
+	 * wrong: 14px, carried over from a page whose body is 14px, on a page whose body is 13.
+	 * That is not a mistake a fixed number stops making -- it is the mistake a fixed number
+	 * IS. Stated explicitly, the table takes the page's size whatever the page's size is, and
+	 * adding a doctype one day changes nothing either. */
+	font-size: inherit;
 	margin-top: 5px;
 	width: auto;
 }
