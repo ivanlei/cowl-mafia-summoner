@@ -838,6 +838,23 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
  * would read as shouting, so bskModIsNumber decides this and not the markup. */
 .bsk-m-num { font-weight: bold; }
 
+/* AN EFFECT'S PROSE, where a modifier cannot say what it does -- "Regenerate 10-20 HP per
+ * Adventure", a familiar that occasionally pays attention. Written by bskProseBox as a flag
+ * box, so it arrives wearing .bsk-m and has to undo all three things that makes it: it takes
+ * the line rather than sitting in the run, it wraps rather than running off the edge, and it
+ * drops the comma, which would read as separating it from a list it is not part of. The box
+ * after it loses its own left margin for the same reason -- it is starting a line, not
+ * continuing one. */
+.bsk-m-prose {
+	display: block;
+	white-space: normal;
+}
+
+.bsk-m-prose:not(:last-child)::after { content: ""; }
+
+.bsk-m-prose + .bsk-m { margin-left: 0; }
+
+
 .bsk-m-hot .bsk-m-l    { color: var(--bsk-el-hot); }
 .bsk-m-cold .bsk-m-l   { color: var(--bsk-el-cold); }
 .bsk-m-spooky .bsk-m-l { color: var(--bsk-el-spooky); }

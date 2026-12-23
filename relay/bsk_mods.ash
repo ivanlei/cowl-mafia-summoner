@@ -626,3 +626,219 @@ string bskEffectBoxes(effect e) {
 string bskTurns(int turns) {
 	return "(" + turns + ")";
 }
+
+// --- Several effects at once ----------------------------------------------
+//
+// Everything above answers for ONE evaluated-modifier string. A mood is a set
+// of effects kept up together, and what it comes to is their sum -- not one
+// run of boxes per effect, which would say "+20% Item" three times and leave
+// the reader to add up. So the strings are summed first and the sum is then
+// drawn through exactly the same box code, which is why none of the drawing
+// above had to change to serve a second page.
+
+// Whether a value is a number this can add, rather than a name or a word.
+boolean bskModValueAdds(string value) {
+	matcher m = create_matcher("^[+-]?[0-9]+(\\.[0-9]+)?$", value);
+	return m.find();
+}
+
+// Two values of the same modifier, combined the way KoLmafia itself combines
+// them -- which for several of them is not addition.
+//
+// EVERY CASE HERE IS A REAL RULE FROM MAFIA'S OWN CODE, not a guess at what
+// seems fair, and each one would otherwise overstate what a mood does:
+//
+//   Mana Cost              floors at -3: mafia caps the discount there, so
+//                          three casts of a -1 effect is -3 and a fourth is
+//                          still -3.
+//   Familiar Weight Percent  does NOT stack. Every source of it in the game is
+//                          NEGATIVE (-wt%), they do not combine, and the most
+//                          negative one applies -- which mafia implements as
+//                          "keep whichever is smaller". Mafia's own comment on
+//                          that case reads "this seems extremely fragile", and
+//                          a POSITIVE value is a case it does not handle: it
+//                          falls through and leaves the running total alone.
+//                          Reproduced exactly rather than improved on, because
+//                          a page showing a number mafia will not use would be
+//                          wrong in the more convincing direction.
+//   the three Limits       a limit of 0 means "no limit", and two real limits
+//                          mean the LOWER one binds.
+//   Familiar Action Bonus  caps at 100, being a percentage chance.
+//
+// Anything not named here adds, which is the ordinary case.
+float bskCombineMod(string name, float running, float next) {
+	switch (name) {
+	case "Mana Cost":
+		return (running + next) < -3.0 ? -3.0 : running + next;
+	case "Familiar Weight Percent":
+		return running > next ? next : running;
+	case "Muscle Limit":
+	case "Mysticality Limit":
+	case "Moxie Limit":
+		return next <= 0.0 ? running
+			: ((running == 0.0 || running > next) ? next : running);
+	case "Familiar Action Bonus":
+		return (running + next) > 100.0 ? 100.0 : running + next;
+	}
+	return running + next;
+}
+
+// A summed value as text. Whole numbers lose the ".0" ASH would otherwise
+// write, and a sum keeps its leading "+" only if the parts carried one --
+// "+20" and "20" mean the same number but not the same thing to a reader.
+string bskModValueText(float sum, boolean signed) {
+	int whole = sum.to_int();
+	string body = (sum == whole.to_float()) ? whole.to_string() : sum.to_string();
+	return (signed && sum > 0.0) ? "+" + body : body;
+}
+
+// Several evaluated-modifier strings as one, in first-seen order.
+//
+// Nothing is filtered here: noise and zeroes are dropped by bskModBoxesBare
+// when the result is drawn, the same as for a single effect. Summing first and
+// filtering later is deliberate -- two effects whose values cancel to zero
+// should disappear, and they only can if the zero is reached before the filter
+// runs.
+//
+// A modifier whose value is NOT a number (a skill name, a granted effect) is
+// kept as it is, and a second, different one of the same name goes to the tail
+// rather than overwriting the first -- a mood granting two different skills
+// should say both.
+string bskSumMods(string [int] evms) {
+	string [int] order;
+	int n = 0;
+
+	float [string] total;
+	boolean [string] signed;
+	string [string] raw;
+	boolean [string] flag;
+
+	string [int] tail;
+	int t = 0;
+
+	foreach i, evm in evms {
+		foreach j, piece in bskSplitMods(evm) {
+			bskMod m = bskReadMod(piece);
+			if (m.name == "") continue;
+
+			// A flag is either there or not; a second one says nothing more.
+			if (m.flag) {
+				if (flag contains m.name) continue;
+				flag[m.name] = true;
+				order[n] = m.name;
+				n = n + 1;
+				continue;
+			}
+
+			if (!(total contains m.name) && !(raw contains m.name)) {
+				order[n] = m.name;
+				n = n + 1;
+				if (bskModValueAdds(m.value)) {
+					total[m.name] = bskCombineMod(m.name, 0.0, m.value.to_float());
+					signed[m.name] = m.value.starts_with("+");
+				} else {
+					raw[m.name] = m.value;
+				}
+				continue;
+			}
+
+			if (total contains m.name && bskModValueAdds(m.value)) {
+				total[m.name] = bskCombineMod(m.name, total[m.name], m.value.to_float());
+				continue;
+			}
+			if (raw contains m.name && raw[m.name] == m.value) continue;
+
+			tail[t] = m.name + ": " + m.value;
+			t = t + 1;
+		}
+	}
+
+	buffer out;
+	boolean first = true;
+	foreach i, name in order {
+		if (!first) out.append(", ");
+		if (flag contains name) out.append(name);
+		else if (total contains name) {
+			out.append(name + ": " + bskModValueText(total[name], signed[name]));
+		} else out.append(name + ": " + raw[name]);
+		first = false;
+	}
+	foreach i, piece in tail {
+		if (!first) out.append(", ");
+		out.append(piece);
+		first = false;
+	}
+	return out.to_string();
+}
+
+// --- What an effect says that its modifiers do not -------------------------
+
+// An effect's enchantment text with the markup taken out, for the part of it
+// that is prose rather than a modifier.
+//
+// Some effects do something no modifier can state -- "Regenerate 10-20 HP per
+// Adventure", "Your familiar will occasionally pay attention". The boxes
+// above show nothing for those, so a mood built on them would come out blank
+// and look like it did nothing.
+//
+// THE FIRST REPLACE IS NOT REDUNDANT: a tag sitting between two words with no
+// space, as KoLmafia's own enchantment text often has, becomes a space rather
+// than nothing, so "<b>Muscle</b>and" does not come out as "Muscleand".
+string bskNoteText(string note) {
+	if (note == "") return "";
+
+	matcher joins = create_matcher("(?<=\\S)<[^>]*>(?=\\w)", note);
+	string plain = joins.replace_all(" ");
+
+	matcher tags = create_matcher("<[^>]*>", plain);
+	plain = tags.replace_all("");
+
+	matcher gap = create_matcher("\\s+", plain);
+	plain = gap.replace_all(" ");
+
+	while (plain.starts_with(" ")) plain = plain.substring(1, plain.length());
+	while (plain.ends_with(" ")) plain = plain.substring(0, plain.length() - 1);
+	return plain;
+}
+
+// That prose as a box of its own, shaped like the modifier boxes beside it: a
+// flag box, since there is no number to put in a value slot.
+string bskProseBox(string text, string elem) {
+	if (text == "") return "";
+	string cls = "bsk-m bsk-m-flag bsk-m-prose";
+	if (elem != "") cls = cls + " bsk-m-" + elem;
+	return "<span class=\"" + cls + "\"><span class=\"bsk-m-l\">"
+		+ smsAttr(smsPlain(text)) + "</span></span>";
+}
+
+// Every modifier of several effects, summed, as one run of boxes -- with each
+// effect's prose said once however many of them say it.
+//
+// Keyed on the note's TEXT and not on the effect, because two effects
+// commonly carry the same sentence and a mood holding both should say it once.
+string bskEffectsBoxes(int [effect] effects) {
+	string [int] evms;
+	int n = 0;
+	buffer notes;
+	boolean [string] said;
+
+	foreach e in effects {
+		if (e == $effect[none]) continue;
+		evms[n] = string_modifier("Effect:" + e, "Evaluated Modifiers");
+		n = n + 1;
+
+		string note = bskNoteText(e.enchantment_text);
+		if (note == "" || said contains note) continue;
+		said[note] = true;
+
+		string elem = "";
+		foreach el in $strings[hot, cold, spooky, stench, sleaze] {
+			if (note.to_lower_case().contains_text(el + " damage")) { elem = el; break; }
+		}
+		notes.append(bskProseBox(note, elem));
+	}
+
+	string boxes = bskModBoxesBare(bskSumMods(evms));
+	if (boxes == "" && notes.to_string() == "") return "";
+	return "<span class=\"bsk-mods-run\">" + notes.to_string() + boxes + "</span>";
+}
