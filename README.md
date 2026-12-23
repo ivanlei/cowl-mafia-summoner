@@ -644,10 +644,13 @@ Four more the wiki does not settle at all, each with its own tick:
   as ordinary, but no route can summon one and their items sell for hundreds of
   millions. **Off by default.**
 
-They live in a box of their own, *What A Cat Can Take*, above *Filters* and
-separate from it on purpose: a filter narrows a table the page is sure of, and
-these say what the table is **claiming**. A row resting on one of them carries a
-`?` whose title names the rule and quotes what the wiki does and does not say.
+They sit in the top box with the `+item` and heists figures, and apart from
+*Filters* on purpose: a filter narrows a table the page is sure of, and these
+say what the table is **claiming**. Each tick's own title names the rule it is
+unsure of and quotes what the wiki does and does not say about it, which is
+where that reasoning belongs — beside the tick that acts on it, rather than in
+a paragraph above six of them. A row resting on one carries a `?` with the same
+words.
 
 **The two kinds of tick do not work the same way.** The filter box's rule is any
 tick within a group, all across groups — right for facets ("the Hidden City *or*
@@ -760,7 +763,7 @@ and mimic.
 
 | preference | what it holds |
 |---|---|
-| `mtHeaderOpen`, `mtTakesOpen`, `mtFiltersOpen`, `mtDropsOpen` | which boxes were left open |
+| `mtHeaderOpen`, `mtFiltersOpen`, `mtDropsOpen` | which boxes were left open |
 | `mtFilterTicks` | the ticked filters, as their tokens separated by spaces |
 | `mtItemBonus` | the *+item* figure |
 | `mtHeists` | the number of heists, once you have typed over the prefill |

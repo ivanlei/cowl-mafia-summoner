@@ -191,7 +191,7 @@ TICKS.forEach(function (tick) {
 
 // Every other field the script posts is a field the endpoint reads by name. A field read nowhere
 // is a control that silently forgets itself between visits.
-['ticks', 'item', 'heists', 'source', 'head', 'takes', 'filters', 'drops'].forEach(
+['ticks', 'item', 'heists', 'source', 'head', 'filters', 'drops'].forEach(
 	function (field) {
 		check(prefs.indexOf('"' + field + '"') > 0,
 			'mt_prefs.ash reads the ' + field + ' field');

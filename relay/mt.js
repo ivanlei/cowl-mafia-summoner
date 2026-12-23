@@ -155,9 +155,10 @@ if (typeof document !== 'undefined' && document.getElementById('mt-body')) (func
 	var heistsIn = document.getElementById('mt-heists');
 	var mafiaIn = document.getElementById('mt-mafia-prices');
 
-	/* The four boxes, by the field each one is remembered in. */
+	/* The three boxes, by the field each one is remembered in. The take-ticks were a fourth
+	 * and are now inside the header, which is one question rather than two. */
 	var BOXES = {
-		head: 'mt-header', takes: 'mt-takes', filters: 'mt-filters', drops: 'mt-drops'
+		head: 'mt-header', filters: 'mt-filters', drops: 'mt-drops'
 	};
 
 	var esc = smsPure.esc;
@@ -322,8 +323,8 @@ if (typeof document !== 'undefined' && document.getElementById('mt-body')) (func
 			empty.textContent = hiddenByTick > 0
 				? 'Nothing matches that. ' + hiddenByTick + ' row'
 					+ (hiddenByTick === 1 ? ' is' : 's are')
-					+ ' hidden by What A Cat Can Take \u2014 those are the rules this page is '
-					+ 'unsure of, not a filter on what you are looking for.'
+					+ ' hidden by the take-ticks at the top \u2014 those are the rules this '
+					+ 'page is unsure of, not a filter on what you are looking for.'
 				: 'Nothing matches that.';
 		}
 		stripe();

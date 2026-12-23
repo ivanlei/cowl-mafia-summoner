@@ -332,48 +332,47 @@ void mtTakeTick(buffer out, string id, string field, string pref, boolean byDefa
 		+ " <span class='sms-count'>" + n + "</span></label>\n");
 }
 
+// The take-ticks, inside the header box rather than a box of their own. They were two boxes and
+// read as two questions, which they are not: what a cat can take is part of what this page is
+// showing you, in the same breath as the +item and the heists it is showing it at.
+//
+// Each tick's own title still carries the rule it is unsure of and what the wiki does and does
+// not say about it, which is where that reasoning belongs -- next to the tick that acts on it,
+// rather than in a paragraph above six of them.
 void mtTakes(buffer out, int [string] doubted) {
-	mtBoxStart(out, "mt-takes", "What A Cat Can Take",
-		mtBoxOpen(BMB_PREF_TAKES, true), false);
-	out.append("<p class='sms-note'>A heist cannot take a conditional drop, most quest items, a"
-		+ " boss&rsquo;s drop, or an accordion steal &mdash; and the wiki leaves out"
-		+ " &ldquo;nearly everything&rdquo; from the Sea. Bosses and accordion steals are not on"
-		+ " this page at all. Everything else below is a rule we are <em>not sure of</em>: tick"
-		+ " it and the page assumes a cat can take it. A row leaning on one says so with a"
-		+ " <span class='mt-why'>?</span>.</p>\n");
 	out.append("<div class='sms-group'><div class='sms-ticks'>\n");
-	mtTakeTick(out, "mt-take-fixed", "fixed", BMB_PREF_FIXED, true,
+	mtTakeTick(out, "mt-take-fixed", "fixed", MT_PREF_FIXED, true,
 		"fixed-rate gear",
 		"KoLmafia's `f` flag: the 0.1%-0.33% drops +item does not move. Nothing in the wiki's"
 		+ " exclusion list covers them, and Hugs and Kisses -- which a heist is a superset of"
 		+ " -- ignores the drop rate entirely. Against that: if these could be heisted, the"
 		+ " wiki's collection counts for them would not top out in single figures.",
 		doubted["hr-fixed"]);
-	mtTakeTick(out, "mt-take-pp", "pp", BMB_PREF_PP, true,
+	mtTakeTick(out, "mt-take-pp", "pp", MT_PREF_PP, true,
 		"pickpocket-only",
 		"Never falls off the corpse. Hugs and Kisses cannot take one, and all the wiki says is"
 		+ " that a heist can take anything Hugs and Kisses can -- which rules these neither in"
 		+ " nor out.",
 		doubted["hr-pp"]);
-	mtTakeTick(out, "mt-take-quest", "quest", BMB_PREF_QUEST, true,
+	mtTakeTick(out, "mt-take-quest", "quest", MT_PREF_QUEST, true,
 		"quest items",
 		"\"Most quest items cannot be stolen (notable exception: filthworm scent glands).\""
 		+ " KoLmafia's own quest flag is the closest a script gets to that rule, and it is a"
 		+ " near fit rather than the rule itself.",
 		doubted["hr-quest"]);
-	mtTakeTick(out, "mt-take-cond", "cond", BMB_PREF_COND, false,
+	mtTakeTick(out, "mt-take-cond", "cond", MT_PREF_COND, false,
 		"conditional drops",
 		"\"Conditional drops cannot be stolen\" -- except that some modern ones can be, while"
 		+ " their condition is met. This page cannot see whether yours is, and the usual case"
 		+ " is that the quest is shut and the drop is not there at all.",
 		doubted["hr-cond"]);
-	mtTakeTick(out, "mt-take-nopp", "nopp", BMB_PREF_NOPP, false,
+	mtTakeTick(out, "mt-take-nopp", "nopp", MT_PREF_NOPP, false,
 		"not pickpocketable",
 		"KoLmafia's `n` flag, which is how the Sea's drops are written. The wiki's reason for"
 		+ " leaving the Sea out is that nearly everything there is impervious to"
 		+ " pickpocketing -- nearly.",
 		doubted["hr-nopp"]);
-	mtTakeTick(out, "mt-take-ultrarare", "ultrarare", BMB_PREF_UR, false,
+	mtTakeTick(out, "mt-take-ultrarare", "ultrarare", MT_PREF_UR, false,
 		"ultra-rare monsters",
 		"Nothing in the wiki excludes them and KoLmafia's data flags their drops as ordinary,"
 		+ " so by both sources a heist should work. But no route can summon one, their items"
@@ -381,7 +380,6 @@ void mtTakes(buffer out, int [string] doubted) {
 		+ " minted. Off by default.",
 		doubted["hr-ultrarare"]);
 	out.append("</div></div>\n");
-	mtBoxEnd(out);
 }
 
 // --- the filters ---------------------------------------------------------------------------------
@@ -475,7 +473,7 @@ void mtFilterPlaces(buffer out, string heading, string prefix, int [string] coun
 }
 
 void mtFilters(buffer out, mtTable t) {
-	boolean [string] picked = smsPickedTicks(get_property(BMB_PREF_TICKS));
+	boolean [string] picked = smsPickedTicks(get_property(MT_PREF_TICKS));
 	int [string] areas;
 	int [string] flags;
 	string [string] flagText;
@@ -517,7 +515,7 @@ void mtFilters(buffer out, mtTable t) {
 	flagText["nozone"] = "lives nowhere";
 	flagText["multi"] = "a kill gives several";
 
-	mtBoxStart(out, "mt-filters", "Filters", mtBoxOpen(BMB_PREF_FILTERS, false), false);
+	mtBoxStart(out, "mt-filters", "Filters", mtBoxOpen(MT_PREF_FILTERS, false), false);
 
 	boolean haveBank = smsBankRead();
 
@@ -634,19 +632,12 @@ void main() {
 
 	boolean havePrices = smsItemPricesRead();
 
-	mtBoxStart(out, "mt-header", "Meowster Thief", mtBoxOpen(BMB_PREF_HEAD, true), true);
+	mtBoxStart(out, "mt-header", "Meowster Thief", mtBoxOpen(MT_PREF_HEAD, true), true);
 
 	out.append("<p class='sms-note' id='mt-tally'>" + count(t.rows) + " things a Cat Burglar"
 		+ " might steal, from " + count(t.mons) + " monsters &mdash; " + plain
 		+ " of them by a rule the wiki states outright."
 		+ " <span class='sms-found' hidden></span></p>\n");
-	// A heist does not use the monster up, which is the fact the whole page turns on and the one
-	// a reader is least likely to know.
-	out.append("<p class='sms-note'>A heist takes one named item and ignores its drop rate, and"
-		+ " spending one does not remove the monster from your target list &mdash; so a monster"
-		+ " you meet once can be robbed as many times as you have heists banked. Only your last"
-		+ " three monsters are on that list, and a fight you do not resolve properly never"
-		+ " reaches it.</p>\n");
 	if (!havePrices) {
 		out.append("<p class='sms-note'>Prices here are KoLmafia&rsquo;s own stored ones."
 			+ " Irrat&rsquo;s item prices are not installed, so there is nothing to compare"
@@ -659,7 +650,7 @@ void main() {
 		+ " spellcheck='false'></label>\n");
 	// +item is the reader's own and is not read off the character: it is what they would be
 	// WEARING if they farmed this the hard way, which is the comparison Per Turn makes.
-	string wasItem = get_property(BMB_PREF_ITEM);
+	string wasItem = get_property(MT_PREF_ITEM);
 	out.append("<label class='sms-set' title='What you would be wearing if you farmed this the"
 		+ " hard way. A heist ignores the drop rate, so this changes what a heist SAVES you and"
 		+ " never what it gives you.'>+item <input type='number' id='mt-item' value='"
@@ -670,7 +661,7 @@ void main() {
 	// answer from the game, which is why it is an input you can type over and why the line
 	// below says where it came from.
 	int inHand = mtHeistsInHand();
-	string wasHeists = get_property(BMB_PREF_HEISTS);
+	string wasHeists = get_property(MT_PREF_HEISTS);
 	out.append("<label class='sms-set'>heists <input type='number' id='mt-heists' value='"
 		+ (wasHeists == "" ? (inHand > 0 ? inHand : 1).to_string()
 			: wasHeists.to_int().to_string())
@@ -680,21 +671,17 @@ void main() {
 		+ " price as a market one. Ticked: KoLmafia&apos;s own stored mall prices.'>"
 		+ "<input type='checkbox' id='mt-mafia-prices'"
 		+ (havePrices
-			? (get_property(BMB_PREF_SOURCE) == "mafia" ? " checked" : "")
+			? (get_property(MT_PREF_SOURCE) == "mafia" ? " checked" : "")
 			: " checked disabled")
 		+ "> KoLmafia prices</label>\n");
 	out.append("</div>\n");
-	out.append("<p class='sms-note'>KoLmafia&rsquo;s own counters say you have <strong>"
-		+ inHand + "</strong> heist" + (inHand == 1 ? "" : "s")
-		+ " banked. That is its bookkeeping rather than the game&rsquo;s answer &mdash; this"
-		+ " page asks KoL nothing &mdash; so type over it if it is wrong.</p>\n");
+	mtTakes(out, doubted);
 	mtBoxEnd(out);
 
-	mtTakes(out, doubted);
 	mtFilters(out, t);
 
 	mtBoxStart(out, "mt-drops", "Things To Steal (Click For Details)",
-		mtBoxOpen(BMB_PREF_DROPS, true), false);
+		mtBoxOpen(MT_PREF_DROPS, true), false);
 	out.append("<div class='sms-wrap'>\n");
 	out.append("<table class='sms-table' id='mt-table'><thead><tr>");
 	out.append("<th class='sms-th-plain'></th>");
