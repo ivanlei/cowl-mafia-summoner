@@ -500,9 +500,14 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 		var opt = options();
 		var chosen = tr.cells[COLUMN.item].textContent.replace(/\s*\?$/, '').trim();
 		var out = [];
-		out.push('<div class="sms-manuel"><div class="sms-manuel-grid">');
-		out.push('<div class="sms-manuel-pic"><img src="/images/adventureimages/'
-			+ esc(mon.img) + '" alt=""></div>');
+		/* The sibling page's own two elements, in its own shape: an img carrying
+		 * sms-manuel-pic beside a sms-manuel-text, directly inside the flex row. Wrapping
+		 * them in a sms-manuel-grid, which is what this did, put the picture under a rule
+		 * meant for the little 30x30 stat badges in that grid -- so the monster arrived at
+		 * badge size, a third of the 100x100 the game draws it at. */
+		out.push('<div class="sms-manuel">');
+		out.push('<img class="sms-manuel-pic" src="/images/adventureimages/'
+			+ esc(mon.img) + '" alt="">');
 		out.push('<div class="sms-manuel-text">');
 		out.push('<div class="sms-fline"><strong><a class="sms-wiki" target="_blank"'
 			+ ' rel="noreferrer" href="' + esc(mon.wiki) + '">' + esc(mon.n)
@@ -532,7 +537,7 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 				+ ' page\u2019s least certain claim</span>');
 		}
 		if (mon.fact !== '') factLine(out, 'Book of Facts', esc(mon.fact));
-		out.push('</div></div></div>');
+		out.push('</div></div>');
 		out.push(dropRows(mon, opt, chosen));
 		modalBody.innerHTML = out.join('');
 		modal.hidden = false;
