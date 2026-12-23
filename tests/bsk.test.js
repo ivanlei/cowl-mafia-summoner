@@ -1,0 +1,114 @@
+// tests/bsk.test.js -- the tokens the busking page and its script have to spell the same way.
+//
+// Run: node tests/bsk.test.js   (.github/check.py runs it too)
+//
+// None of this needs a browser, and none of it is about what the script DOES. It is about the
+// names three files have to agree on, every one of which breaks in silence when they drift: a
+// button that opens a box saying "Wear undefined", a description that never comes, a cast that
+// works and then reloads a page that is not there.
+//
+// A name only one side spells wrong is exactly the bug a test is for. Nothing throws, nothing
+// is logged, and the page looks finished.
+
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+
+const here = path.join(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(here, f), 'utf8');
+
+const page = read('relay/relay_Beret_Busking_New.ash');
+const lib = read('relay/bsk_relay.ash');
+const doer = read('relay/bsk_do.ash');
+const js = read('relay/bsk.js');
+const smsjs = read('relay/sms.js');
+
+let failed = 0;
+function check(ok, what) {
+	console.log((ok ? 'ok   ' : 'FAIL ') + what);
+	if (!ok) failed++;
+}
+
+// --- what the question is built out of -------------------------------------------------------
+
+// The box over the row says what the cast will do, out of attributes the row wrote onto its own
+// button. A name spelt one way in the ASH and another in the script does not fail: the attribute
+// reads back null, the `|| ''` behind it turns that into nothing, and the question comes up
+// having quietly dropped the part that says what it costs.
+['power', 'wears', 'fetches', 'left', 'hatrack'].forEach((field) => {
+	const attr = 'data-bsk-' + field;
+	check(page.indexOf(attr) > 0, 'the button writes ' + attr);
+	check(js.indexOf(attr) > 0, 'and the box reads ' + attr);
+});
+
+// --- `go` is what separates asking from acting -----------------------------------------------
+
+// THE HREF MUST NOT CARRY IT. bsk_do.ash acts only on `go`, and the script adds it once the box
+// has been answered — so a button whose href already had it would cast on a plain click, with
+// the script not running and nobody asked.
+const href = page.match(/href='bsk_do\.ash\?[^']*'/);
+check(!!href, 'the button points at bsk_do.ash');
+check(href && !/[?&](amp;)?go=/.test(href[0]),
+	'and its href carries no go, so a click alone cannot cast');
+check(/'GET',\s*link\.getAttribute\('href'\)\s*\+\s*'&go=1&ajax=1'/.test(js),
+	'the script is what adds go, with ajax beside it');
+check(/form_field\("go"\)\s*==\s*""/.test(doer),
+	'and bsk_do.ash refuses to act without it');
+
+// --- the reload target ------------------------------------------------------------------------
+
+// A successful cast replaces the page, because every row below is drawn for a cast that is now
+// over. The script names the page in a string; the ASH names it in BSK_PAGE. They are the same
+// file, and the rename that stage four does would otherwise leave a cast landing on a 404 — with
+// the busk already spent, which is the one failure here that cannot be taken back.
+const named = lib.match(/string BSK_PAGE = "([^"]+)"/);
+check(!!named, 'bsk_relay.ash names the page in BSK_PAGE');
+check(named && js.indexOf("'" + named[1] + "?busked='") > 0,
+	'and the script reloads exactly that file, got BSK_PAGE=' + (named && named[1]));
+
+// The receipt the reload asks for is a parameter the page actually reads.
+check(/form_field\("busked"\)/.test(page), 'the page reads the busked parameter it is sent');
+
+// --- describing an effect ----------------------------------------------------------------------
+
+// The description box was written for items and now serves both. Which kind a descid belongs to
+// is not in the descid, so the icon says — and an icon that says nothing is an item, which is
+// what keeps every item icon on the two older pages exactly as it was.
+check(/data-desc-kind='effect'/.test(lib),
+	'an effect icon says which kind of description it wants');
+check(/kind === 'effect'/.test(smsjs), 'and sms.js knows that spelling');
+check(/desc_effect\.php\?whicheffect=/.test(smsjs), 'asking KoL the effect page');
+check(/desc_item\.php\?whichitem=/.test(smsjs), 'and the item page is still the default');
+
+// An icon with no kind must still be an item: the two older pages write none.
+check(!/data-desc-kind/.test(read('relay/relay_Meowster_Thief.ash')),
+	'Meowster Thief writes no kind, so it must go on meaning item');
+
+// --- the confirmation page is gone ---------------------------------------------------------------
+
+// It was two navigations away from the list you were reading, to be told what the row you pressed
+// already said. What replaces it is the box, so nothing should be left drawing the old question.
+check(doer.indexOf('bskPlanRow') < 0, 'bsk_do.ash draws no plan table any more');
+check(doer.indexOf('Dress, Busk, and Put It All Back') < 0, 'and no second button of its own');
+check(/form_field\("ajax"\)/.test(doer), 'it answers the box over ajax instead');
+
+// --- window.confirm is never the question ---------------------------------------------------------
+
+// A WKWebView whose host app implements no runJavaScriptConfirmPanel delegate does not show a
+// dialog and does not block: the call returns false at once, and a control guarded by one does
+// nothing at all there, silently. These pages are read on an iPad.
+check(js.indexOf('window.confirm') < 0, 'nothing here asks through window.confirm');
+check(js.indexOf("className = 'bsk-ask'") > 0, 'the question is a box of our own');
+check(read('relay/sms.css').indexOf('.bsk-ask {') > 0, 'which the stylesheet draws');
+
+// --- the buttons are the page's own ----------------------------------------------------------------
+
+// A bare <button> is the platform's, which on this page is a blue rounded pill among square
+// bordered controls.
+const buttons = page.match(/<button[^>]*>/g) || [];
+check(buttons.length > 0, 'the page has buttons');
+check(buttons.every((b) => b.indexOf("class='sms-btn'") > 0),
+	'and every one of them wears the page\u2019s own button style');
+
+console.log(failed === 0 ? 'all checks passed' : failed + ' check(s) FAILED');
+process.exit(failed === 0 ? 0 : 1);
