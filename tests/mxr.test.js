@@ -20,7 +20,7 @@ const path = require('path');
 const here = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(here, f), 'utf8');
 
-const page = read('relay/relay_Maximizer_New.ash');
+const page = read('relay/relay_Maximizer.ash');
 const lib = read('relay/mxr_relay.ash');
 const runner = read('relay/mxr_run.ash');
 const execer = read('relay/mxr_exec.ash');
