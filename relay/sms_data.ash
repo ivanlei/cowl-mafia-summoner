@@ -528,6 +528,47 @@ smsPrice smsPriceIrrat(item thing, smsItemPrice [int] feed) {
 	return smsPriceMafia(thing);
 }
 
+// --- what one would COST, which is a different question -----------------------------------------
+//
+// Everything above answers what a drop is WORTH, and prefers Irrat's file for it because the ask
+// price reports a PARKED listing as a market price -- 36 items in KoLmafia's feed sit above a
+// hundred billion Meat, and a column that totals a page of drops can be carried entirely by one of
+// them.
+//
+// A page about BUYING has the opposite need, and the objection does not apply to it: the ask is
+// the fifth cheapest listing as recorded by whoever last searched the mall
+// (MallPriceManager.NTH_CHEAPEST_COUNT), which is what you would actually pay. Irrat's prices are
+// explicitly not that -- his own header says they are meant to say what an item is worth, not what
+// you can sell it for, and they "do not respect well_stocked, do not respect limits and do not
+// understand when someone is selling at a loss".
+//
+// So a caller names the question it is asking, and there are two functions rather than one with a
+// flag.
+//
+// THE SAME NUMBER THE MAXIMIZER SCREENS WITH. historical_price() is MallPriceDatabase.getPrice(),
+// which is what CheckedItem.potentialMallQuantity reads when the maximizer decides whether to
+// offer you something you do not own. Two differences worth knowing rather than discovering: the
+// maximizer includes anything priced under TWICE your limit, on the reasoning that the current
+// price may be lower than the record; and when it validates an actual purchase it calls
+// MallPriceManager.getMallPrice(), which runs a LIVE mall search. This never does -- a search is
+// one request to KoL per item, and these pages ask after hundreds at a time -- so what you would
+// pay can differ from what is shown. The figure is the record, not a quote.
+record smsAsk {
+	int price;   // Meat for one, 0 when nothing in KoLmafia's record prices it
+	float age;   // days since that figure was recorded, -1 where there is none
+};
+
+// NO AUTOSELL FALLBACK, where the worth chain has one: the autosell counter is what KoL pays YOU,
+// and there is no shop anywhere that sells an item for it. A price of 0 here means nobody has
+// recorded a listing, which is the honest answer for a page about buying.
+smsAsk smsPriceAsk(item thing) {
+	if (thing == $item[none]) return new smsAsk(0, -1.0);
+
+	int asked = historical_price(thing);
+	if (asked <= 0) return new smsAsk(0, historical_age(thing));
+	return new smsAsk(asked, historical_age(thing));
+}
+
 // A row's drops as the Meat columns need them, and nothing else: one record
 // per drop as flag:rate:price[:mafiaPrice][:count][:sold], joined by a pipe.
 //
