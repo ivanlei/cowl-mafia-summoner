@@ -136,6 +136,10 @@ string smsRowJson(smsMon row) {
 		string dn = smsPlain(d.thing.to_string());
 		j.append("{\"n\":\"" + smsJson(dn) + "\"");
 		j.append(",\"img\":\"" + smsJson(d.thing.image) + "\"");
+		// The descid, which is what KoL's own description page is keyed by -- and the only
+		// handle that is reliably the item, since a NAME is not its identity (the prismatic
+		// beret alone wears 34 of them, one of which is a different real hat).
+		j.append(",\"di\":\"" + smsJson(d.thing.descid) + "\"");
 		// To two decimals, not one: a 0.33% boss drop printed as 0.3% beside a Value worked
 		// out from 0.33% is the page disagreeing with itself, and the script trims the
 		// trailing zeros so an ordinary 25.00 still reads "25".

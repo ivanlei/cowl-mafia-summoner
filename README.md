@@ -728,18 +728,21 @@ game, so it does the same here — `desc_item.php` keyed by the item's *descid*,
 which is the only handle that is reliably the item (the prismatic beret alone
 wears 34 names, one of them a different real hat).
 
-The description is drawn **in a box this page puts up**, not in the bare
-400×200 window the game opens for one. That window is a second thing to find
-and close for every item you glance at, it comes up behind what you are reading
-on some setups, and a popup blocker eats it with no sign that anything was
-asked for — all of it in the way of a question ("what *is* this?") that a box
-beside the panel answers. The contents are the game's own markup, enchantments
-and picture and all, so nothing here can fall behind what an item actually
-does; only KoL's own window-resizing script comes off it. The box lands clear
-of the panel where the window has room for it, and where it has not, against
-the panel's right edge, which leaves the item names — the column you are
-comparing — in view. Answers are remembered once fetched, a failed one is not.
-Click the same picture again, click away, press Escape or scroll, and it goes. The monster's name is a wiki
+The description is drawn **in a box the page puts up**, beside the picture you
+clicked, not in the bare 400×200 window the game opens for one. That window is
+a second thing to find and close for every item you glance at, it comes up
+behind what you are reading on some setups, and a popup blocker eats it with no
+sign that anything was asked for — all of it in the way of a question ("what
+*is* this?") that a box next to the item answers. The contents are the game's
+own markup, enchantments and picture and all, so nothing here can fall behind
+what an item actually does; only KoL's own window-resizing script comes off it.
+Answers are remembered once fetched, a failed one is not. Click the same
+picture again, click away, press Escape or scroll, and it goes.
+
+**Summon my Summoner's panel raises the same box from the same code** — the
+whole of it lives at the end of `sms.js`, and each page gives it the element
+its panel rewrites and marks its pictures `.sms-desc`. Writing it twice is how
+two panels end up with two ideas of what a description is. The monster's name is a wiki
 link at the top of the panel and **plain text in the main table**: a column of
 blue on 4,675 rows reads as a column of things to click, where the thing worth
 clicking is the row.

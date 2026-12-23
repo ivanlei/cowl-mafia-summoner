@@ -138,18 +138,17 @@ check(read('relay/mt.js').indexOf('smsPure.dropLiquid(') > 0,
 // --- the description is drawn here, not handed to a window ------------------------------------
 
 const script = read('relay/mt.js');
-// The game opens its descriptions in a bare 400x200 browser window. A popup blocker eats one
-// with no sign that anything was asked for, and on some setups it comes up behind the window
-// you are reading -- so this page draws the box itself and there is no window.open left in it.
+// The box itself is smsPure's file, shared with the sibling page and pinned in sms.test.js.
+// What belongs to THIS page is the two ends of it: pictures marked for the shared handler, and
+// the panel handed over so that handler can reach them. A picture with no .sms-desc is a
+// picture that silently does nothing, which is exactly the failure a reader cannot report.
+check(script.indexOf("class=\"sms-desc\" data-desc=") > 0,
+	'the panel marks its item pictures for the shared description');
+check(script.indexOf('smsDescribe.wire(modalBody)') > 0,
+	'and hands over the element it rewrites');
+// Escape with a description up is the description going away, not the panel behind it.
+check(script.indexOf('smsDescribe.showing()') > 0, 'Escape takes one layer at a time');
 check(script.indexOf('window.open(') < 0, 'no description is handed to a browser window');
-// KoL's own page, as KoL serves it: nothing here retells what an item does, so nothing here can
-// fall behind what it actually does.
-check(script.indexOf("'/desc_item.php?whichitem=' + encodeURIComponent(") > 0,
-	'the contents come from KoL\u2019s own description page');
-check(script.indexOf("querySelector('#description')") > 0,
-	'and from the part of that page which is the description');
-// That page carries a script which resizes the window it expected to be in. There is no window.
-check(script.indexOf("querySelectorAll('script')") > 0, 'its own resize script is taken out');
 
 // --- the three files have to spell a token the same way ---------------------------------------
 

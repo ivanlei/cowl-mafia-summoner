@@ -581,6 +581,160 @@ var smsPure = (function () {
 
 if (typeof module !== 'undefined' && module.exports) module.exports = smsPure;
 
+/* --- an item's description, for both pages' panels ---------------------------------------------
+ *
+ * Outside either page's own half, on window, because both panels draw tables of item pictures
+ * and the box behind them is the same box. The ids and classes stay sms- for the same reason
+ * everything else shared is: the prefix means "this project", not "that page".
+ *
+ * A page gets this by calling smsDescribe.wire(container) once -- the container being whatever
+ * it rewrites when a panel opens -- and by giving its pictures a .sms-desc link carrying
+ * data-desc. Nothing else is needed; the box, its placement and everything that puts it away
+ * are here. */
+(function () {
+	'use strict';
+	if (typeof document === 'undefined') return;
+
+	/* THE ITEM'S DESCRIPTION, IN A BOX THE PAGE DRAWS.
+	 *
+	 * The game opens these in a bare browser window, 400x200, with its own chrome and its own
+	 * place on the screen. That is a worse answer than it looks: it is a second window to find
+	 * and close for every item you glance at, it comes up behind the one you are reading on
+	 * some setups, and a popup blocker eats it with no sign that anything was asked for. The
+	 * reader wanted to know what the thing IS while deciding whether to steal it, which is a
+	 * question a box beside the icon answers and a new window interrupts.
+	 *
+	 * The contents are the game's own, not a retelling: desc_item.php as KoL serves it, with
+	 * its enchantments, its picture and its autosell exactly as written -- so nothing here can
+	 * fall behind what an item actually does. Only two things come off it. The <script> KoL
+	 * puts there resizes the window it expected to be in, and there is no such window. And the
+	 * page comes wrapped in a whole document, of which #description is the part that is the
+	 * description.
+	 *
+	 * Answers are kept once fetched. A reader comparing five drops on one monster will open
+	 * the same two or three repeatedly, and a description does not change under them. A failed
+	 * fetch is NOT kept, so a request that broke once gets another go rather than a permanent
+	 * blank. */
+	var described = {};
+	var descBox = null;
+	var descFor = null;
+
+	function descElement() {
+		if (descBox) return descBox;
+		descBox = document.createElement('div');
+		descBox.className = 'sms-desc-box';
+		descBox.hidden = true;
+		/* On the body rather than inside the panel: the panel scrolls and clips, and a box
+		 * anchored to an icon near its bottom edge would be cut in half by the thing it is
+		 * explaining. */
+		document.body.appendChild(descBox);
+		return descBox;
+	}
+
+	/* Beside the icon, and inside the window.
+	 *
+	 * Right of it where there is room, left of it where there is not, and nudged up off the
+	 * bottom edge rather than hung over it -- so the box is always whole and always next to
+	 * the thing it is about.
+	 *
+	 * position:fixed, so all of this is in viewport coordinates and no scroll offset comes
+	 * into it. For the same reason the box closes on a scroll rather than trying to chase one. */
+	function placeDesc(box, icon) {
+		var at = icon.getBoundingClientRect();
+		var w = box.offsetWidth;
+		var h = box.offsetHeight;
+		var gap = 8;
+		var left = at.right + gap;
+		if (left + w > window.innerWidth - gap) left = at.left - gap - w;
+		if (left < gap) left = gap;
+		var top = at.top;
+		if (top + h > window.innerHeight - gap) top = window.innerHeight - gap - h;
+		if (top < gap) top = gap;
+		box.style.left = Math.round(left) + 'px';
+		box.style.top = Math.round(top) + 'px';
+	}
+
+	function hideDesc() {
+		if (!descBox || descBox.hidden) return;
+		descBox.hidden = true;
+		descBox.innerHTML = '';
+		descFor = null;
+	}
+
+	function fillDesc(icon, descid, html) {
+		/* The reader may have moved on while this was in the air -- clicked another icon, or
+		 * closed the box. Answering the question they are no longer asking would replace what
+		 * they are reading with something they asked for two clicks ago. */
+		if (descFor !== descid) return;
+		var box = descElement();
+		box.innerHTML = html
+			|| '<p class="sms-none">KoL would not say what this one is.</p>';
+		box.hidden = false;
+		placeDesc(box, icon);
+	}
+
+	function showDesc(icon, descid) {
+		/* The same icon twice is a reader putting the box away. */
+		if (descFor === descid && descBox && !descBox.hidden) { hideDesc(); return; }
+		descFor = descid;
+		var url = '/desc_item.php?whichitem=' + encodeURIComponent(descid);
+		if (described[url] !== undefined) { fillDesc(icon, descid, described[url]); return; }
+
+		var request = new XMLHttpRequest();
+		request.open('GET', url, true);
+		request.onreadystatechange = function () {
+			if (request.readyState !== 4) return;
+			var html = '';
+			if (request.status === 200) {
+				var page = document.createElement('div');
+				page.innerHTML = request.responseText;
+				var found = page.querySelector('#description');
+				if (found) {
+					var scripts = found.querySelectorAll('script');
+					for (var i = 0; i < scripts.length; i++) {
+						scripts[i].parentNode.removeChild(scripts[i]);
+					}
+					html = found.innerHTML;
+				}
+			}
+			if (html) described[url] = html;
+			fillDesc(icon, descid, html);
+		};
+		request.send(null);
+	}
+
+	/* What a page has to do: hand over the element its panel rewrites. Delegated from there,
+	 * because the contents are rebuilt on every open -- a listener bound to a picture is bound
+	 * to a picture that will not exist a moment later. */
+	window.smsDescribe = {
+		wire: function (container) {
+			container.addEventListener('click', function (e) {
+				var a = e.target.closest ? e.target.closest('.sms-desc') : null;
+				if (!a) return;
+				e.preventDefault();
+				/* The tap that opens a description is also a click on the page, and a click on
+				 * the page is what puts one away. Without this the box would shut in the same
+				 * gesture that asked for it. */
+				e.stopPropagation();
+				showDesc(a, a.getAttribute('data-desc'));
+			});
+		},
+		hide: hideDesc,
+		showing: function () { return !!(descBox && !descBox.hidden); }
+	};
+
+	/* A description goes away on anything that is not it: a click elsewhere, or a scroll, since
+	 * it is placed in viewport coordinates and does not chase one. Escape and the panel closing
+	 * are the page's, which knows what else is open behind this. */
+	document.addEventListener('click', function (e) {
+		if (!descBox || descBox.hidden) return;
+		if (descBox.contains(e.target)) return;
+		hideDesc();
+	}, false);
+	window.addEventListener('scroll', hideDesc, true);
+}());
+
+
 /* Guarded on this page's own table, not merely on there being a document. Meowster Thief loads
  * this file for smsPure -- the two pages price a drop, read a rate and write a number of Meat
  * through exactly the same arithmetic, which is the whole point of having it out here -- and
@@ -1037,7 +1191,17 @@ if (typeof document !== 'undefined' && document.getElementById('sms-body')) (fun
 			likelyTotal += whole * price;
 			if (chance !== null && whole === 0 && price > 0) likelySkipped.unlikely = true;
 
-			out.push('<tr><td><img src="/images/itemimages/' + esc(d.img) + '" alt=""></td>');
+			/* The picture opens KoL's own description, the same as it does everywhere else in
+			 * the game and on the sibling page. The name beside it is deliberately NOT a link
+			 * -- see the comment below for why one blue name per panel is the point. */
+			out.push('<tr><td>'
+				+ (d.di
+					? '<a href="#" class="sms-desc" data-desc="' + esc(d.di)
+						+ '" title="What KoL says about it">'
+					: '')
+				+ '<img src="/images/itemimages/' + esc(d.img) + '" alt="">'
+				+ (d.di ? '</a>' : '')
+				+ '</td>');
 			/* The count as the data writes it rather than as its mean: a row that gives 8-12
 			 * says 8-12, beside a Per-N-kills figure worked out from 10. Showing the 10 as
 			 * though the data said 10 would be claiming a precision nobody has. */
@@ -1186,12 +1350,15 @@ if (typeof document !== 'undefined' && document.getElementById('sms-body')) (fun
 		out.push(smsPure.whereItLives(e, 'Nowhere you can walk to — a summon is the only'
 			+ ' way to meet it.'));
 
+		/* A description raised from the last monster's panel has nothing to do with this one. */
+		smsDescribe.hide();
 		modalBody.innerHTML = out.join('');
 		modal.hidden = false;
 		document.getElementById('sms-close').focus();
 	}
 
 	function hide() {
+		smsDescribe.hide();
 		modal.hidden = true;
 	}
 
@@ -1209,6 +1376,11 @@ if (typeof document !== 'undefined' && document.getElementById('sms-body')) (fun
 			show(tr);
 		}
 	});
+	/* The box behind an item picture is the sibling page's too, so it is written once at the
+	 * end of this file. This hands over the element the panel rewrites; dropTable marks the
+	 * pictures .sms-desc. */
+	smsDescribe.wire(modalBody);
+
 	/* Delegated, because the strip is rewritten with the rest of the modal on every open. Both
 	 * tables are already there (see dropTabs), so this shows one and hides the other and draws
 	 * nothing: no re-render, and so nothing that could resize the box. */
@@ -1237,7 +1409,12 @@ if (typeof document !== 'undefined' && document.getElementById('sms-body')) (fun
 	document.getElementById('sms-close').addEventListener('click', hide);
 	document.getElementById('sms-modal-back').addEventListener('click', hide);
 	document.addEventListener('keydown', function (e) {
-		if (e.key === 'Escape' && !modal.hidden) hide();
+		if (e.key !== 'Escape') return;
+		/* One layer at a time. With a description up, Escape is a reader putting that away,
+		 * not the panel they opened it from -- closing both would make them click the row
+		 * again to get back where they were. */
+		if (smsDescribe.showing()) { smsDescribe.hide(); return; }
+		if (!modal.hidden) hide();
 	});
 
 	/* --- reading the bank ------------------------------------------------------------------ */
