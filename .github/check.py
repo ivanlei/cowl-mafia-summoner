@@ -378,7 +378,14 @@ HYGIENE = [
 # Another repository of ours, named in a file or a commit message. The fax
 # page, the planner and the log reader are all private or separate, and a
 # public repo must not say they exist.
-OTHER_REPO = re.compile(r"\bcowl-(?!mafia-summoner\b)[a-z][a-z0-9-]+|\bCOCKup\b|\bcocktale\b")
+#
+# CASE-INSENSITIVE, which it was not: the tail was spelt [a-z][a-z0-9-]+ and a
+# sibling whose name carries a capital in the middle sailed straight through,
+# into a commit message, into a push. Half of these are named after things with
+# capitals in them, so the lower-case tail was never the rule -- it was a
+# description of the three that happened to be checked against.
+OTHER_REPO = re.compile(
+    r"\bcowl-(?!mafia-summoner\b)[a-z][a-z0-9-]+|\bCOCKup\b|\bcocktale\b", re.I)
 
 # The licence names the author on purpose, as it does in every repo here. That
 # is the author of the work, not a player name, and it is the one place a real

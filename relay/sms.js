@@ -435,7 +435,12 @@ var smsPure = (function () {
 
 if (typeof module !== 'undefined' && module.exports) module.exports = smsPure;
 
-if (typeof document !== 'undefined') (function () {
+/* Guarded on this page's own table, not merely on there being a document. Burgle my Beagle loads
+ * this file for smsPure -- the two pages price a drop, read a rate and write a number of Meat
+ * through exactly the same arithmetic, which is the whole point of having it out here -- and
+ * everything below assumes Summon my Summoner's markup from its first line. On any other page
+ * sms-body is null and the next statement throws, taking that page's own script with it. */
+if (typeof document !== 'undefined' && document.getElementById('sms-body')) (function () {
 	'use strict';
 
 	var body = document.getElementById('sms-body');
