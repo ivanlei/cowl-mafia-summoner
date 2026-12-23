@@ -49,10 +49,14 @@ body {
 	padding: 8px;
 }
 
-#sms { max-width: 1100px; margin: 0 auto; }
+/* Both pages, because both are this project and one look is the point of their sharing a
+ * stylesheet at all. The sms- prefix throughout therefore names the PROJECT rather than the
+ * Summon my Summoner page -- the alternative was a second file holding the same tokens and the
+ * same table geometry, maintained twice and drifting from the first time either was touched. */
+#sms, #bmb { max-width: 1100px; margin: 0 auto; }
 /* The page's name is the bar of its first box, as an h1 so the page still has one heading --
  * see smsBoxStart. It takes the bar's own type rather than a heading's: a bar is a bar. */
-#sms h1 { font: inherit; margin: 0; }
+#sms h1, #bmb h1 { font: inherit; margin: 0; }
 .sms-note { color: var(--sms-note); margin: 0 0 8px; }
 .sms-found { color: var(--sms-ink); }
 
@@ -416,3 +420,24 @@ body {
 .sms-drop-words { color: var(--sms-note); white-space: nowrap; }
 .sms-quest { color: var(--sms-part); -webkit-text-fill-color: var(--sms-part); font-size: 11px; }
 .sms-chips { color: var(--sms-note); }
+
+/* --- Burgle my Beagle's own two marks ------------------------------------------------------- */
+/*
+ * The rest of that page is this file unchanged: the same boxes, the same table, the same ticks.
+ * These two are the only things it has that the sibling page has no use for.
+ */
+
+/* "This row rests on a rule we are not sure of." Help cursor for the same reason .sms-plus has
+ * one: the whole of what it means is in its title and there is no other way to find it out. */
+.bmb-why {
+	color: var(--sms-part);
+	-webkit-text-fill-color: var(--sms-part);
+	cursor: help;
+	font-weight: bold;
+}
+
+/* The drop the clicked row was about, inside the panel's list of everything else on the menu.
+ * A left edge rather than a background: the panel's rows already stripe, and a highlight that
+ * fought the stripe lost on every second row. */
+.sms-drops tr.bmb-chosen td:first-child { border-left: 3px solid var(--sms-big); }
+.sms-drops tr.bmb-chosen td { font-weight: bold; }
