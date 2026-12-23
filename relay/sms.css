@@ -53,10 +53,10 @@ body {
  * stylesheet at all. The sms- prefix throughout therefore names the PROJECT rather than the
  * Summon my Summoner page -- the alternative was a second file holding the same tokens and the
  * same table geometry, maintained twice and drifting from the first time either was touched. */
-#sms, #bmb { max-width: 1100px; margin: 0 auto; }
+#sms, #mt { max-width: 1100px; margin: 0 auto; }
 /* The page's name is the bar of its first box, as an h1 so the page still has one heading --
  * see smsBoxStart. It takes the bar's own type rather than a heading's: a bar is a bar. */
-#sms h1, #bmb h1 { font: inherit; margin: 0; }
+#sms h1, #mt h1 { font: inherit; margin: 0; }
 .sms-note { color: var(--sms-note); margin: 0 0 8px; }
 .sms-found { color: var(--sms-ink); }
 
@@ -400,6 +400,56 @@ body {
 .sms-drops tfoot td:first-child { font-weight: normal; color: var(--sms-note); }
 .sms-drops img { width: 24px; height: 24px; object-fit: contain; display: block; }
 .sms-drop-rate { text-align: right; white-space: nowrap; }
+
+/* ---- the panel's drop table on Meowster Thief ------------------------------------------- */
+/* Eight columns rather than the sibling's ten, in a box of the same width, so there is width
+   left over -- and an auto table layout hands the slack to whichever column will take it. That
+   put an inch of air between Rate, Meat each and Sold/wk while the verdict column was squeezed
+   down to one word a line, which then set the height of every row beside it.
+   The item's name is the one thing on these rows that genuinely wants more room, so it takes
+   all of the slack and every other column sits at the width of its own contents. */
+#mt-modal-body .sms-drops th:nth-child(2),
+#mt-modal-body .sms-drops td:nth-child(2) { width: 100%; }
+/* Three characters, and never wrapped: the whole point of shortening the answers. */
+#mt-modal-body .sms-drops .mt-take-col { text-align: right; white-space: nowrap; }
+/* The flag words on a line of their own under the name rather than flowing on after it. A row
+   is then the two lines it needs -- name, then what qualifies the name -- instead of three
+   whenever a name happens to be long enough to push them over. */
+#mt-modal-body .sms-drops .sms-drop-words { display: block; }
+/* The item's picture is a link to KoL's description, so it says so when the pointer is on it.
+   No underline and no colour: the picture IS the affordance, the same as everywhere in KoL. */
+/* Both panels: the picture is a link to KoL's description, so it says so under the pointer.
+   No underline and no colour -- the picture IS the affordance, the same as everywhere in KoL. */
+.sms-drops .sms-desc { display: block; cursor: pointer; }
+
+/* The item's description, drawn here rather than in the bare 400x200 window KoL opens for one.
+   Both pages' panels raise it; the box lives at the end of sms.js.
+   On the body and position:fixed, so the panel -- which scrolls and clips -- cannot cut off a
+   box anchored to an icon near its edge, and so the coordinates worked out for it are the
+   viewport's. The contents are KoL's own markup: it brings its own <b>, <font> and picture, so
+   almost nothing is styled here beyond the box around it.
+   Above the panel's own z-index, since it is raised FROM the panel. */
+.sms-desc-box {
+	position: fixed;
+	z-index: 40;
+	max-width: 22em;
+	max-height: 60vh;
+	overflow: auto;
+	padding: 8px 10px;
+	background: var(--sms-page);
+	color: var(--sms-ink);
+	border: 1px solid var(--sms-rule);
+	border-radius: 4px;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
+	font-size: 13px;
+	line-height: 1.35;
+}
+.sms-desc-box[hidden] { display: none; }
+/* KoL centres the whole description and gives the picture a fixed size; both are right in its
+   own window and in this box. Its blank lines are <br> pairs, which at this width read as gaps
+   rather than paragraphs -- hence no margin of ours on top of them. */
+.sms-desc-box img { max-width: 100%; }
+.sms-desc-box p { margin: 0; }
 /* Working, not the answer -- the price each and the Long run figure beside it. Dimmer, so the eye
  * lands on Likely while the multiplication behind it stays readable. */
 .sms-drops .sms-aside { color: var(--sms-note); }
@@ -421,7 +471,7 @@ body {
 .sms-quest { color: var(--sms-part); -webkit-text-fill-color: var(--sms-part); font-size: 11px; }
 .sms-chips { color: var(--sms-note); }
 
-/* --- Burgle my Beagle's own two marks ------------------------------------------------------- */
+/* --- Meowster Thief's own two marks ------------------------------------------------------- */
 /*
  * The rest of that page is this file unchanged: the same boxes, the same table, the same ticks.
  * These two are the only things it has that the sibling page has no use for.
@@ -429,7 +479,7 @@ body {
 
 /* "This row rests on a rule we are not sure of." Help cursor for the same reason .sms-plus has
  * one: the whole of what it means is in its title and there is no other way to find it out. */
-.bmb-why {
+.mt-why {
 	color: var(--sms-part);
 	-webkit-text-fill-color: var(--sms-part);
 	cursor: help;
@@ -439,10 +489,10 @@ body {
 /* The drop the clicked row was about, inside the panel's list of everything else on the menu.
  * A left edge rather than a background: the panel's rows already stripe, and a highlight that
  * fought the stripe lost on every second row. */
-.sms-drops tr.bmb-chosen td:first-child { border-left: 3px solid var(--sms-big); }
-.sms-drops tr.bmb-chosen td { font-weight: bold; }
+.sms-drops tr.mt-chosen td:first-child { border-left: 3px solid var(--sms-big); }
+.sms-drops tr.mt-chosen td { font-weight: bold; }
 
-/* Burgle my Beagle's table lays its columns out itself.
+/* Meowster Thief's table lays its columns out itself.
  *
  * Eight columns of which three are prose and four are Meat, and left to size themselves they
  * came out 1,144px wide inside a 986px page -- Monster taking 331 and Item, the column the page
@@ -455,20 +505,20 @@ body {
  * column edges shifting as a filter changes what is in them. Percentages rather than pixels so
  * it still fills a narrower window, and anywhere for the one thing fixed layout gives up -- a
  * long unbroken name would otherwise run out over its neighbour. */
-#bmb .sms-table { table-layout: fixed; }
-#bmb .sms-table th:nth-child(1), #bmb .sms-table td:nth-child(1) { width: 4%; }
-#bmb .sms-table th:nth-child(2), #bmb .sms-table td:nth-child(2) { width: 23%; }
-#bmb .sms-table th:nth-child(3), #bmb .sms-table td:nth-child(3) { width: 19%; }
-#bmb .sms-table th:nth-child(4), #bmb .sms-table td:nth-child(4) { width: 13%; }
-#bmb .sms-table th:nth-child(5), #bmb .sms-table td:nth-child(5) { width: 6%; }
-#bmb .sms-table th:nth-child(6), #bmb .sms-table td:nth-child(6) { width: 10%; }
-#bmb .sms-table th:nth-child(7), #bmb .sms-table td:nth-child(7) { width: 11%; }
-#bmb .sms-table th:nth-child(8), #bmb .sms-table td:nth-child(8) { width: 14%; }
-#bmb .sms-table td { overflow-wrap: anywhere; }
+#mt .sms-table { table-layout: fixed; }
+#mt .sms-table th:nth-child(1), #mt .sms-table td:nth-child(1) { width: 4%; }
+#mt .sms-table th:nth-child(2), #mt .sms-table td:nth-child(2) { width: 23%; }
+#mt .sms-table th:nth-child(3), #mt .sms-table td:nth-child(3) { width: 19%; }
+#mt .sms-table th:nth-child(4), #mt .sms-table td:nth-child(4) { width: 13%; }
+#mt .sms-table th:nth-child(5), #mt .sms-table td:nth-child(5) { width: 6%; }
+#mt .sms-table th:nth-child(6), #mt .sms-table td:nth-child(6) { width: 10%; }
+#mt .sms-table th:nth-child(7), #mt .sms-table td:nth-child(7) { width: 11%; }
+#mt .sms-table th:nth-child(8), #mt .sms-table td:nth-child(8) { width: 14%; }
+#mt .sms-table td { overflow-wrap: anywhere; }
 /* The figures stay on one line: a Meat column you cannot line up is a Meat column you cannot
  * compare, and "170,000,000,000" broken across two lines is worse than a column one pixel wide
  * enough. */
-#bmb .sms-table td.sms-num, #bmb .sms-table th.sms-num { overflow-wrap: normal; }
+#mt .sms-table td.sms-num, #mt .sms-table th.sms-num { overflow-wrap: normal; }
 /* Where it lives WRAPS here rather than ending in an ellipsis.
  *
  * The shared rule clips it to one line, which is right next door where the column is 232px wide
@@ -478,7 +528,7 @@ body {
  * tall as its item picture, and two lines of 13px text fit inside that.
  *
  * max-width is reset too, or the shared 22em would beat the share set above. */
-#bmb .sms-table td.sms-zone {
+#mt .sms-table td.sms-zone {
 	white-space: normal;
 	overflow: visible;
 	text-overflow: clip;

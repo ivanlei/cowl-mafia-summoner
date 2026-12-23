@@ -1,4 +1,4 @@
-// What Burgle my Beagle knows that Summon my Summoner does not: which of a monster's drops a Cat
+// What Meowster Thief knows that Summon my Summoner does not: which of a monster's drops a Cat
 // Burglar could actually steal, and how sure we are about each answer.
 //
 // Everything else -- the monsters, their drops, both price sources, the multidrop counts, the
@@ -19,20 +19,20 @@ import "relay/sms_data.ash";
 // and change in KoLmafia itself. The six take- ticks get a preference EACH
 // rather than one string holding all six: a tick is then something you can read in a settings
 // file, set from the CLI and script around, which a blob of tokens is not.
-string BMB_PREF_HEAD = "bmbHeaderOpen";
-string BMB_PREF_TAKES = "bmbTakesOpen";
-string BMB_PREF_FILTERS = "bmbFiltersOpen";
-string BMB_PREF_DROPS = "bmbDropsOpen";
-string BMB_PREF_TICKS = "bmbFilterTicks";
-string BMB_PREF_ITEM = "bmbItemBonus";
-string BMB_PREF_HEISTS = "bmbHeists";
-string BMB_PREF_SOURCE = "bmbPriceSource";
-string BMB_PREF_FIXED = "bmbTakeFixed";
-string BMB_PREF_PP = "bmbTakePickpocket";
-string BMB_PREF_QUEST = "bmbTakeQuest";
-string BMB_PREF_COND = "bmbTakeConditional";
-string BMB_PREF_NOPP = "bmbTakeNoPickpocket";
-string BMB_PREF_UR = "bmbTakeUltraRare";
+string BMB_PREF_HEAD = "mtHeaderOpen";
+string BMB_PREF_TAKES = "mtTakesOpen";
+string BMB_PREF_FILTERS = "mtFiltersOpen";
+string BMB_PREF_DROPS = "mtDropsOpen";
+string BMB_PREF_TICKS = "mtFilterTicks";
+string BMB_PREF_ITEM = "mtItemBonus";
+string BMB_PREF_HEISTS = "mtHeists";
+string BMB_PREF_SOURCE = "mtPriceSource";
+string BMB_PREF_FIXED = "mtTakeFixed";
+string BMB_PREF_PP = "mtTakePickpocket";
+string BMB_PREF_QUEST = "mtTakeQuest";
+string BMB_PREF_COND = "mtTakeConditional";
+string BMB_PREF_NOPP = "mtTakeNoPickpocket";
+string BMB_PREF_UR = "mtTakeUltraRare";
 
 // A tick whose default is not false.
 //
@@ -40,7 +40,7 @@ string BMB_PREF_UR = "bmbTakeUltraRare";
 // all of them -- and get_property answers "" for a preference nobody has ever set, which to the
 // == "true" test every other tick on this project uses reads as off. Three ticks that quietly
 // started off would make the page open on its dullest possible answer and say nothing about why.
-boolean bmbTake(string pref, boolean byDefault) {
+boolean mtTake(string pref, boolean byDefault) {
 	string was = get_property(pref);
 	if (was == "") return byDefault;
 	return was == "true";
@@ -62,10 +62,10 @@ boolean bmbTake(string pref, boolean byDefault) {
 // answers a LIST of tokens rather than one verdict, and why the script ANDs them: a drop needs
 // every doubt it rests on to be ticked before it is shown. That is the opposite of the filter
 // rule the places and routes use, and the reason the two live in different attributes --
-// see data-h in relay_Burgle_My_Beagle.ash.
+// see data-h in relay_Meowster_Thief.ash.
 
 // Could a cat EVER take this, on any setting of the ticks? False means no row at all.
-boolean bmbCanEverTake(smsMon mon, smsDrop d) {
+boolean mtCanEverTake(smsMon mon, smsDrop d) {
 	if (mon.boss) return false;
 	if (d.flag == "a") return false;
 	return true;
@@ -75,7 +75,7 @@ boolean bmbCanEverTake(smsMon mon, smsDrop d) {
 //
 // The order is the order the ticks are drawn in, so a row's markers and the box above it read
 // down in the same sequence.
-string bmbDoubts(smsMon mon, smsDrop d) {
+string mtDoubts(smsMon mon, smsDrop d) {
 	buffer t;
 	// Flag `f` is mafia's "no modifiers": the 0.1%-0.33% rare gear drops. BOTH sources say these
 	// should be heistable -- the wiki excludes conditional, quest, boss and the Sea and not
@@ -115,10 +115,10 @@ string bmbDoubts(smsMon mon, smsDrop d) {
 // A heist takes one named item off a list; it does not roll a drop table, and it does not use up
 // the monster, so the decision in front of a reader is "which item" and not "which monster".
 // Summon my Summoner's rows are monsters because its question is what a batch of kills is worth.
-record bmbRow {
+record mtRow {
 	int monAt;      // index into the table's own monster list, NOT into smsCatalogue's
 	smsDrop drop;
-	string doubts;  // bmbDoubts, so the script need not re-derive it per draw
+	string doubts;  // mtDoubts, so the script need not re-derive it per draw
 };
 
 // The monsters that have at least one takeable drop, and every such drop as a row.
@@ -128,28 +128,28 @@ record bmbRow {
 // rows across 1,674 monsters. Writing those facts into every row would be the same monster
 // spelt out two or three times over, which is the one payload mistake a page with this many rows
 // can actually make. The panel joins the two on click.
-record bmbTable {
+record mtTable {
 	smsMon [int] mons;
-	bmbRow [int] rows;
+	mtRow [int] rows;
 };
 
-bmbTable bmbBuild(smsMon [int] all) {
-	bmbTable t;
+mtTable mtBuild(smsMon [int] all) {
+	mtTable t;
 	foreach i, mon in all {
 		// Not "has drops": a monster whose every drop is an accordion steal, or any boss at
 		// all, has nothing a cat could take and would be a row of dashes with no tick that
 		// brings it back.
 		boolean any = false;
 		foreach j, d in mon.drops {
-			if (bmbCanEverTake(mon, d)) any = true;
+			if (mtCanEverTake(mon, d)) any = true;
 		}
 		if (!any) continue;
 
 		int at = count(t.mons);
 		t.mons[at] = mon;
 		foreach j, d in mon.drops {
-			if (!bmbCanEverTake(mon, d)) continue;
-			t.rows[count(t.rows)] = new bmbRow(at, d, bmbDoubts(mon, d));
+			if (!mtCanEverTake(mon, d)) continue;
+			t.rows[count(t.rows)] = new mtRow(at, d, mtDoubts(mon, d));
 		}
 	}
 	return t;
@@ -172,7 +172,7 @@ bmbTable bmbBuild(smsMon [int] all) {
 // wins are worth without writing to a preference. Writing `_catBurglarCharge` in a test is not a
 // test -- it is the day's own progress, and the test would be run inside the KoLmafia that is
 // playing the day.
-int bmbHeistsFromCharge(int charge) {
+int mtHeistsFromCharge(int charge) {
 	int left = charge;
 	int cost = 10;
 	int earned = 0;
@@ -184,9 +184,9 @@ int bmbHeistsFromCharge(int charge) {
 	return earned;
 }
 
-int bmbHeistsInHand() {
+int mtHeistsInHand() {
 	int have = get_property("catBurglarBankHeists").to_int()
-		+ bmbHeistsFromCharge(get_property("_catBurglarCharge").to_int())
+		+ mtHeistsFromCharge(get_property("_catBurglarCharge").to_int())
 		- get_property("_catBurglarHeistsComplete").to_int();
 	return have > 0 ? have : 0;
 }

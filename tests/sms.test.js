@@ -664,10 +664,53 @@ check(sms.whereItLives(Object.assign({}, BEEP, { z: [] }), 'nowhere at all')
 // The contract, pinned against both writers: every key the shared head reads is a key both
 // pages' ASH actually writes. A field one of them forgets is one line missing from one page,
 // which is exactly the kind of difference nobody notices by looking.
+// --- the item description both panels raise ---------------------------------------------------
+
+const shared = read('relay/sms.js');
+// The game opens its descriptions in a bare 400x200 browser window. A popup blocker eats one
+// with no sign that anything was asked for, and on some setups it comes up behind the window
+// you are reading -- so the page draws the box itself and no window.open is left in either file.
+check(shared.indexOf('window.open(') < 0, 'sms.js hands no description to a browser window');
+check(read('relay/mt.js').indexOf('window.open(') < 0, 'and neither does mt.js');
+// KoL's own page, as KoL serves it: nothing here retells what an item does, so nothing here can
+// fall behind what it actually does.
+check(shared.indexOf("'/desc_item.php?whichitem=' + encodeURIComponent(") > 0,
+	'the contents come from KoL\u2019s own description page');
+check(shared.indexOf("querySelector('#description')") > 0,
+	'and from the part of that page which is the description');
+// That page carries a script which resizes the window it expected to be in. There is no window.
+check(shared.indexOf("querySelectorAll('script')") > 0, 'its own resize script is taken out');
+// Defined before the page half, which calls wire() the moment it is reached. The other order
+// parses, loads, and throws a ReferenceError at the one line that would have wired it up.
+check(shared.indexOf('window.smsDescribe =')
+	< shared.indexOf("document.getElementById('sms-body')"),
+	'and it is defined before the page half that wires it');
+
+// Both pages feed it: a descid per drop, and a picture marked for the shared handler.
+['relay/relay_Summon_my_Summoner.ash', 'relay/relay_Meowster_Thief.ash'].forEach(function (f) {
+	check(read(f).indexOf('\\"di\\":') > 0, f + ' writes a descid for each drop');
+});
+check(shared.indexOf('class="sms-desc" data-desc=') > 0,
+	'the sibling panel marks its item pictures');
+check(shared.indexOf('smsDescribe.wire(modalBody)') > 0, 'and hands over the element it rewrites');
+
+// --- a wiki URL is a URL, not markup ----------------------------------------------------------
+
+// Both pages build the wiki link with a plain &. An &amp; baked into the string looks right in
+// a row, which drops it straight into an href, and is wrong everywhere the value passes through
+// the script, which escapes what it is given: the browser then reads the parameter as
+// "amp;search", and the wiki gets go=Go and no search term. That is a link that looks like it
+// works right up until somebody follows one, and it shipped.
+['relay/relay_Summon_my_Summoner.ash', 'relay/relay_Meowster_Thief.ash'].forEach(function (f) {
+	const src = read(f);
+	check(src.indexOf('go=Go&search=') > 0, f + ' builds the wiki link with a plain &');
+	check(src.indexOf('go=Go&amp;search=') < 0, f + ' does not bake the entity into it');
+});
+
 const MANUEL_KEYS = ['n', 'img', 'ph', 'el', 'atk', 'def', 'hp', 'init', 'ml', 'mh',
 	'boss', 'ik', 'fact', 'fk', 'ret', 'st', 'z', 'g'];
 [['relay/relay_Summon_my_Summoner.ash', 'Summon my Summoner'],
-	['relay/relay_Burgle_My_Beagle.ash', 'Burgle my Beagle']].forEach(function (pair) {
+	['relay/relay_Meowster_Thief.ash', 'Meowster Thief']].forEach(function (pair) {
 	const text = read(pair[0]);
 	MANUEL_KEYS.forEach(function (key) {
 		check(text.indexOf('\\"' + key + '\\":') > 0,

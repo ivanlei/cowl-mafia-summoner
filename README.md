@@ -7,7 +7,7 @@ purpose, beside the three ways of doing it: what it drops, where it lives,
 whether a fax bot carries it, whether a wish can name it, and whether the Mimic
 DNA Bank will hand you an egg of it.
 
-**Burgle my Beagle** lists every item a Cat Burglar could steal, one row per
+**Meowster Thief** lists every item a Cat Burglar could steal, one row per
 drop, ranked by what a heist is worth spending on. Same data module, same
 stylesheet, a different question — see its own section below.
 
@@ -25,8 +25,8 @@ command for installing a script project, which a terminal has no idea about:
 git checkout https://github.com/ivanlei/cowl-mafia-summoner
 ```
 
-It arrives in the relay menu as **Summon my Summoner** and **Burgle my
-Beagle** — mafia makes one entry per `relay_*.ash`, naming it after the file.
+It arrives in the relay menu as **Summon my Summoner** and **Meowster
+Thief** — mafia makes one entry per `relay_*.ash`, naming it after the file.
 There is no build step and no CDN — but one other project comes along with
 it. `dependencies.txt` at the root names `libraryaddict/KolItemPrices`, which
 mafia reads on checkout and again whenever that file changes in an update, so
@@ -599,7 +599,7 @@ What it stores, in `data/sms_bank.txt`, is numbers: a monster id and how many
 samples it still needs. The page's **donate** list — which is the contents of
 *your* egg — is never parsed, never cached and never shown.
 
-## Burgle my Beagle
+## Meowster Thief
 
 The Cat Burglar earns a heist for every 10 combat wins, then 20, then 40, 80,
 160, 320 — and a heist **ignores the drop rate entirely**: you pick an item off
@@ -655,7 +655,7 @@ the Palindome"). The take- ticks are ANDed over a row's own doubts instead: a
 quest item that is also pickpocket-only needs **both** ticked before the page
 will claim it, because showing it on one would be the page claiming more than
 you asked it to. That is why the two live in separate attributes with separate
-predicates, pinned against each other in `tests/bmb.test.js`.
+predicates, pinned against each other in `tests/mt.test.js`.
 
 ### The columns
 
@@ -702,6 +702,51 @@ menu, including the drops a cat cannot take, each saying which rule took it
 away. "Why is the Chest of the Bonerdagon not on this page" is a question the
 page should answer rather than leave to silence.
 
+That table carries **Sold/wk** and **Last sold** on Irrat's prices, the same
+pair the sibling's panel shows and for the same reason — a price nobody has
+paid is not a price. The figure is coloured against **the heists you would
+spend**, not against a farming session: a heist hands you exactly one of the
+item each time, so three sold in a week is plenty for the one heist you have
+banked and nothing at all for the twelve you were saving up. A plain `0` means
+nothing moved, which is the point of the column; a `—` means Irrat's file has
+no row for the item at all, which is nobody *counting* rather than nobody
+buying. Both columns disappear on KoLmafia's prices, which know no volumes —
+an empty pair of columns would be a question rather than an answer.
+
+**Every row of that table is three characters in its last column** — `yes`, `?`
+or `no` — with the sentence behind it in a title. It read "only if you say so"
+and "no — an accordion steal" until the width those words got wrapped them to
+four lines of one word each, and every row beside them stood as tall. The `?`
+is deliberately the same mark the main table's rows carry, saying the same
+sentence, because the page writes that sentence once, server-side, next to the
+rule it is about.
+
+**The picture opens KoL's own description, and the name opens the wiki.** Those
+are the two things worth knowing about an item you are deciding whether to
+steal, and clicking an item's icon is how you read it everywhere else in the
+game, so it does the same here — `desc_item.php` keyed by the item's *descid*,
+which is the only handle that is reliably the item (the prismatic beret alone
+wears 34 names, one of them a different real hat).
+
+The description is drawn **in a box the page puts up**, beside the picture you
+clicked, not in the bare 400×200 window the game opens for one. That window is
+a second thing to find and close for every item you glance at, it comes up
+behind what you are reading on some setups, and a popup blocker eats it with no
+sign that anything was asked for — all of it in the way of a question ("what
+*is* this?") that a box next to the item answers. The contents are the game's
+own markup, enchantments and picture and all, so nothing here can fall behind
+what an item actually does; only KoL's own window-resizing script comes off it.
+Answers are remembered once fetched, a failed one is not. Click the same
+picture again, click away, press Escape or scroll, and it goes.
+
+**Summon my Summoner's panel raises the same box from the same code** — the
+whole of it lives at the end of `sms.js`, and each page gives it the element
+its panel rewrites and marks its pictures `.sms-desc`. Writing it twice is how
+two panels end up with two ideas of what a description is. The monster's name is a wiki
+link at the top of the panel and **plain text in the main table**: a column of
+blue on 4,675 rows reads as a column of things to click, where the thing worth
+clicking is the row.
+
 ### Population
 
 Every monster with an id, not only the summonable ones — a cat works on whatever
@@ -715,16 +760,16 @@ and mimic.
 
 | preference | what it holds |
 |---|---|
-| `bmbHeaderOpen`, `bmbTakesOpen`, `bmbFiltersOpen`, `bmbDropsOpen` | which boxes were left open |
-| `bmbFilterTicks` | the ticked filters, as their tokens separated by spaces |
-| `bmbItemBonus` | the *+item* figure |
-| `bmbHeists` | the number of heists, once you have typed over the prefill |
-| `bmbPriceSource` | `irrat` or `mafia` |
-| `bmbTakeFixed`, `bmbTakePickpocket`, `bmbTakeQuest`, `bmbTakeConditional`, `bmbTakeNoPickpocket`, `bmbTakeUltraRare` | each take- tick, one preference each |
+| `mtHeaderOpen`, `mtTakesOpen`, `mtFiltersOpen`, `mtDropsOpen` | which boxes were left open |
+| `mtFilterTicks` | the ticked filters, as their tokens separated by spaces |
+| `mtItemBonus` | the *+item* figure |
+| `mtHeists` | the number of heists, once you have typed over the prefill |
+| `mtPriceSource` | `irrat` or `mafia` |
+| `mtTakeFixed`, `mtTakePickpocket`, `mtTakeQuest`, `mtTakeConditional`, `mtTakeNoPickpocket`, `mtTakeUltraRare` | each take- tick, one preference each |
 
 Each take- tick gets its own preference rather than a line of JSON for the same
 reason the sibling page's eight are named: a tick you can read in a settings file
-and set from the CLI is a tick you can script around. `relay/bmb_prefs.ash`
+and set from the CLI is a tick you can script around. `relay/mt_prefs.ash`
 saves them, and like `sms_prefs.ash` it **never takes a preference name from the
 request** — every field is read by name and checked before it is written.
 
@@ -774,14 +819,14 @@ apart — and checks over the real catalogue that a price saying it came from
 the mall came from the mall and one saying autosell came from autosell, which
 is how the fallback order would go wrong if it ever did.
 
-Burgle my Beagle has two of its own:
+Meowster Thief has two of its own:
 
 ```
-call scripts/bmb_data.test.ash
+call scripts/mt_data.test.ash
 ```
 
 ```
-node tests/bmb.test.js
+node tests/mt.test.js
 ```
 
 The ASH half pins the heist rules against KoLmafia's live data — that a
@@ -791,14 +836,14 @@ and so is not quietly covered by the boss exclusion, that the doubts come out
 space-separated with no space at either end, and that a monster with nothing
 takeable gets no entry, so a row can never point at a monster the page did not
 write out. It writes nothing, so it is safe inside the KoLmafia playing the day
-— which is why the 10/20/40 doubling is tested through `bmbHeistsFromCharge`
+— which is why the 10/20/40 doubling is tested through `mtHeistsFromCharge`
 rather than by setting `_catBurglarCharge`.
 
 The node half pins the take- tick rule (the AND, including both ways a row with
 two doubts can be half-ticked), the two flags that opt out of +item, and the
 ranking's claim that rare-and-expensive outranks both expensive-and-common and
 rare-and-worthless. It also reads the six ticks **out of the page** and checks
-each one's `data-field` against the token `bmbDoubts` writes, because `bmb.js`
+each one's `data-field` against the token `mtDoubts` writes, because `mt.js`
 joins `hr-` to that field: the ultra-rare tick was written `data-field="ur"`
 against rows carrying `hr-ultrarare`, which hid all fourteen of them with no
 error anywhere, and this test is what found it.

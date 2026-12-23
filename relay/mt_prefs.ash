@@ -1,4 +1,4 @@
-// What Burgle my Beagle remembers, written where KoLmafia keeps it.
+// What Meowster Thief remembers, written where KoLmafia keeps it.
 //
 // A copy of sms_prefs.ash's shape rather than a shared endpoint, and deliberately: the whole
 // safety property of both files is that NOTHING HERE TAKES A PREFERENCE NAME FROM THE REQUEST.
@@ -11,14 +11,14 @@
 // It answers JSON for the same reason its sibling does: the page's own script is the only
 // caller, and a half-finished HTML page is a worse way to say a save did not happen.
 
-import "relay/bmb_data.ash";
+import "relay/mt_data.ash";
 
 // smsCleanTicks and smsClamp live in sms_data.ash beside the preference names: a test can reach
 // them there, and this file has a main() of its own that a test cannot import around.
 
 // A tick, by its field. Every one of the six is read the same way and the defaults live in
-// bmbTake(), not here: this endpoint only ever writes what the page actually sent.
-void bmbSaveTick(string [string] f, string field, string pref) {
+// mtTake(), not here: this endpoint only ever writes what the page actually sent.
+void mtSaveTick(string [string] f, string field, string pref) {
 	if (f contains field) {
 		set_property(pref, f[field] == "1" ? "true" : "false");
 	}
@@ -59,12 +59,12 @@ void main() {
 		set_property(BMB_PREF_SOURCE, f["source"] == "mafia" ? "mafia" : "irrat");
 	}
 
-	bmbSaveTick(f, "fixed", BMB_PREF_FIXED);
-	bmbSaveTick(f, "pp", BMB_PREF_PP);
-	bmbSaveTick(f, "quest", BMB_PREF_QUEST);
-	bmbSaveTick(f, "cond", BMB_PREF_COND);
-	bmbSaveTick(f, "nopp", BMB_PREF_NOPP);
-	bmbSaveTick(f, "ultrarare", BMB_PREF_UR);
+	mtSaveTick(f, "fixed", BMB_PREF_FIXED);
+	mtSaveTick(f, "pp", BMB_PREF_PP);
+	mtSaveTick(f, "quest", BMB_PREF_QUEST);
+	mtSaveTick(f, "cond", BMB_PREF_COND);
+	mtSaveTick(f, "nopp", BMB_PREF_NOPP);
+	mtSaveTick(f, "ultrarare", BMB_PREF_UR);
 
 	write("{\"ok\":true}");
 }

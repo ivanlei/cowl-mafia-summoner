@@ -16,7 +16,12 @@ import "relay/sms_data.ash";
 // on a search instead of a red link.
 string smsWiki(smsMon row) {
 	string looking = row.mon.wiki_name == "" ? row.name : row.mon.wiki_name;
-	return "https://wiki.kingdomofloathing.com/index.php?go=Go&amp;search=" + looking.url_encode();
+	// A plain & here, not &amp;. This is a URL, not markup: whoever writes it into HTML escapes
+	// it there, once. Baking the entity in looked right in the row -- which puts it straight
+	// into an href -- and was wrong in the popup, where the script escapes what it is given and
+	// the browser then read the parameter as "amp;search". The wiki got go=Go and no search
+	// term at all, which looks like a working link right up until you follow one.
+	return "https://wiki.kingdomofloathing.com/index.php?go=Go&search=" + looking.url_encode();
 }
 
 // --- what a row says about itself ---------------------------------------------------------------
@@ -131,6 +136,10 @@ string smsRowJson(smsMon row) {
 		string dn = smsPlain(d.thing.to_string());
 		j.append("{\"n\":\"" + smsJson(dn) + "\"");
 		j.append(",\"img\":\"" + smsJson(d.thing.image) + "\"");
+		// The descid, which is what KoL's own description page is keyed by -- and the only
+		// handle that is reliably the item, since a NAME is not its identity (the prismatic
+		// beret alone wears 34 of them, one of which is a different real hat).
+		j.append(",\"di\":\"" + smsJson(d.thing.descid) + "\"");
 		// To two decimals, not one: a 0.33% boss drop printed as 0.3% beside a Value worked
 		// out from 0.33% is the page disagreeing with itself, and the script trims the
 		// trailing zeros so an ordinary 25.00 still reads "25".
@@ -222,7 +231,7 @@ void smsRow(buffer out, int at, smsMon row) {
 	out.append("<td class='sms-pic'><img src='/images/adventureimages/" + smsAttr(row.image)
 		+ "' alt='' loading='lazy' class='sms-img'></td>");
 	out.append("<td class='sms-name'><a class='sms-wiki' target='_blank' rel='noreferrer'"
-		+ " href='" + smsWiki(row) + "'>" + smsAttr(row.name) + "</a></td>");
+		+ " href='" + smsAttr(smsWiki(row)) + "'>" + smsAttr(row.name) + "</a></td>");
 	out.append("<td class='sms-zone'>" + smsZoneCell(row) + "</td>");
 	// Written empty and filled by the script before the first paint, because their two inputs
 	// are the reader's and the server has no idea what they will be. A row with no drops is an
