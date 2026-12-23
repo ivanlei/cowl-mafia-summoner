@@ -661,11 +661,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = smsPure;
 		descFor = null;
 	}
 
-	function fillDesc(icon, descid, html) {
+	function fillDesc(icon, url, html) {
 		/* The reader may have moved on while this was in the air -- clicked another icon, or
 		 * closed the box. Answering the question they are no longer asking would replace what
 		 * they are reading with something they asked for two clicks ago. */
-		if (descFor !== descid) return;
+		if (descFor !== url) return;
 		var box = descElement();
 		box.innerHTML = html
 			|| '<p class="sms-none">KoL would not say what this one is.</p>';
@@ -673,12 +673,32 @@ if (typeof module !== 'undefined' && module.exports) module.exports = smsPure;
 		placeDesc(box, icon);
 	}
 
+	/* WHICH OF KoL'S TWO DESCRIPTION PAGES THIS IS.
+	 *
+	 * An item and an effect are described by different pages taking differently named
+	 * parameters, and nothing about a descid says which kind it belongs to -- so the icon
+	 * says, with data-desc-kind, and an icon that says nothing is an item. That keeps every
+	 * item icon already on the two older pages exactly as it was.
+	 *
+	 * Both pages come wrapped the same way, with #description holding the part that is the
+	 * description, so everything below this is shared. */
+	function descUrl(kind, descid) {
+		if (kind === 'effect') {
+			return '/desc_effect.php?whicheffect=' + encodeURIComponent(descid);
+		}
+		return '/desc_item.php?whichitem=' + encodeURIComponent(descid);
+	}
+
 	function showDesc(icon, descid) {
+		var url = descUrl(icon.getAttribute('data-desc-kind'), descid);
+		/* KEYED BY THE URL, NOT THE DESCID. Items and effects are two namespaces, and two
+		 * things of different kinds sharing a descid would otherwise read as the same thing:
+		 * the second would be answered out of the first one's cache, and clicking one after
+		 * the other would look like the box refusing to open. */
 		/* The same icon twice is a reader putting the box away. */
-		if (descFor === descid && descBox && !descBox.hidden) { hideDesc(); return; }
-		descFor = descid;
-		var url = '/desc_item.php?whichitem=' + encodeURIComponent(descid);
-		if (described[url] !== undefined) { fillDesc(icon, descid, described[url]); return; }
+		if (descFor === url && descBox && !descBox.hidden) { hideDesc(); return; }
+		descFor = url;
+		if (described[url] !== undefined) { fillDesc(icon, url, described[url]); return; }
 
 		var request = new XMLHttpRequest();
 		request.open('GET', url, true);
@@ -698,7 +718,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = smsPure;
 				}
 			}
 			if (html) described[url] = html;
-			fillDesc(icon, descid, html);
+			fillDesc(icon, url, html);
 		};
 		request.send(null);
 	}
