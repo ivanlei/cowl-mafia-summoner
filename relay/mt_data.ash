@@ -19,20 +19,19 @@ import "relay/sms_data.ash";
 // and change in KoLmafia itself. The six take- ticks get a preference EACH
 // rather than one string holding all six: a tick is then something you can read in a settings
 // file, set from the CLI and script around, which a blob of tokens is not.
-string BMB_PREF_HEAD = "mtHeaderOpen";
-string BMB_PREF_TAKES = "mtTakesOpen";
-string BMB_PREF_FILTERS = "mtFiltersOpen";
-string BMB_PREF_DROPS = "mtDropsOpen";
-string BMB_PREF_TICKS = "mtFilterTicks";
-string BMB_PREF_ITEM = "mtItemBonus";
-string BMB_PREF_HEISTS = "mtHeists";
-string BMB_PREF_SOURCE = "mtPriceSource";
-string BMB_PREF_FIXED = "mtTakeFixed";
-string BMB_PREF_PP = "mtTakePickpocket";
-string BMB_PREF_QUEST = "mtTakeQuest";
-string BMB_PREF_COND = "mtTakeConditional";
-string BMB_PREF_NOPP = "mtTakeNoPickpocket";
-string BMB_PREF_UR = "mtTakeUltraRare";
+string MT_PREF_HEAD = "mtHeaderOpen";
+string MT_PREF_FILTERS = "mtFiltersOpen";
+string MT_PREF_DROPS = "mtDropsOpen";
+string MT_PREF_TICKS = "mtFilterTicks";
+string MT_PREF_ITEM = "mtItemBonus";
+string MT_PREF_HEISTS = "mtHeists";
+string MT_PREF_SOURCE = "mtPriceSource";
+string MT_PREF_FIXED = "mtTakeFixed";
+string MT_PREF_PP = "mtTakePickpocket";
+string MT_PREF_QUEST = "mtTakeQuest";
+string MT_PREF_COND = "mtTakeConditional";
+string MT_PREF_NOPP = "mtTakeNoPickpocket";
+string MT_PREF_UR = "mtTakeUltraRare";
 
 // A tick whose default is not false.
 //

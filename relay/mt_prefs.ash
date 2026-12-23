@@ -29,42 +29,39 @@ void main() {
 
 	// One field per box.
 	if (f contains "head") {
-		set_property(BMB_PREF_HEAD, f["head"] == "1" ? "true" : "false");
-	}
-	if (f contains "takes") {
-		set_property(BMB_PREF_TAKES, f["takes"] == "1" ? "true" : "false");
+		set_property(MT_PREF_HEAD, f["head"] == "1" ? "true" : "false");
 	}
 	if (f contains "filters") {
-		set_property(BMB_PREF_FILTERS, f["filters"] == "1" ? "true" : "false");
+		set_property(MT_PREF_FILTERS, f["filters"] == "1" ? "true" : "false");
 	}
 	if (f contains "drops") {
-		set_property(BMB_PREF_DROPS, f["drops"] == "1" ? "true" : "false");
+		set_property(MT_PREF_DROPS, f["drops"] == "1" ? "true" : "false");
 	}
 
 	if (f contains "ticks") {
-		set_property(BMB_PREF_TICKS, smsCleanTicks(f["ticks"]));
+		set_property(MT_PREF_TICKS, smsCleanTicks(f["ticks"]));
 	}
 	if (f contains "item") {
-		set_property(BMB_PREF_ITEM, smsClamp(f["item"], -100, 10000));
+		set_property(MT_PREF_ITEM, smsClamp(f["item"], -100, 10000));
 	}
 	// The same ceiling as the sibling's kills field, and for the same reason -- a number this
 	// side of absurd that no arithmetic can overflow. Nobody has 9,999 heists; a sixth one
 	// already costs 630 wins.
 	if (f contains "heists") {
-		set_property(BMB_PREF_HEISTS, smsClamp(f["heists"], 0, 9999));
+		set_property(MT_PREF_HEISTS, smsClamp(f["heists"], 0, 9999));
 	}
 	if (f contains "source") {
 		// One of the two the page has, never whatever arrived: an unknown source would read as
 		// "not mafia" everywhere it is tested and so would silently mean Irrat's prices.
-		set_property(BMB_PREF_SOURCE, f["source"] == "mafia" ? "mafia" : "irrat");
+		set_property(MT_PREF_SOURCE, f["source"] == "mafia" ? "mafia" : "irrat");
 	}
 
-	mtSaveTick(f, "fixed", BMB_PREF_FIXED);
-	mtSaveTick(f, "pp", BMB_PREF_PP);
-	mtSaveTick(f, "quest", BMB_PREF_QUEST);
-	mtSaveTick(f, "cond", BMB_PREF_COND);
-	mtSaveTick(f, "nopp", BMB_PREF_NOPP);
-	mtSaveTick(f, "ultrarare", BMB_PREF_UR);
+	mtSaveTick(f, "fixed", MT_PREF_FIXED);
+	mtSaveTick(f, "pp", MT_PREF_PP);
+	mtSaveTick(f, "quest", MT_PREF_QUEST);
+	mtSaveTick(f, "cond", MT_PREF_COND);
+	mtSaveTick(f, "nopp", MT_PREF_NOPP);
+	mtSaveTick(f, "ultrarare", MT_PREF_UR);
 
 	write("{\"ok\":true}");
 }
