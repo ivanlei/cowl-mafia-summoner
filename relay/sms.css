@@ -949,3 +949,69 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 	text-align: center;
 }
 .bsk-working-what { font-weight: bold; margin-bottom: 4px; }
+
+/* --- sms_combo.js's boxes ---------------------------------------------------
+ *
+ * A type-to-find box over a hidden <select>; see that file for why the select
+ * stays. In the page's own tokens, so a list here is the same surface and ink
+ * as every other list rather than a third opinion about what a dropdown is.
+ *
+ * MOST OF THE BOX IS NOT HERE. It is an input[type=text], so the one text-box
+ * rule above already gives it its font, padding, colour, background and edge.
+ * What is left is its width and the list that drops out of it. */
+.smscombo {
+	display: inline-block;
+	position: relative;
+}
+
+/* The select is still there and still what a form submits; it is only not
+ * drawn. `display: none` rather than a visual trick, so it cannot be tabbed
+ * into and there is no second control to disagree with the box. */
+select.smscombo-source {
+	display: none;
+}
+
+.smscombo-box {
+	width: 22em;
+}
+
+/* Over the page rather than in it: a list that pushed the rows below it down
+ * would move the button you were about to press. The edge is the box's, so the
+ * two line up. */
+.smscombo-list {
+	background: var(--sms-page);
+	border: 1px solid var(--sms-field-edge);
+	display: none;
+	left: 0;
+	max-height: 16em;
+	overflow-y: auto;
+	position: absolute;
+	top: 100%;
+	width: 22em;
+	z-index: 100;
+}
+
+.smscombo-item {
+	color: var(--sms-ink);
+	cursor: pointer;
+	padding: 2px 4px;
+	white-space: nowrap;
+}
+
+/* The one Enter would take. Hover and keyboard share it deliberately: two
+ * different highlights for "the one you are pointing at" and "the one you are
+ * on" is two things to read in a list you are scanning quickly. */
+.smscombo-item:hover,
+.smscombo-item.smscombo-on {
+	background: var(--sms-hover);
+}
+
+/* Where you are in the list, when there is more of it than is drawn. Quiet and
+ * not clickable: it is a note about the list, not an item in it. */
+.smscombo-more {
+	border-top: 1px solid var(--sms-field-edge);
+	color: var(--sms-note);
+	cursor: default;
+	font-size: 11px;
+	padding: 3px 4px;
+}
