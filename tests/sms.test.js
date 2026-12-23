@@ -610,5 +610,70 @@ known.forEach(function (p) {
 		"the page writes a " + p + "- token");
 });
 
+// --- the Manuel entry both pages draw ---------------------------------------------------------
+
+// smsPure.manuelHead and smsPure.whereItLives are shared so that a reader moving between the two
+// pages meets the same entry. What can go wrong is not the html -- it is a page whose JSON does
+// not carry a field the head reads, which shows up as one line quietly missing from one of them.
+
+const BEEP = {
+	n: 'borg a-beeping', img: 'beep.gif', wiki: 'https://example.invalid/beep',
+	ph: 'construct', el: 'none', atk: 70, def: 63, hp: 65, init: 50,
+	ml: 0, mh: 0, boss: 0, ik: 1, fact: '20% MP restore', fk: 'mp', ret: 1,
+	st: ['robot'], z: ['Sinister Dodecahedron'], g: ['Christmas 2007']
+};
+
+const head = sms.manuelHead(BEEP);
+check(head.indexOf('class="sms-manuel-pic"') > 0, 'the head draws the monster at picture size');
+check(head.indexOf('/images/adventureimages/beep.gif') > 0, 'from the adventure images');
+check((head.match(/class="sms-stat"/g) || []).length === 3,
+	'three stat badges, which is what the Manuel puts in its grid');
+check(head.indexOf('Instakill:</b> Yes') > 0, 'Instakill is a yes-or-no line, never a missing one');
+check(sms.manuelHead(Object.assign({}, BEEP, { ik: 0 })).indexOf('Instakill:</b> No') > 0,
+	'and says No where it is No');
+check(head.indexOf('Sub-type:</b> robot') > 0, 'the sub-type is a line of its own');
+check(head.indexOf('Meat:</b> <span class="sms-none">none</span>') > 0,
+	'a monster with no Meat says none rather than dropping the line');
+check(sms.manuelHead(Object.assign({}, BEEP, { ml: 10, mh: 20 })).indexOf('10\u201320') > 0,
+	'and a range is written as one');
+check(head.indexOf('example.invalid/beep') > 0, 'a page that knows the wiki link uses it');
+check(sms.manuelHead(Object.assign({}, BEEP, { wiki: undefined }))
+	.indexOf('wiki.kingdomofloathing.com') > 0, 'and one that does not gets a search built');
+
+// Each page's own facts go through the same factLine, so they land in the same column of labels.
+const withExtra = sms.manuelHead(BEEP, [['Summon with', 'fax, wish']]);
+check(withExtra.indexOf('Summon with:</b> fax, wish') > 0, 'an extra fact is appended');
+check(withExtra.indexOf('Summon with') > withExtra.indexOf('Meat:'),
+	'after the shared ones, not among them');
+
+// 99999 is KoLmafia saying it has no numbers, not a number. The badges would read 99999.
+const noNumbers = sms.manuelHead(Object.assign({}, BEEP, { atk: 99999, hp: 99999 }));
+check(noNumbers.indexOf('sms-manuel-grid') < 0, 'a monster with no real numbers gets no badges');
+check(noNumbers.indexOf('no real numbers') > 0, 'and says why instead');
+
+check(sms.whereItLives(BEEP, 'nowhere at all').indexOf('Sinister Dodecahedron') > 0,
+	'where it lives lists the zone');
+check(sms.whereItLives(BEEP, 'nowhere at all').indexOf('in Christmas 2007') > 0,
+	'and the place it belongs to under it');
+check(sms.whereItLives(BEEP, 'nowhere at all').indexOf('Retired from the game') > 0,
+	'and says when a zone is one that no longer exists');
+check(sms.whereItLives(Object.assign({}, BEEP, { z: [] }), 'nowhere at all')
+	.indexOf('nowhere at all') > 0,
+	'the no-zone sentence is the page\u2019s own, since the two pages mean different things by it');
+
+// The contract, pinned against both writers: every key the shared head reads is a key both
+// pages' ASH actually writes. A field one of them forgets is one line missing from one page,
+// which is exactly the kind of difference nobody notices by looking.
+const MANUEL_KEYS = ['n', 'img', 'ph', 'el', 'atk', 'def', 'hp', 'init', 'ml', 'mh',
+	'boss', 'ik', 'fact', 'fk', 'ret', 'st', 'z', 'g'];
+[['relay/relay_Summon_my_Summoner.ash', 'Summon my Summoner'],
+	['relay/relay_Burgle_My_Beagle.ash', 'Burgle my Beagle']].forEach(function (pair) {
+	const text = read(pair[0]);
+	MANUEL_KEYS.forEach(function (key) {
+		check(text.indexOf('\\"' + key + '\\":') > 0,
+			pair[1] + ' writes the ' + key + ' the shared head reads');
+	});
+});
+
 console.log(failed === 0 ? 'all checks passed' : failed + ' check(s) FAILED');
 process.exit(failed === 0 ? 0 : 1);
