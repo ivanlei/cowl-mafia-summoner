@@ -634,30 +634,6 @@ void main() {
 		+ count(reachable) + " effects");
 	bskBoxEnd(out);
 
-	// THE OTHER QUESTION, and its own section rather than a mode of the one above:
-	// it has three controls of its own and an answer that is one busk rather than
-	// a ranked list, and a box is a question with its answer under it. The two
-	// searches are both on the page at once because the way through them crosses:
-	// find a busk worth having, then ask whether you can still have it in the hat
-	// you came for.
-	//
-	// WHAT YOU ARE WEARING IS THE DEFAULT, so opening the section answers "what
-	// would I get right now?" before you touch a picker. A field that was
-	// submitted wins over it, so changing one piece and pressing Show leaves the
-	// other two where you put them.
-	int ohat = form_field("ohat").is_integer() ? form_field("ohat").to_int()
-		: equipped_item($slot[hat]).to_int();
-	int oshirt = form_field("oshirt").is_integer() ? form_field("oshirt").to_int()
-		: equipped_item($slot[shirt]).to_int();
-	int opants = form_field("opants").is_integer() ? form_field("opants").to_int()
-		: equipped_item($slot[pants]).to_int();
-
-	bskOutfitSection(out, s, cast, notable,
-		bskPieceFor($slot[hat], ohat, s),
-		bskPieceFor($slot[pants], opants, s),
-		bskPieceFor($slot[shirt], oshirt, s),
-		picked, find);
-
 	// ONE KEY FOR ALL THREE TITLES BELOW, because this is one section wearing
 	// three: the same list, filtered. Folding it and then searching for something
 	// should leave it folded, not spring it open because the bar now says
@@ -693,14 +669,42 @@ void main() {
 		// THE UNFILTERED LIST HAS A BAR TOO. It is not a heading saying "Every busk
 		// you can reach" over a page that obviously is that -- it is the section's
 		// own edge, the thing that says where the controls stop and the answers
-		// start, and the two sections above it have one, so this list without one
-		// would read as the page having run out rather than as a section of it.
+		// start, and the sections either side of it have one, so this list without
+		// one would read as the page having run out rather than as a section of it.
 		bskBoxStart(out, "bsk-results", want == $modifier[none]
 			? "Every Busk You Can Reach"
 			: "Best for " + bskName(want.to_string()), resultsOpen, false);
 		bskResults(out, cast, hats, pants, shirts, outfits, s, notable, want, false);
 		bskBoxEnd(out);
 	}
+
+	// THE OTHER QUESTION, and its own section rather than a mode of the one above
+	// it: it has three controls of its own and an answer that is one busk rather
+	// than a ranked list, and a box is a question with its answer under it.
+	//
+	// UNDER THE RANKED LIST, because that is the order the two are read in. The
+	// list is what you came for -- which busk is worth having -- and this is the
+	// question you ask next, once you have seen one: can I still have it in the
+	// hat I came for? Over the list it was three pickers and five rows of your
+	// current outfit standing between the controls and the answer they filter,
+	// every visit, whether or not you were asking.
+	//
+	// WHAT YOU ARE WEARING IS THE DEFAULT, so opening the section answers "what
+	// would I get right now?" before you touch a picker. A field that was
+	// submitted wins over it, so changing one piece and pressing Show leaves the
+	// other two where you put them.
+	int ohat = form_field("ohat").is_integer() ? form_field("ohat").to_int()
+		: equipped_item($slot[hat]).to_int();
+	int oshirt = form_field("oshirt").is_integer() ? form_field("oshirt").to_int()
+		: equipped_item($slot[shirt]).to_int();
+	int opants = form_field("opants").is_integer() ? form_field("opants").to_int()
+		: equipped_item($slot[pants]).to_int();
+
+	bskOutfitSection(out, s, cast, notable,
+		bskPieceFor($slot[hat], ohat, s),
+		bskPieceFor($slot[pants], opants, s),
+		bskPieceFor($slot[shirt], oshirt, s),
+		picked, find);
 
 	bskFoot(out);
 	out.write();

@@ -595,8 +595,27 @@ body {
 
 /* A control and its own label are one thing and do not come apart at a line end. */
 .bsk-controls label { white-space: nowrap; }
+
+/* A TEXT BOX HAS TO LOOK LIKE ONE WHEN THE PAGE IS DARK. Left to the platform it is a
+ * white-on-white field in light mode and an edgeless patch of the page in dark — the Max
+ * price box read as a gap between two labels rather than as somewhere to type. A select
+ * keeps its arrow and so is still obviously a control; a bare text box has nothing.
+ *
+ * Built from .sms-btn's three values, because a box you type in and a button you press are
+ * the same kind of object on this page and should have the same edge. */
 .bsk-controls select,
-.bsk-controls input[type="text"] { font-size: 13px; }
+.bsk-controls input[type="text"] { font: inherit; font-size: 13px; }
+
+.bsk-controls input[type="text"] {
+	background: var(--sms-page);
+	border: 1px solid var(--sms-edge);
+	border-radius: 3px;
+	color: var(--sms-ink);
+	padding: 2px 5px;
+}
+/* Which of the two boxes has the keyboard, said plainly: they sit in different rows and
+ * the answer is otherwise a caret somewhere off the side of the page. */
+.bsk-controls input[type="text"]:focus { border-color: var(--sms-big); outline: none; }
 
 .bsk-dim { color: var(--sms-note); font-weight: normal; }
 .bsk-none { color: var(--sms-note); font-style: italic; }
