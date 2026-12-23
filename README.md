@@ -702,6 +702,17 @@ menu, including the drops a cat cannot take, each saying which rule took it
 away. "Why is the Chest of the Bonerdagon not on this page" is a question the
 page should answer rather than leave to silence.
 
+That table carries **Sold/wk** and **Last sold** on Irrat's prices, the same
+pair the sibling's panel shows and for the same reason — a price nobody has
+paid is not a price. The figure is coloured against **the heists you would
+spend**, not against a farming session: a heist hands you exactly one of the
+item each time, so three sold in a week is plenty for the one heist you have
+banked and nothing at all for the twelve you were saving up. A plain `0` means
+nothing moved, which is the point of the column; a `—` means Irrat's file has
+no row for the item at all, which is nobody *counting* rather than nobody
+buying. Both columns disappear on KoLmafia's prices, which know no volumes —
+an empty pair of columns would be a question rather than an answer.
+
 ### Population
 
 Every monster with an id, not only the summonable ones — a cat works on whatever

@@ -100,6 +100,25 @@ var bmbPure = (function (smsPure) {
 		return saved === null ? 0 : price * saved;
 	}
 
+	/* Whether last week's sales cover what a heist leaves you holding.
+	 *
+	 * The denominator is the whole point, and it is the one thing this does not share with the
+	 * sibling page. There the question is "will the N kills' worth sell", so the comparison is
+	 * the likely count over those kills. Here you walk away with exactly one of the item per
+	 * heist you spend, so it is the heists figure in the toolbar: three sold in a week is
+	 * plenty for the one heist you have banked and nothing at all for the twelve you were
+	 * saving up. Getting that wrong would mark the wrong half of the page green, which is a
+	 * mistake nobody can see by looking -- hence a named function with its own test.
+	 *
+	 * Four answers, not a boolean: "untold" is Irrat having no row for the item at all, which
+	 * is nobody COUNTING rather than nobody buying, and "" is having no heists to spend, where
+	 * there is nothing to sell and so nothing to judge the figure against. */
+	function sellsEnough(sold, heists) {
+		if (!(heists > 0)) return '';
+		if (sold === null || sold === undefined) return 'untold';
+		return smsPure.dropLiquid(sold, heists) ? 'yes' : 'no';
+	}
+
 	/* A count of fights, written the way the reader will say it. Below ten, one decimal, since
 	 * "3 fights" and "3.5 fights" are different plans; above it, whole numbers with separators,
 	 * because nobody cares about the half fight in 1,000. */
@@ -114,6 +133,7 @@ var bmbPure = (function (smsPure) {
 		heistChance: heistChance,
 		turnsSaved: turnsSaved,
 		worthStealing: worthStealing,
+		sellsEnough: sellsEnough,
 		savedText: savedText
 	};
 }(typeof smsPure !== 'undefined' ? smsPure
@@ -441,6 +461,41 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 
 	/* --- the panel ----------------------------------------------------------------------------- */
 
+	/* How many of the item moved last week, and what the last one went for -- the two columns
+	 * next door has, measured against what a HEIST leaves you holding rather than what a
+	 * farming session would.
+	 *
+	 * That is the whole difference, and it is the reason this is not a lift of the sibling's
+	 * cells. There the comparison is the likely count over N kills; here you walk away with
+	 * exactly one of the item per heist you spend, so the number that decides whether the price
+	 * is real is the heists figure in the toolbar. Three sold in a week is plenty for the one
+	 * heist you have banked and nothing at all for the twelve you were saving up.
+	 *
+	 * Zero sold is the POINT of the column rather than a gap in it, so it reads as a plain 0:
+	 * those are exactly the prices worth distrusting. A dash means something else entirely --
+	 * Irrat's file has no row for the item, so nobody counted rather than nobody bought. */
+	function soldCells(d, opt) {
+		var counted = typeof d.sv === 'number';
+		/* The verdict, and the heists it is measured against, are bmbPure's -- see
+		 * sellsEnough for why the denominator is the heists and not a count of kills. With no
+		 * heists to spend the number still shows, uncoloured, because it is a fact about the
+		 * item either way. */
+		var verdict = bmbPure.sellsEnough(counted ? d.sv : null, opt.heists);
+		var mark = verdict === '' ? '' : ' sms-sv-' + verdict;
+		var why = verdict === '' ? ''
+			: (verdict === 'untold'
+				? ' title="Irrat\u2019s file has no row for this item, so nobody counted."'
+				: ' title="' + esc(smsPure.countText(d.sv)) + ' sold last week against the '
+					+ esc(smsPure.countText(opt.heists))
+					+ ' a heist would leave you holding."');
+		return '<td class="sms-num sms-aside' + mark + '"' + why + '>'
+			+ (counted ? esc(smsPure.countText(d.sv))
+				: '<span class="sms-none">&mdash;</span>') + '</td>'
+			+ '<td class="sms-num sms-aside">'
+			+ (counted && d.sl > 0 ? esc(smsPure.meatText(d.sl))
+				: '<span class="sms-none">&mdash;</span>') + '</td>';
+	}
+
 	/* The monster's whole menu, including the half a cat cannot take.
 	 *
 	 * The greyed-out rows are the point of showing all of them: "why is this item not on the
@@ -449,8 +504,14 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 	 * bring it back. */
 	function dropRows(mon, opt, chosen) {
 		var out = [];
+		/* Irrat's file is the only one of the two that counts what moved, so the sales pair
+		 * appears on its prices and nowhere else -- an empty pair of columns under KoLmafia's
+		 * would be a question rather than an answer. Same rule as the sibling page's panel. */
+		var volume = opt.source !== 'mafia';
 		out.push('<table class="sms-drops"><thead><tr><th></th><th>Item</th>'
 			+ '<th class="sms-num">Rate</th><th class="sms-num">Meat each</th>'
+			+ (volume ? '<th class="sms-num">Sold/wk</th>'
+				+ '<th class="sms-num">Last sold</th>' : '')
 			+ '<th class="sms-num">Fights saved</th><th>A cat can take it</th>'
 			+ '</tr></thead><tbody>');
 		mon.d.forEach(function (d) {
@@ -480,6 +541,7 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 				+ '<td class="sms-num">' + (price > 0
 					? esc(smsPure.meatText(price))
 					: '<span class="sms-none">&mdash;</span>') + '</td>'
+				+ (volume ? soldCells(d, opt) : '')
 				+ '<td class="sms-num">' + (saved === null
 					? '<span class="sms-none">&mdash;</span>'
 					: esc(bmbPure.savedText(saved))) + '</td>'

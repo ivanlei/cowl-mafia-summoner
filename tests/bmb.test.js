@@ -105,6 +105,36 @@ check(bmb.savedText(3.5) === '3.5', 'under ten fights keeps its half');
 check(bmb.savedText(3) === '3', 'and does not grow a pointless .0');
 check(bmb.savedText(1000) === '1,000', 'a thousand fights is grouped and whole');
 
+// --- will the thing you stole actually sell ----------------------------------------------------
+
+// The denominator is what this is here for. Next door the question is whether a farming
+// session's worth will sell, so the comparison is the likely count over those kills; a heist
+// hands you exactly one of the item, so here it is the heists you would spend. Marking the wrong
+// half of the panel green is not something anybody can see by looking.
+check(bmb.sellsEnough(9, 3) === 'yes', 'nine sold covers three heists');
+check(bmb.sellsEnough(0, 3) === 'no', 'nothing sold covers nothing');
+// The same figure, two answers, because the number you are trying to sell changed.
+check(bmb.sellsEnough(3, 1) === 'yes' && bmb.sellsEnough(3, 40) === 'no',
+	'three sold is plenty for one heist and nothing for forty');
+
+// Nobody counted is not nobody bought: Irrat's file has no row for the item at all, and 0 is a
+// real and common answer meaning it is listed and nothing moved.
+check(bmb.sellsEnough(null, 3) === 'untold', 'an item Irrat has never listed says untold');
+check(bmb.sellsEnough(undefined, 3) === 'untold', 'and so does one whose field is absent');
+check(bmb.sellsEnough(0, 3) !== 'untold', 'while nothing sold is an answer, not a gap');
+
+// No heists, nothing to sell, nothing to judge the figure against -- and no colour either way,
+// rather than a verdict the reader did not ask for.
+check(bmb.sellsEnough(0, 0) === '', 'with no heists there is no verdict');
+check(bmb.sellsEnough(500, 0) === '', 'however well it sells');
+
+// The two fields the cells read, written by the page only where Irrat has a row for the item.
+const bmbPage = read('relay/relay_Burgle_My_Beagle.ash');
+check(bmbPage.indexOf('\\"sv\\":') > 0 && bmbPage.indexOf('\\"sl\\":') > 0,
+	'the page writes the weekly sales and the last price');
+check(read('relay/bmb.js').indexOf('smsPure.dropLiquid(') > 0,
+	'and the bar is the sibling page\u2019s own, not a second one');
+
 // --- the three files have to spell a token the same way ---------------------------------------
 
 // The trap this is here for: the page writes hr-fixed on a row, the tick carries
