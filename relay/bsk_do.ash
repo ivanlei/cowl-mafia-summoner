@@ -8,10 +8,21 @@
 //   Mad Hatrack out, beret onto it  ->  check the power came out right  ->
 //   cast  ->  put all five back
 //
-// TWO CLICKS, NOT ONE. A busk is one of five a day and cannot be taken back, and
-// the fetching can spend a Ronin pull or a craft's ingredients, so the first
-// click asks and the second acts. The page it asks with says exactly what it is
-// about to do.
+// IT ASKS BEFORE IT ACTS, AND THE ASKING IS NOT A PAGE. A busk is one of five a
+// day and cannot be taken back, and the fetching can spend a Ronin pull or a
+// craft's ingredients -- so something has to say what it is about to do and wait
+// to be told yes.
+//
+// That used to be a page of this script's own: click Busk, land on a page
+// listing the three pieces and their places, press a second button. Two
+// navigations away from the list you were reading, to be told what the row you
+// pressed already said. The menu asks where you stand instead, in a box over the
+// row, and this script never draws the question at all -- see bsk.js.
+//
+// SO `go` IS WHAT SEPARATES ASKING FROM ACTING, and without it this casts
+// nothing. A request that arrives without it is a reader who followed the link
+// with the script not running, and it says so rather than spending a busk on a
+// question nobody was asked.
 //
 // THE POWER IS CHECKED BEFORE IT CASTS. Everything the menu claims rests on the
 // outfit producing the P it was drawn for, so if what you end up wearing does
@@ -93,18 +104,6 @@ item bskAsked(string field) {
 	return to_item(given.to_int());
 }
 
-string bskPlanRow(string label, item want, string place) {
-	return "<tr><th>" + label + "</th><td>"
-		+ (want == $item[none] ? "<span class='bsk-none'>(nothing)</span>"
-			: "<b><a class='sms-wiki' target='_blank' rel='noreferrer' href='"
-				+ smsAttr(bskWiki(want.to_string())) + "'>" + bskName(want.to_string())
-				+ "</a></b> <span class='bsk-dim'>" + get_power(want) + "</span>")
-		+ "</td><td class='bsk-where'>"
-		+ (want == $item[none] ? ""
-			: (item_amount(want) > 0 ? "in inventory" : bskName(place)))
-		+ "</td></tr>";
-}
-
 void bskBackLink(buffer out) {
 	out.append("<p class='sms-note'><a href='" + BSK_PAGE + "'>Back to the busk menu</a></p>\n");
 }
@@ -123,11 +122,20 @@ void main() {
 
 	buffer out;
 
-	if (wantPower < 0) {
+	// NOTHING HERE ACTS WITHOUT `go`, which the menu's own box is what supplies.
+	// Both ways of arriving without it end the same way -- a line saying so and a
+	// way back -- because both are a reader who got here without being asked the
+	// question, and the honest answer to that is not to spend one of their five.
+	if (wantPower < 0 || form_field("go") == "") {
 		bskHead(out, "Busk");
-		bskBoxStart(out, "bsk-nothing", "Nothing Asked For", true, true);
-		out.append("<p class='sms-note'>This page is the busk menu's button, not a page"
-			+ " to visit.</p>\n");
+		bskBoxStart(out, "bsk-nothing", "Nothing Was Asked", true, true);
+		out.append(wantPower < 0
+			? "<p class='sms-note'>This page is the busk menu's button, not a page to"
+				+ " visit.</p>\n"
+			: "<p class='sms-note'>The menu asks before it busks, and nothing asked this"
+				+ " time &mdash; so nothing was cast. That question is the menu's own box,"
+				+ " which needs its script; without it, this link can only bring you"
+				+ " here.</p>\n");
 		bskBoxEnd(out);
 		bskBackLink(out);
 		bskFoot(out);
@@ -135,55 +143,7 @@ void main() {
 		return;
 	}
 
-	// --- First click: say what it would do -----------------------------------
-	if (form_field("go") == "") {
-		bskHead(out, "Busk?");
-		bskBoxStart(out, "bsk-ask", "Busk at " + wantPower + " Power?", true, true);
-
-		out.append("<table class='bsk-menu'>\n");
-		out.append(bskPlanRow("Hat", wantHat, hatFrom));
-		out.append(bskPlanRow("Pants", wantPants, pantsFrom));
-		out.append(bskPlanRow("Shirt", wantShirt, shirtFrom));
-		if (useHatrack) {
-			out.append("<tr><th>Familiar</th><td><b>Mad Hatrack</b> wearing the"
-				+ " <b>prismatic beret</b></td>"
-				+ "<td class='bsk-where'>yours goes back afterwards</td></tr>\n");
-		}
-		out.append("</table>\n");
-
-		// EVERY COST SAID BEFORE IT IS SPENT, because this is the click that
-		// spends them and there is no undo for any of the three.
-		out.append("<div class='bsk-note'>");
-		out.append("This spends <b>one of your " + (5 - s.used) + " remaining busks</b>,"
-			+ " which can't be taken back. ");
-		out.append("Anything not already in inventory is fetched from where the menu said"
-			+ " it was &mdash; which can spend a pull, a craft's ingredients or meat. ");
-		out.append("Your gear and familiar go back to what they are now, whether or not the"
-			+ " cast works, and if the outfit doesn't come out to " + wantPower
-			+ " power it puts everything back without casting.");
-		out.append("</div>\n");
-
-		out.append("<form method='get'>\n");
-		out.append("<input type='hidden' name='hat' value='" + to_int(wantHat) + "'>\n");
-		out.append("<input type='hidden' name='pants' value='" + to_int(wantPants) + "'>\n");
-		out.append("<input type='hidden' name='shirt' value='" + to_int(wantShirt) + "'>\n");
-		out.append("<input type='hidden' name='hatfrom' value='" + smsAttr(hatFrom) + "'>\n");
-		out.append("<input type='hidden' name='pantsfrom' value='" + smsAttr(pantsFrom) + "'>\n");
-		out.append("<input type='hidden' name='shirtfrom' value='" + smsAttr(shirtFrom) + "'>\n");
-		out.append("<input type='hidden' name='power' value='" + wantPower + "'>\n");
-		if (useHatrack) out.append("<input type='hidden' name='hatrack' value='1'>\n");
-		out.append("<input type='hidden' name='go' value='1'>\n");
-		out.append("<button type='submit'>Dress, Busk, and Put It All Back</button>\n");
-		out.append("</form>\n");
-		bskBoxEnd(out);
-
-		bskBackLink(out);
-		bskFoot(out);
-		out.write();
-		return;
-	}
-
-	// --- Second click: do it -------------------------------------------------
+	// --- Asked for, and said yes to: do it ------------------------------------
 	bskWorn was = bskWornNow();
 	int usedBefore = get_property("_beretBuskingUses").to_int();
 
@@ -301,6 +261,22 @@ void main() {
 		}
 	} finally {
 		bskPutBack(was);
+	}
+
+	// THE MENU'S OWN BOX ASKS THIS WAY. It has already confirmed, so there is no
+	// page to draw: it wants to know whether the cast happened and what to say if
+	// it did not. Everything above is the same code either way -- this is a second
+	// way of ANSWERING, not a second way of acting.
+	if (form_field("ajax") != "") {
+		buffer j;
+		j.append("{\"ok\":" + (cast ? "true" : "false"));
+		j.append(",\"power\":" + reached);
+		j.append(",\"left\":" + (5 - get_property("_beretBuskingUses").to_int()));
+		j.append(",\"said\":\"" + smsJson(
+			stopped == "" && !cast ? "Nothing was cast." : stopped) + "\"");
+		j.append("}");
+		j.write();
+		return;
 	}
 
 	bskHead(out, cast ? "Busked" : "Didn't busk");

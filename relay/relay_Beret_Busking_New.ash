@@ -174,7 +174,7 @@ void bskControls(buffer out, bskSettings s, string [int] modifiers, string picke
 	out.append("<label>or an effect by name <input type='text' name='find' size='20'"
 		+ " value='" + smsAttr(find) + "'></label>");
 
-	out.append("<button type='submit'>Apply</button></div>\n");
+	out.append("<button type='submit' class='sms-btn'>Apply</button></div>\n");
 
 	// WHAT THE SEARCH THOSE FOUR ROWS DESCRIBE ACTUALLY COVERED, which is the
 	// answer to "is this list everything" and so belongs with the settings that
@@ -190,6 +190,11 @@ void bskControls(buffer out, bskSettings s, string [int] modifiers, string picke
 // Everything it needs rides in the link -- the three items and where each was
 // found -- so bsk_do.ash can check what it ended up wearing against what the row
 // said rather than trusting either.
+//
+// NO `go` IN THE HREF, which is what keeps a busk from being spent by accident.
+// bsk_do.ash acts only on `go`, bsk.js adds it when the box over the row has
+// been answered, and a click with the script not running therefore lands on a
+// page saying nothing was asked rather than casting one of your five.
 string bskGoButton(int power, bskPiece hat, bskPiece pants, bskPiece shirt, bskSettings s) {
 	if (s.used > 4) return "";
 
@@ -199,13 +204,40 @@ string bskGoButton(int power, bskPiece hat, bskPiece pants, bskPiece shirt, bskS
 		return "<span class='bsk-dim' title='buy it yourself first'>Mall</span>";
 	}
 
+	// WHAT THE QUESTION WILL SAY, ON THE BUTTON. The box asks before it spends,
+	// and the sentence it asks with has to name the outfit and where anything has
+	// to be fetched from -- which this row knows and the browser does not.
+	// Attributes rather than a parse of the href: the href is item ids and
+	// url-encoded places, and turning those back into a sentence in the browser
+	// would be a second copy of what bskPieceHtml already says.
+	string wears = "";
+	string fetches = "";
+	void note(bskPiece p) {
+		if (p.where == "nothing") return;
+		wears = wears + (wears == "" ? "" : ", ") + smsPlain(p.it.to_string());
+		if (p.where == "inventory" || p.where == "worn") return;
+		// Named once however many pieces come from it: "display case, display
+		// case" is the same answer said twice.
+		if ((", " + fetches + ",").contains_text(", " + p.where + ",")) return;
+		fetches = fetches + (fetches == "" ? "" : ", ") + p.where;
+	}
+	note(hat);
+	note(pants);
+	note(shirt);
+
 	buffer go;
 	go.append("<a class='bsk-go' href='bsk_do.ash?power=" + power);
 	go.append("&amp;hat=" + to_int(hat.it) + "&amp;hatfrom=" + hat.where.url_encode());
 	go.append("&amp;pants=" + to_int(pants.it) + "&amp;pantsfrom=" + pants.where.url_encode());
 	go.append("&amp;shirt=" + to_int(shirt.it) + "&amp;shirtfrom=" + shirt.where.url_encode());
 	if (s.hatrack) go.append("&amp;hatrack=1");
-	go.append("'>Busk</a>");
+	go.append("'");
+	go.append(" data-bsk-power='" + power + "'");
+	go.append(" data-bsk-wears='" + smsAttr(wears) + "'");
+	go.append(" data-bsk-fetches='" + smsAttr(fetches) + "'");
+	go.append(" data-bsk-left='" + (5 - s.used) + "'");
+	go.append(" data-bsk-hatrack='" + (s.hatrack ? "1" : "") + "'");
+	go.append(">Busk</a>");
 	return go.to_string();
 }
 
@@ -489,7 +521,7 @@ void bskOutfitSection(buffer out, bskSettings s, int cast, boolean [string] nota
 	bskOutfitPicker(out, "Shirt", "oshirt", bskSlotItems($slot[shirt], s), shirt.it.to_int());
 	bskOutfitPicker(out, "Pants", "opants", bskSlotItems($slot[pants], s), pants.it.to_int());
 
-	out.append("<div class='bsk-row'><button type='submit'>Show</button>");
+	out.append("<div class='bsk-row'><button type='submit' class='sms-btn'>Show</button>");
 	// The sum, said where the pickers are, so the three choices and what they came
 	// to are one thing to read.
 	out.append("<span class='bsk-dim'>P " + power + " &middot; "
@@ -513,6 +545,12 @@ void main() {
 
 	buffer out;
 	bskHead(out, "Beret Busking");
+
+	// WHERE A REFUSAL IS SAID. A cast that does not happen leaves the menu right
+	// -- nothing was spent and nothing moved -- so there is no reload and no new
+	// page, and the answer has to land somewhere on this one. It holds its line's
+	// height empty so that filling it moves nothing underneath.
+	out.append("<p class='sms-said' id='bsk-said'></p>\n");
 
 	// NO HEADING OF THIS PAGE'S OWN BESIDE THE FIRST BAR. Every section here is a
 	// box with KoL's blue bar carrying its name, and the first of them names the

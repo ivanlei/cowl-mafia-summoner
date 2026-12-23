@@ -827,3 +827,71 @@ body {
 	text-decoration: none;
 }
 .bsk-go:hover { background: var(--sms-hover); }
+
+/* --- Asking before it spends -------------------------------------------------------- */
+
+/* THE QUESTION IS A BOX, NOT `window.confirm`. A WKWebView whose host app implements no
+ * runJavaScriptConfirmPanel delegate does not show a dialog and does not block: the call
+ * returns false at once and the page carries on as though you had pressed Cancel. A
+ * control guarded by one does nothing at all there, silently — the page looks alive and
+ * one button is dead. These pages are read on an iPad, so the box is ours.
+ *
+ * Placed beside the button like the description box, and built out of the same tokens, so
+ * the two floating things on these pages are plainly the same kind of thing. */
+.bsk-ask {
+	position: fixed;
+	z-index: 50;
+	max-width: 22em;
+	padding: 8px 10px;
+	background: var(--sms-page);
+	color: var(--sms-ink);
+	border: 1px solid var(--sms-rule);
+	border-radius: 4px;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
+	font-size: 13px;
+	line-height: 1.35;
+}
+.bsk-ask[hidden] { display: none; }
+.bsk-ask p { margin: 0 0 6px; }
+
+.bsk-ask-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+
+/* The word that spends, painted as the loss it is: five a day and no way back. Not colour
+ * alone — it is the one button on the far side of the pair, and it is the one that says
+ * what it does rather than "OK". */
+.bsk-ask-go {
+	color: var(--sms-bad);
+	-webkit-text-fill-color: var(--sms-bad);
+	border-color: var(--sms-bad);
+}
+
+/* WHILE THE CAST IS OUT. One press is a chain of requests to KoL — take each piece out of
+ * wherever it is, wear three, swap the familiar, put the beret on it, cast, put all five
+ * back — and for those seconds the page would otherwise sit there looking like a page you
+ * could use. This says what is happening and makes that worry groundless: nothing under
+ * it can be pressed.
+ *
+ * It covers this pane only, since frames tile and do not stack — but the pane is where the
+ * list you were reading is, and the busk is one request to one script whatever is clicked
+ * elsewhere. */
+.bsk-working {
+	position: fixed;
+	inset: 0;
+	z-index: 60;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--sms-shade);
+}
+.bsk-working[hidden] { display: none; }
+
+.bsk-working-say {
+	background: var(--sms-page);
+	border: 1px solid var(--sms-rule);
+	border-radius: 4px;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
+	max-width: 24em;
+	padding: 12px 16px;
+	text-align: center;
+}
+.bsk-working-what { font-weight: bold; margin-bottom: 4px; }

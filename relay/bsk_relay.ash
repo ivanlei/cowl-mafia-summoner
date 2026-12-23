@@ -630,7 +630,15 @@ void bskHead(buffer out, string title) {
 	out.append("</head>\n<body>\n<div id='bsk'>\n");
 }
 
+// AT THE FOOT, where everything they act on already exists. Both pages take both
+// files: the result page draws effect icons too, and the description box behind
+// them is the same box.
+//
+// sms.js first -- bsk.js hands it the document to watch as it loads, and a
+// deferred file would be read after this one has already looked for it.
 void bskFoot(buffer out) {
+	out.append(smsScriptTag("sms.js") + "\n");
+	out.append(smsScriptTag("bsk.js") + "\n");
 	out.append("</div>\n</body>\n</html>\n");
 }
 
