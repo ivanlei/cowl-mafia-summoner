@@ -753,5 +753,41 @@ const MANUEL_KEYS = ['n', 'img', 'ph', 'el', 'atk', 'def', 'hp', 'init', 'ml', '
 	});
 });
 
+// --- the fold-out row family is drawn and used under one name ---------------------------------
+
+// A list you unfold -- the busking page's busks, the Moods page's moods -- is one shape, and it
+// carries the project's prefix rather than the page it was worked out on. The failure this
+// guards is a rename that half-lands: a class renamed in the stylesheet and not in the page (or
+// the other way round) still parses, still passes every other check here, and shows up only as a
+// row that has quietly lost its layout when somebody opens the page.
+//
+// Both directions, because both are real. A class emitted and not drawn is a row with no shape;
+// a class drawn and never emitted is a rule nobody will think to delete.
+(function () {
+	const css = read('relay/sms.css');
+	const drawn = new Set((css.match(/\.sms-fold[a-z-]*/g) || []).map((s) => s.slice(1)));
+
+	const emitted = new Set();
+	['relay/relay_Beret_Busking.ash', 'relay/bsk_relay.ash', 'relay/bsk_do.ash', 'relay/bsk.js',
+		'relay/relay_Moods_New.ash', 'relay/mds.js'].forEach(function (f) {
+		let src;
+		try { src = read(f); } catch (e) { return; }   /* a page not written yet is not a failure */
+		(src.match(/['"][^'"]*sms-fold[^'"]*['"]/g) || []).forEach(function (lit) {
+			lit.slice(1, -1).split(/\s+/).forEach(function (c) {
+				if (c.indexOf('sms-fold') === 0) emitted.add(c);
+			});
+		});
+	});
+
+	check(drawn.size > 0, 'the stylesheet draws a fold-out row family');
+	check(emitted.size > 0, 'and at least one page emits it');
+	[...emitted].forEach(function (c) {
+		check(drawn.has(c), 'a page emits ' + c + ', and the stylesheet draws it');
+	});
+	[...drawn].forEach(function (c) {
+		check(emitted.has(c), 'the stylesheet draws ' + c + ', and a page emits it');
+	});
+}());
+
 console.log(failed === 0 ? 'all checks passed' : failed + ' check(s) FAILED');
 process.exit(failed === 0 ? 0 : 1);

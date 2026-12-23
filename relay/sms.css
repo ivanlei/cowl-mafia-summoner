@@ -668,9 +668,19 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 	padding: 6px 8px;
 }
 
-/* --- One busk as a row ------------------------------------------------------------ */
+/* --- One thing in a list you unfold ------------------------------------------------
+ *
+ * A page that lists candidates -- busks to cast, moods to keep -- wants the same row: a
+ * headline you scan down, and everything else behind a tap. The shape was worked out on
+ * the busking page and carries the project's own prefix rather than that page's, so that
+ * improving it improves every page that draws one instead of one page and a copy. A page
+ * keeps its own columns (the busk's power and meat below, a mood's MP) under its own
+ * prefix, because those are facts about that page.
+ *
+ * <details> rather than a hover, because these pages are read on an iPad where there is no
+ * hover to discover anything with. */
 
-.bsk-item > summary {
+.sms-fold > summary {
 	align-items: baseline;
 	cursor: pointer;
 	display: flex;
@@ -680,16 +690,16 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 	padding: 2px 0 2px 18px;
 	position: relative;
 }
-.bsk-item > summary::-webkit-details-marker { display: none; }
-.bsk-item > summary:hover { background: var(--sms-hover); }
-.bsk-item + .bsk-item { border-top: 1px solid var(--sms-edge); }
+.sms-fold > summary::-webkit-details-marker { display: none; }
+.sms-fold > summary:hover { background: var(--sms-hover); }
+.sms-fold + .sms-fold { border-top: 1px solid var(--sms-edge); }
 
 /* A CHEVRON, DRAWN, NOT A CHARACTER -- the same reason the box bar's is drawn. U+25B6 has
  * emoji presentation by default, so Safari and every WKWebView render it in Apple Color
  * Emoji and a list of busks comes out with a column of blue rounded emoji buttons down
  * the left of it. */
-.bsk-item > summary::before,
-.bsk-rest > summary::before {
+.sms-fold > summary::before,
+.sms-fold-mark > summary::before {
 	border-bottom: 1.5px solid currentColor;
 	border-right: 1.5px solid currentColor;
 	color: var(--sms-note);
@@ -702,29 +712,29 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 	transition: transform 0.12s ease;
 	width: 5px;
 }
-.bsk-item[open] > summary::before,
-.bsk-rest[open] > summary::before { transform: rotate(45deg); }
+.sms-fold[open] > summary::before,
+.sms-fold-mark[open] > summary::before { transform: rotate(45deg); }
 
 /* First after the marker: THE ONLY THING ON THE ROW YOU CAN PRESS. It was at the far end
  * of five columns of numbers -- a decision you had already made, reached last. */
-.bsk-act { flex: 0 0 auto; min-width: 42px; }
+.sms-fold-act { flex: 0 0 auto; min-width: 42px; }
 
 /* The number the list is ranked on, and the only thing in bold. */
-.bsk-amt {
+.sms-fold-amt {
 	flex: 0 0 auto;
 	font-size: 15px;
 	font-weight: bold;
 	min-width: 28px;
 	text-align: right;
 }
-.bsk-unit { color: var(--sms-note); flex: 0 0 auto; }
+.sms-fold-unit { color: var(--sms-note); flex: 0 0 auto; }
 
 /* WHAT THE ROW AMOUNTS TO, filling whatever is left between the count and the numbers.
  *
  * Two lines rather than one: a busk's whole band is forty-odd boxes and one line of them
  * showed about four, which was not enough to tell two busks apart. Clamped rather than
  * cut server-side, so the markup still holds the whole list for a wider window. */
-.bsk-lead {
+.sms-fold-lead {
 	display: -webkit-box;
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 2;
@@ -737,22 +747,28 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 
 /* Against the right edge, so they line up down the list whatever the lead did with the
  * space. Fixed widths because they are columns, not words. */
-.bsk-nums { flex: 0 0 auto; margin-left: auto; white-space: nowrap; }
+.sms-fold-nums { flex: 0 0 auto; margin-left: auto; white-space: nowrap; }
 .bsk-pow  { color: var(--sms-note); display: inline-block; text-align: right; width: 64px; }
 .bsk-meat { color: var(--sms-note); display: inline-block; text-align: right; width: 80px; }
 
-/* Lined up under the lead rather than under the marker: 18 of marker plus the button, the
- * count and the unit in front of it. */
-.bsk-body { padding: 4px 0 6px 58px; }
+/* THE LEFT PADDING IS THE PAGE'S, NOT THIS FAMILY'S. It lines the body up under the lead,
+ * and where the lead starts depends on what that page puts in front of it -- 58px on the
+ * busking page's marker-button-count-unit, less on a page with fewer of those. So the
+ * shared rule sets the vertical padding and each page that wants the alignment says how
+ * far in its own lead begins. */
+.sms-fold-body { padding: 4px 0 6px; }
 
-.bsk-rest > summary {
+/* 18 of marker, plus the button, the count and the unit in front of it. */
+#bsk .sms-fold-body { padding-left: 58px; }
+
+.sms-fold-mark > summary {
 	cursor: pointer;
 	list-style: none;
 	padding: 4px 0 4px 18px;
 	position: relative;
 	color: var(--sms-note);
 }
-.bsk-rest > summary::-webkit-details-marker { display: none; }
+.sms-fold-mark > summary::-webkit-details-marker { display: none; }
 
 /* --- What a row unfolds into ------------------------------------------------------ */
 
