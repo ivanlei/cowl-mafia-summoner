@@ -48,6 +48,30 @@ string BSK_PREF_PREFIX = "bsk";
 string BSK_PREF_HATRACK = "bskHatrack";
 string BSK_PREF_HAMMERTIME = "bskHammertime";
 
+// --- Folds ------------------------------------------------------------------
+//
+// KEYED, NOT TITLED. Every title on this page moves: "Busked at 388 Power" says a
+// different number after the next cast, and the result list is called three
+// different things depending on what you asked it. A fold keyed by its title
+// would come back open the moment the title changed.
+//
+// HERE RATHER THAN ON THE PAGE, for the one reason mt_data.ash holds its
+// siblings' names: the page has a main() of its own, so the save endpoint cannot
+// import it. A name spelled in two files is a fold that silently stops being
+// remembered the day one of the two is edited -- so neither file spells it.
+string BSK_PREF_HEAD = "relayBskHead";
+string BSK_PREF_OUTFIT = "relayBskOutfit";
+string BSK_PREF_RESULTS = "relayBskResults";
+
+// Unset is not shut. A reader who has never touched a fold should see the page
+// the way it was designed, which is why the default is the caller's to give
+// rather than false.
+boolean bskBoxOpen(string pref, boolean byDefault) {
+	string was = get_property(pref);
+	if (was == "") return byDefault;
+	return was == "true";
+}
+
 record bskSettings {
 	bskLimits gear;
 	boolean hatrack;      // put the beret on the Mad Hatrack, freeing the hat slot

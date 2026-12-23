@@ -130,6 +130,42 @@ const drawn = ['sms-btn', 'sms-tab', 'sms-close', 'bsk-go'];
 check((js.match(/className = 'sms-btn/g) || []).length === 2,
 	'and the question box builds both of its buttons out of the same class');
 
+// --- the folds are remembered under one set of names ------------------------------------------
+
+// Three spellings have to agree for a fold to survive a reload: the id the page writes on the
+// <details>, the field the script sends, and the field the endpoint reads. None of them fails
+// loudly -- a box whose id the script cannot find is simply never wired, and a field the
+// endpoint does not know is written nowhere, so the fold just quietly stops being remembered.
+const foldFields = (js.match(/var BOXES = \{([^}]*)\}/) || [, ''])[1]
+	.split(',').map((bit) => bit.split(':')[0].trim()).filter(Boolean);
+const foldIds = (js.match(/var BOXES = \{([^}]*)\}/) || [, ''])[1]
+	.split(',').map((bit) => (bit.split(':')[1] || '').trim().replace(/'/g, '')).filter(Boolean);
+const prefs = read('relay/bsk_prefs.ash');
+
+check(foldFields.length === 3, 'the script remembers three boxes, got ' + foldFields.length);
+const unread = foldFields.filter((f) => !prefs.includes('"' + f + '"'));
+check(unread.length === 0, 'and the endpoint reads every field it sends'
+	+ (unread.length ? ' -- not: ' + unread.join(', ') : ''));
+const undrawn = foldIds.filter((id) => !page.includes('"' + id + '"'));
+check(undrawn.length === 0, 'and the page draws a box with every id it looks for'
+	+ (undrawn.length ? ' -- not: ' + undrawn.join(', ') : ''));
+
+// The receipt is not remembered on purpose: it exists only on the load after a cast, so a
+// reader who shut it would be shutting the next one too.
+check(!foldIds.includes('bsk-busked'), 'and the receipt box is not among them');
+
+// The names themselves live in the library, not on the page, because the endpoint has a main()
+// of its own and so cannot import the page. Spelled in two places they drift.
+['BSK_PREF_HEAD', 'BSK_PREF_RESULTS', 'BSK_PREF_OUTFIT'].forEach((name) => {
+	check(new RegExp('string ' + name + ' =').test(lib), name + ' is declared in the library');
+	check(!new RegExp('string ' + name + ' =').test(page), 'and not again on the page');
+	check(prefs.includes(name), 'and the endpoint writes it by that name');
+});
+
+// No pwd: the two siblings send one and neither reads it, and a fold should not write the
+// session's hash into the gCLI log.
+check(!/pwd/.test(js), 'the fold save sends no session hash');
+
 check(/-webkit-appearance: none/.test(css), 'the stylesheet turns the platform button off');
 check(/border: 2px solid var\(--sms-btn-edge\)/.test(css), 'and gives it KoL\u2019s 2px edge');
 check(!/\.sms-btn[^{]*\{[^}]*border-radius: [1-9]/.test(css), 'with no radius on it');

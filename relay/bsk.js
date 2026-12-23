@@ -257,6 +257,55 @@
 		if (event.key === 'Escape') closeAsk();
 	});
 
+	/* --- remembering which boxes were left open ---------------------------------------------- */
+
+	/* The page's three section boxes, by the field each one is remembered in. "Box", never
+	 * "row": a row on this page is a busk, and rows fold too but are not remembered -- there
+	 * are four hundred of them and which one was open last visit means nothing.
+	 *
+	 * bsk-busked, the receipt, is deliberately not here either. It exists only on the load
+	 * right after a cast, so a reader who shuts it would be shutting the next one too. */
+	var BOXES = { head: 'bsk-head', results: 'bsk-results', outfit: 'bsk-outfit' };
+
+	/* Coalesced, because shutting two boxes in a row is two changes with one answer -- and
+	 * because a <details> fires toggle for each, not once at the end. */
+	var saving = null;
+	function saveSoon() {
+		if (saving) clearTimeout(saving);
+		saving = setTimeout(saveNow, 400);
+	}
+
+	function saveNow() {
+		var url = 'bsk_prefs.ash?';
+		var first = true;
+		Object.keys(BOXES).forEach(function (field) {
+			var box = document.getElementById(BOXES[field]);
+			if (!box) return;
+			url += (first ? '' : '&') + field + '=' + (box.open ? '1' : '0');
+			first = false;
+		});
+		if (first) return;
+		/* A save that does not happen costs the memory and nothing else. There is nothing worth
+		 * telling a reader about a settings file, and nothing to retry that their next fold
+		 * will not retry anyway. The same reasoning the sibling pages' saves are written with. */
+		try {
+			fetch(url, { credentials: 'same-origin' }).catch(function () {});
+		} catch (err) {
+			/* No fetch, no memory. */
+		}
+	}
+
+	/* Each box opens and shuts by itself -- they are <details> and their bars are summaries --
+	 * so there is nothing here to make them work. This only remembers which way each was left.
+	 *
+	 * A box that is not on this load is skipped rather than saved shut: the results box is
+	 * absent until something has been asked for, and writing "shut" for a box that was never
+	 * drawn would fold it on the visit where it finally appears. */
+	Object.keys(BOXES).forEach(function (field) {
+		var box = document.getElementById(BOXES[field]);
+		if (box) box.addEventListener('toggle', saveSoon);
+	});
+
 	/* The description box, on every icon this page draws -- the gear in an open row and the
 	 * effects under it. The whole document, because unlike the sibling pages' panels nothing
 	 * here is rewritten after load: the rows are server-drawn and only fold. */

@@ -20,27 +20,6 @@
 
 import "relay/bsk_relay.ash";
 
-// --- Folds ------------------------------------------------------------------
-//
-// KEYED, NOT TITLED. Every title on this page moves: "Busked at 388 Power" says a
-// different number after the next cast, and the result list is called three
-// different things depending on what you asked it. A fold keyed by its title
-// would come back open the moment the title changed.
-//
-// One preference each, in the shape the two sibling pages already use, so the
-// save endpoint that remembers them is the one that already exists. Read here
-// and written in stage three: with no script there is nothing to write them with,
-// and a fold the page cannot save is still a fold the page should honour.
-string BSK_PREF_HEAD = "relayBskHead";
-string BSK_PREF_OUTFIT = "relayBskOutfit";
-string BSK_PREF_RESULTS = "relayBskResults";
-
-boolean bskBoxOpen(string pref, boolean byDefault) {
-	string was = get_property(pref);
-	if (was == "") return byDefault;
-	return was == "true";
-}
-
 // --- The settings form --------------------------------------------------------
 
 // The page's own settings, written only when the form says to.
