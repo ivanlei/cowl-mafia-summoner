@@ -454,6 +454,97 @@ void checkAsk() {
 		"and if those two ever coincide it is because the record says so");
 }
 
+// --- The same modifiers as boxes ---------------------------------------------
+
+// WHAT IS BOLD IS WHAT THE EYE HUNTS FOR. A row of boxes reads as one grey run,
+// and the numbers are what a reader comparing two busks is actually scanning,
+// so only a value that reads as a number is bold. An effect that grants a skill
+// carries its NAME here, and prose in bold reads as shouting.
+void checkModNumber() {
+	check(bskModIsNumber("+200"), "a signed number is a number");
+	check(bskModIsNumber("200"), "and an unsigned one");
+	check(bskModIsNumber("+1,000"), "a thousands separator does not stop it being one");
+	check(bskModIsNumber("5-10"), "nor does a range, which is still a quantity");
+	check(bskModIsNumber("+50%"), "nor a percent sign");
+	check(!bskModIsNumber("Seal Clubber"), "a name is not a number");
+	check(!bskModIsNumber("Club 'Em Across the Battlefield"), "nor is a skill's name");
+	check(!bskModIsNumber(""), "nor is nothing at all");
+}
+
+void checkModElement() {
+	// The five elements are matched by PREFIX, which catches Damage, Resistance
+	// and Spell Damage for each without naming all fifteen.
+	check(bskModElement("Hot Damage") == "hot", "an element is read off the front of the name");
+	check(bskModElement("Hot Resistance") == "hot", "whichever of its three shapes it is");
+	check(bskModElement("Sleaze Spell Damage") == "sleaze", "including the spell one");
+	check(bskModElement("Meat Drop") == "meat", "Meat has its own colour");
+	check(bskModElement("Booze Drop") == "item", "and the drop family shares one");
+	check(bskModElement("Muscle Percent") == "stat", "as do the stats");
+	check(bskModElement("Maximum HP / MP") == "hpmp", "and HP with MP");
+	check(bskModElement("All Resistance") == "prismatic", "all five at once is prismatic");
+	check(bskModElement("Adventures") == "", "and a modifier in no family has no colour");
+}
+
+// A MODIFIER'S NAME AND VALUE ARE DATA, NOT MARKUP: KoLmafia hands back whatever
+// KoL put there, and the legendary weapons keep a whole styled span in theirs.
+void checkModBox() {
+	string box = bskModBox("Meat", "+200", "meat", false);
+	check(box.contains_text("bsk-m-meat"), "the family is a class on the box");
+	check(box.contains_text("bsk-m-num"), "and a numeric value is marked bold");
+	check(box.contains_text("+200"), "and the value is in it, got " + box);
+
+	string named = bskModBox("Grants", "Seal Clubber", "", false);
+	check(!named.contains_text("bsk-m-num"), "a name is not marked bold");
+
+	string flag = bskModBox("Rollover", "", "", true);
+	check(flag.contains_text("bsk-m-flag"), "a flag says so");
+	check(!flag.contains_text("bsk-m-v"), "and carries no value");
+
+	check(bskModBox("a<b>", "c&d", "", false).contains_text("&lt;b&gt;"),
+		"markup in a name is escaped rather than drawn");
+}
+
+// THE FOLDS APPLY ONLY WHEN EVERY MEMBER IS PRESENT AND EQUAL. Three boxes
+// saying one fact is three times the width for the same information -- but
+// Muscle +20 beside Moxie +10 is two different facts and stays two boxes.
+void checkModFolds() {
+	string trio = bskModBoxes("Muscle: +20, Mysticality: +20, Moxie: +20");
+	check(trio.contains_text("All Attr"), "three equal stats fold into one, got " + trio);
+	check(!trio.contains_text("Mys"), "and the three they replace are gone");
+
+	string uneven = bskModBoxes("Muscle: +20, Mysticality: +20, Moxie: +10");
+	check(!uneven.contains_text("All Attr"), "three unequal stats do not fold");
+	check(uneven.contains_text("Mox"), "and all three are still named");
+
+	string partial = bskModBoxes("Muscle: +20, Mysticality: +20");
+	check(!partial.contains_text("All Attr"), "nor do two of the three");
+
+	string pct = bskModBoxes("Muscle Percent: +50, Mysticality Percent: +50, Moxie Percent: +50");
+	check(pct.contains_text("All Attr"), "the percentage trio folds too");
+
+	string res = bskModBoxes("Hot Resistance: +3, Cold Resistance: +3, Spooky Resistance: +3,"
+		+ " Stench Resistance: +3, Sleaze Resistance: +3");
+	check(res.contains_text("All Res"), "five equal resistances fold, got " + res);
+	check(!res.contains_text("Spooky Res"), "and the five they replace are gone");
+
+	string fourOf = bskModBoxes("Hot Resistance: +3, Cold Resistance: +3, Spooky Resistance: +3,"
+		+ " Stench Resistance: +3");
+	check(!fourOf.contains_text("All Res"), "four of the five do not");
+
+	// A FOLD GOES WHERE THE FIRST OF THE THINGS IT REPLACES WAS, so the order of
+	// the rest of the line is undisturbed.
+	string ordered = bskModBoxes("Item Drop: +50, Muscle: +20, Mysticality: +20, Moxie: +20,"
+		+ " Meat Drop: +100");
+	check(ordered.index_of("Item") < ordered.index_of("All Attr"),
+		"the fold lands where the trio started, not at the end");
+	check(ordered.index_of("All Attr") < ordered.index_of("Meat"),
+		"and what followed the trio still follows the fold");
+
+	check(bskModBoxes("") == "", "no modifiers draw no boxes");
+	check(bskModBoxes("Wiki Name: whatever") == "",
+		"and neither does a string of nothing but noise");
+}
+
 void main() {
 	checkPower();
 	checkHammer();
@@ -465,6 +556,10 @@ void main() {
 	checkModifierFor();
 	checkPlaceOrder();
 	checkAsk();
+	checkModNumber();
+	checkModElement();
+	checkModBox();
+	checkModFolds();
 
 	// my_name() is empty with no character loaded, and everything below reads
 	// your inventory, your closet and your display case. An empty answer would

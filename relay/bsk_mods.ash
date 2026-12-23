@@ -17,7 +17,14 @@
 // KoLmafia states an effect's modifiers as its Evaluated Modifiers string, and
 // everything below is about reading that string: splitting it, dropping the
 // parts that say nothing, and shortening the names that are too long to read in
-// a row. Nothing here draws HTML.
+// a row.
+//
+// The run of boxes at the end of this file is the one part that draws markup;
+// everything above it is text, and the two have to agree about what an effect
+// does -- same splitting, same noise, same shortening -- or the picker and the
+// row would describe the same effect differently.
+
+import "relay/sms_data.ash";
 
 // One modifier out of an Evaluated Modifiers string.
 //
@@ -355,4 +362,219 @@ float bskMagnitude(int [effect] effects, modifier m) {
 	float total = 0.0;
 	foreach e in effects total = total + bskNumeric(e, m);
 	return total;
+}
+
+// --- The same modifiers as a run of coloured boxes ---------------------------
+//
+// The text above is for a <select>; this is for a row. A busk hands you up to
+// sixteen effects and the question is which busk to spend one of the day's five
+// on, so the modifiers have to be scannable rather than merely present.
+//
+// A BOX IS NOT A BORDERED CHIP. It is the shortened name in a colour that says
+// what KIND of thing it is, and the value in bold beside it. A row of them reads
+// as one grey run -- "Mus +50%, Wpn Dmg +470, Init +50" -- and the numbers are
+// what the eye is actually hunting for, so the numbers are what carry the
+// weight.
+
+// Which family a modifier belongs to, as a class the stylesheet colours.
+//
+// The five elements are matched by prefix, which catches Hot Damage, Hot
+// Resistance and Hot Spell Damage without naming all fifteen.
+string bskModElement(string name) {
+	foreach el in $strings[hot, cold, spooky, stench, sleaze] {
+		if (name.to_lower_case().starts_with(el)) return el;
+	}
+	switch (name) {
+	case "Meat Drop":
+		return "meat";
+	case "Item Drop":
+	case "Food Drop":
+	case "Booze Drop":
+	case "Candy Drop":
+	case "Gear Drop":
+	case "Hat Drop":
+	case "Weapon Drop":
+	case "Offhand Drop":
+	case "Shirt Drop":
+	case "Pants Drop":
+	case "Accessory Drop":
+	case "Hat / Pants Drop":
+	case "Sprinkle Drop":
+	case "Rubee Drop":
+	case "Kruegerand Drop":
+	case "Spleen Drop":
+	case "Potion Drop":
+	case "WarBear Item Drop":
+		return "item";
+	case "Monster Level":
+	case "Monster Level Percent":
+		return "ml";
+	case "Muscle":
+	case "Muscle Percent":
+	case "Mysticality":
+	case "Mysticality Percent":
+	case "Moxie":
+	case "Moxie Percent":
+	case "All Attributes":
+	case "All Attributes Percent":
+	case "Experience":
+	case "Muscle Experience":
+	case "Mysticality Experience":
+	case "Moxie Experience":
+	case "Muscle Experience Percent":
+	case "Mysticality Experience Percent":
+	case "Moxie Experience Percent":
+	case "Familiar Experience":
+	case "Pasta Thrall Experience":
+		return "stat";
+	case "Maximum HP":
+	case "Maximum HP Percent":
+	case "Maximum MP":
+	case "Maximum MP Percent":
+	case "Maximum HP / MP":
+	case "HP Regen Min":
+	case "HP Regen Max":
+	case "MP Regen Min":
+	case "MP Regen Max":
+	case "HP / MP Regen Min":
+	case "HP / MP Regen Max":
+		return "hpmp";
+	case "Initiative":
+		return "init";
+	case "Damage Absorption":
+	case "Damage Reduction":
+	case "First Hit Damage Reduction":
+		return "dadr";
+	case "All Resistance":
+	case "Prismatic Damage":
+		return "prismatic";
+	}
+	return "";
+}
+
+// A value that reads as a number, and so should be bold.
+//
+// Ranges and thousands separators count: "5-10" and "+1,000" are numbers, and a
+// leading sign is half of what the number is telling you. A name is not -- an
+// effect that grants a skill carries its name here, and that is prose, which
+// would read as shouting in bold.
+boolean bskModIsNumber(string value) {
+	matcher m = create_matcher("^[+-]?[0-9][0-9,]*(\\.[0-9]+)?(-[0-9][0-9,]*)?%?$", value);
+	return m.find();
+}
+
+// A MODIFIER'S NAME AND VALUE ARE DATA, NOT MARKUP. Most are a word and a
+// number, but KoLmafia hands back whatever KoL put there -- the legendary
+// weapons keep a whole styled <span> in theirs -- so neither goes into the page
+// as it arrives.
+string bskModBox(string label, string value, string elem, boolean flag) {
+	string cls = "bsk-m";
+	if (elem != "") cls = cls + " bsk-m-" + elem;
+	if (flag) cls = cls + " bsk-m-flag";
+
+	buffer b;
+	b.append("<span class=\"" + cls + "\">");
+	b.append("<span class=\"bsk-m-l\">" + smsAttr(label) + "</span>");
+	if (!flag && value != "") {
+		string vcls = bskModIsNumber(value) ? "bsk-m-v bsk-m-num" : "bsk-m-v";
+		b.append("<span class=\"" + vcls + "\">" + smsAttr(value) + "</span>");
+	}
+	b.append("</span>");
+	return b.to_string();
+}
+
+// Where a name sits in a list of modifiers, or -1.
+int bskIndexOfMod(bskMod [int] mods, string name) {
+	foreach i, m in mods {
+		if (m.name == name) return i;
+	}
+	return -1;
+}
+
+// The earliest place any of these names appears, for putting a fold where the
+// first of the things it replaces was.
+//
+// `boolean [string]` because that is what a $strings[...] plural constant IS --
+// a set keyed by the name, not a list. Declared as `string [int]` it compiles
+// and then fails to resolve the call, naming a signature nobody wrote.
+int bskFirstOf(bskMod [int] mods, boolean [string] names) {
+	int at = -1;
+	foreach name in names {
+		int here = bskIndexOfMod(mods, name);
+		if (here >= 0 && (at < 0 || here < at)) at = here;
+	}
+	return at;
+}
+
+// An Evaluated Modifiers string as boxes.
+//
+// THREE FOLDS, AND NO MORE. Where an effect grants all three stats, or all five
+// resistances, by the same amount, KoLmafia states them separately and the row
+// then carries "Mus +20, Mox +20, Mys +20" -- three boxes saying one fact. Those
+// become "All Attr +20". The same for the percentage trio and for the five
+// resistances.
+//
+// The folds matter because a ten-effect busk is being compared against another
+// ten-effect busk at a glance, and three boxes where one would do is three times
+// the width for the same information. They apply only when every member is
+// present AND equal: an effect granting Muscle +20 and Moxie +10 is two
+// different facts and stays two boxes.
+string bskModBoxes(string evm) {
+	bskMod [int] mods;
+	int n = 0;
+	foreach i, raw in bskSplitMods(evm) {
+		bskMod m = bskReadMod(raw);
+		if (m.name == "" || bskModIsNoise(m.name) || bskModIsZero(m)) continue;
+		mods[n] = m;
+		n = n + 1;
+	}
+	if (count(mods) == 0) return "";
+
+	boolean [int] folded;
+	string [int] foldbox;
+
+	// Every member present, and all of them the same value.
+	void foldSame(boolean [string] names, string label, string elem) {
+		string shared = "";
+		foreach name in names {
+			int at = bskIndexOfMod(mods, name);
+			if (at < 0) return;
+			if (shared == "") shared = mods[at].value;
+			else if (mods[at].value != shared) return;
+		}
+		int first = bskFirstOf(mods, names);
+		if (first < 0) return;
+		foreach name in names {
+			folded[bskIndexOfMod(mods, name)] = true;
+		}
+		foldbox[first] = bskModBox(label, shared, elem, false);
+	}
+
+	foldSame($strings[Muscle, Mysticality, Moxie], "All Attr", "stat");
+	foldSame($strings[Muscle Percent, Mysticality Percent, Moxie Percent], "All Attr", "stat");
+	foldSame($strings[Hot Resistance, Cold Resistance, Spooky Resistance,
+		Stench Resistance, Sleaze Resistance], "All Res", "prismatic");
+
+	buffer out;
+	out.append("<span class=\"bsk-mods-run\">");
+	foreach i, m in mods {
+		if (foldbox contains i) {
+			out.append(foldbox[i]);
+			continue;
+		}
+		if (folded contains i) continue;
+		out.append(bskModBox(bskModShort(m.name), m.value, bskModElement(m.name), m.flag));
+	}
+	out.append("</span>");
+	return out.to_string();
+}
+
+string bskEffectBoxes(effect e) {
+	if (e == $effect[none]) return "";
+	return bskModBoxes(string_modifier("Effect:" + e, "Evaluated Modifiers"));
+}
+
+// A turn count, in the one shape every row here uses.
+string bskTurns(int turns) {
+	return "(" + turns + ")";
 }
