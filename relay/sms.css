@@ -1028,6 +1028,53 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 	padding: 6px 8px;
 }
 
+/* THE TICK: whether this mood is part of what KoLmafia keeps up right now.
+ *
+ * Several ticked at once is KoLmafia's own compound mood, which its Swing window cannot
+ * build — see mdsCompound in mds_relay.ash. Sized and spaced so the column is the same width
+ * whether or not a row has a box, since an unreadable mood has none and a ragged first column
+ * would read as a layout fault rather than as the absence it is. */
+.mds-tickcell {
+	flex: 0 0 auto;
+	min-width: 20px;
+	text-align: center;
+}
+.mds-tick {
+	cursor: pointer;
+	margin: 0;
+	vertical-align: middle;
+}
+
+/* WHAT IS ACTUALLY BEING CAST, when it is not any one row.
+ *
+ * A combination's triggers are its parts' lists merged and de-duplicated, so this count is
+ * not the sum of the ticked rows' counts and the MP is not their sum either. Laid out on the
+ * rows' own grid — count, unit, lead, MP in the same places — so the eye reads it as the
+ * total above a column of parts rather than as another row to compare them with.
+ *
+ * The panel and the rule under it are what separate it from the rows; it deliberately has no
+ * fold marker and no tick, because there is nothing here to open or to choose. */
+.mds-nowline {
+	align-items: baseline;
+	background: var(--sms-panel);
+	border: 1px solid var(--sms-edge);
+	display: flex;
+	gap: 6px;
+	margin-bottom: 10px;
+	padding: 5px 8px;
+}
+.mds-nowlabel { color: var(--sms-note); flex: 0 0 auto; }
+.mds-nowamt {
+	flex: 0 0 auto;
+	font-size: 15px;
+	font-weight: bold;
+	min-width: 28px;
+	text-align: right;
+}
+.mds-nowunit { color: var(--sms-note); flex: 0 0 auto; }
+.mds-nowlead { flex: 1 1 auto; min-width: 0; }
+.mds-nowmp { flex: 0 0 auto; white-space: nowrap; }
+
 .mds-controls {
 	background: var(--sms-panel);
 	border: 1px solid var(--sms-edge);

@@ -61,7 +61,9 @@ string mdsRun(string command) {
 string mdsSwitch(string name) {
 	string bad = mdsRun("mood " + name);
 	if (bad != "") return bad;
-	if (get_property("currentMood") != name) {
+	// The moods it named, not the string it sent: the Swing window may already have rewritten
+	// the preference's punctuation by now. See mdsSameMoods.
+	if (!mdsSameMoods(get_property("currentMood"), name)) {
 		return "KoLmafia would not select \"" + name + "\": it reads that as one of the"
 			+ " mood command's own words rather than as a mood name.";
 	}
@@ -209,8 +211,12 @@ void main() {
 		// change what KoLmafia casts between your adventures because you typed
 		// a name into a box. So it is put back, and the row's own "use" button
 		// is how you choose one on purpose.
+		// By moods and not by string: the Swing window rewrites the
+		// preference's punctuation on its own, so a combination put back
+		// correctly can still fail a character-for-character comparison a
+		// moment later. See mdsSameMoods.
 		cli_execute("mood " + was);
-		if (get_property("currentMood") != was) {
+		if (!mdsSameMoods(get_property("currentMood"), was)) {
 			answer(false, "Made " + wanted + ", but your current mood is now "
 				+ get_property("currentMood") + " where it was " + was
 				+ ". Put it back before adventuring.", "");
@@ -281,7 +287,7 @@ void main() {
 	// leaving the wrong mood selected would quietly change what KoLmafia does
 	// between every adventure from here on.
 	cli_execute("mood " + was);
-	if (get_property("currentMood") != was) {
+	if (!mdsSameMoods(get_property("currentMood"), was)) {
 		answer(false, "Your current mood was " + was + " and is now "
 			+ get_property("currentMood") + ". Put it back before adventuring.", note);
 		return;

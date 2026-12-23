@@ -134,27 +134,57 @@ string mdsAddHtml(mdsInfo m, mdsSpell [int] spells) {
 	return out.to_string();
 }
 
-// A mood as a row you unfold.
-string mdsRowHtml(mdsInfo m, mdsSpell [int] spells) {
-	int [effect] effects = mdsEffects(m);
-
-	// What a full refresh of this mood costs, which is the number you actually
-	// weigh when choosing one. Only the spells: an item or a script trigger has
-	// no MP cost to state and guessing one would be worse than leaving it out.
+// What a full refresh of a set of triggers costs, which is the number you
+// actually weigh when choosing a mood. Only the spells: an item or a script
+// trigger has no MP cost to state and guessing one would be worse than leaving
+// it out. Shared by a row and by the line about the current mood, so the two
+// cannot disagree about what a combination costs.
+int mdsMpOf(mdsTrigger [int] triggers) {
 	int mp = 0;
-	foreach i, t in m.triggers {
+	foreach i, t in triggers {
 		if (t.kind == "spell") mp = mp + mp_cost(t.sk);
 	}
+	return mp;
+}
+
+// A mood as a row you unfold.
+//
+// `ticked` is whether this mood is one of the current mood's parts -- which for
+// a plain current mood means it IS the current mood, and for a combination means
+// it is one of several. The row does not work that out: the page does it once,
+// from currentMood, so every row agrees about it.
+//
+// `only` is whether it is the whole of the current mood, which is the one case
+// where the use button would do nothing.
+string mdsRowHtml(mdsInfo m, mdsSpell [int] spells, boolean ticked, boolean only) {
+	int [effect] effects = mdsEffects(m);
+
+	int mp = mdsMpOf(m.triggers);
 
 	buffer r;
 	r.append("<details class='sms-fold'");
 	if (m.current) r.append(" open");
 	r.append("><summary>");
 
-	// First after the marker: the one thing here you can press without
-	// unfolding anything.
+	// THE TICK: is this mood part of what KoLmafia is keeping up right now.
+	//
+	// Several ticked at once is a real thing to ask for, not a convenience this
+	// page invented -- see mdsCompound in mds_relay.ash. An unreadable mood gets
+	// no box, because a combination is built out of names and that is the one
+	// thing it has not got.
+	r.append("<span class='mds-tickcell'>");
+	if (m.readable) {
+		r.append("<input type='checkbox' class='mds-tick' data-mood=\""
+			+ smsAttr(m.name) + "\"" + (ticked ? " checked" : "")
+			+ " aria-label=\"keep " + smsAttr(m.name) + " up\">");
+	}
+	r.append("</span>");
+
+	// First after the tick: the one thing here you can press without unfolding
+	// anything. "use" means ONLY this one, which is the common case and worth a
+	// single press; the tick beside it is for building a combination.
 	r.append("<span class='sms-fold-act'>");
-	if (m.current) {
+	if (only) {
 		r.append("<span class='mds-now'>current</span>");
 	} else if (!m.readable) {
 		r.append("<span class='mds-dim'>&mdash;</span>");
@@ -215,9 +245,20 @@ string mdsRowHtml(mdsInfo m, mdsSpell [int] spells) {
 
 void main() {
 	string was = get_property("currentMood");
+	string [int] parents = mdsParents(was);
+	boolean compound = mdsCompound(was);
+
+	// The current mood's triggers, read rather than assembled -- for a
+	// combination mafia has already merged its parents' lists, so this is the
+	// union exactly as it will be cast. See mdsNowTriggers.
+	mdsTrigger [int] nowTriggers = mdsNowTriggers();
+
 	mdsInfo [int] moods = mdsReadAll();
 	boolean restored = mdsRestored(was);
 	mdsSpell [int] spells = mdsCastable();
+
+	boolean [string] ticked;
+	foreach i, name in parents ticked[name] = true;
 
 	buffer out;
 	out.append("<html>\n<head>\n");
@@ -237,8 +278,42 @@ void main() {
 
 	out.append("<div class='mds-preamble'>");
 	out.append("A mood is what KoLmafia casts between adventures to keep your buffs up. ");
-	out.append("Your current mood is <b>" + smsAttr(was) + "</b>.");
+	if (compound) {
+		// SEVERAL MOODS AT ONCE, named one by one rather than as the raw
+		// setting. currentMood holds them comma-joined, which is what KoLmafia
+		// wants and not what anybody wants to read; and the page used to print
+		// that string and then mark no row current, because none of the rows is
+		// called that. Each part is a mood with a row, so say so.
+		out.append("Yours is <b>" + count(parents) + " moods at once</b>: ");
+		foreach i, name in parents {
+			if (i > 0) out.append(i == count(parents) - 1 ? " and " : ", ");
+			out.append("<b>" + smsAttr(name) + "</b>");
+		}
+		out.append(". Untick one to drop it, tick another to add it.");
+	} else {
+		out.append("Your current mood is <b>" + smsAttr(was) + "</b>.");
+	}
 	out.append("</div>\n");
+
+	// WHAT IS ACTUALLY BEING KEPT UP, when that is not any one row.
+	//
+	// A combination's triggers are the union of its parts', de-duplicated, so
+	// the count is not the sum of the rows' counts and neither is the MP. Shown
+	// once, here, because there is no row it belongs to -- the nameless mood
+	// KoLmafia lists for it is skipped below.
+	if (compound) {
+		int [effect] nowEffects = mdsEffectsOf(nowTriggers);
+		int nowMp = mdsMpOf(nowTriggers);
+		out.append("<div class='mds-nowline'>");
+		out.append("<span class='mds-nowlabel'>Between adventures</span>");
+		out.append("<span class='mds-nowamt'>" + count(nowTriggers) + "</span>");
+		out.append("<span class='mds-nowunit'>trigger"
+			+ (count(nowTriggers) == 1 ? "" : "s") + "</span>");
+		out.append("<span class='mds-nowlead'>"
+			+ bskInline(bskEffectsBoxes(nowEffects)) + "</span>");
+		out.append("<span class='mds-nowmp'>" + (nowMp > 0 ? nowMp + " MP" : "") + "</span>");
+		out.append("</div>\n");
+	}
 
 	// READING MOVED A REAL SETTING, and says so if it did not move back.
 	//
@@ -260,7 +335,34 @@ void main() {
 	out.append("<div class='mds-said' role='status'></div>");
 	out.append("</div>\n");
 
-	foreach i, m in moods out.append(mdsRowHtml(m, spells) + "\n");
+	foreach i, m in moods {
+		// THE NAMELESS MOOD IS ALWAYS A COMBINATION, never a mood anybody made.
+		//
+		// setMood puts the composite into availableMoods, so get_moods() hands
+		// back an empty name once several moods have been current. This page
+		// used to draw a row for it and explain that KoLmafia would not select
+		// it, which was true and useless: there is nothing in it to select, and
+		// what it holds is the line above.
+		//
+		// Skipped WHETHER OR NOT a combination is current, which the first
+		// version of this got wrong by being careful. It only skipped the row
+		// while one was current -- on the reasoning that a nameless mood at any
+		// other time must be something else -- and then a live client showed
+		// there is no something else: untick back down to a single mood and the
+		// row reappeared, because mafia leaves the composite in availableMoods
+		// after you switch away from it.
+		//
+		// There is no other way to get an empty name. You cannot create one --
+		// `mood ` with nothing after it is the command's own `list` subcommand
+		// -- and one can never be read from the file, because toSettingString
+		// returns "" for an empty name and writes nothing. So an empty name in
+		// get_moods() is mafia's composite and nothing else, current or not.
+		if (m.name == "") continue;
+
+		boolean isTicked = ticked contains m.name;
+		boolean isOnly = isTicked && count(parents) == 1;
+		out.append(mdsRowHtml(m, spells, isTicked, isOnly) + "\n");
+	}
 
 	// SAID ONCE, AT THE FOOT, rather than as a disabled button on every row.
 	//

@@ -58,8 +58,20 @@ check(/form_field\("pwd"\) != my_hash\(\)/.test(doer), 'and the endpoint refuses
 });
 
 // And nothing else: a fifth verb in the script with no handler is the same silent failure.
-const sent = (js.match(/what: '([a-z]+)'/g) || []).map((s) => s.slice(8, -1));
-check(sent.length === 4, 'the script sends exactly those four and no fifth');
+//
+// Comparing the NAMES, not just how many there are. The old check counted them and never
+// looked at them, which hid an off-by-one in its own slice: it had been reading "dd", "emove",
+// "reate" and "witch" for as long as it existed and passing, because four wrong names still
+// count four. A check that cannot print what it saw cannot be wrong out loud.
+//
+// The DISTINCT verbs, not the number of places they are sent from. `switch` has two callers --
+// the use button, which sends one mood, and a tick, which sends the whole combination -- and
+// counting call sites would have made adding the second one look like a new verb.
+const sent = [...new Set((js.match(/what: '([a-z]+)'/g) || []).map((s) => s.slice(7, -1)))].sort();
+check(
+	sent.join(',') === 'add,create,remove,switch',
+	'the script sends exactly those four verbs and no fifth (sends: ' + sent.join(',') + ')'
+);
 
 // The fields each verb carries. A name the endpoint reads and the script never sends arrives as
 // the empty string, which for `mood` means "No mood named." and for `type` means the remove
@@ -121,9 +133,23 @@ if (backup) {
 // --- the dangerous things the endpoint checks ----------------------------------------------------
 
 // Each of these is a way a mood edit goes wrong quietly, and each is checked rather than assumed.
-check(doer.indexOf('get_property("currentMood") != name') > 0,
+check(doer.indexOf('mdsSameMoods(get_property("currentMood"), name)') > 0,
 	'a switch is checked, since `mood <name>` does not fail on a name it will not take');
-check((doer.match(/get_property\("currentMood"\) != was/g) || []).length >= 2,
+
+// AND CHECKED BY MOODS, NOT BY STRING. The Swing window rewrites the preference's punctuation
+// on its own -- setMood ends by selecting the combo item, whose listener sets the mood back
+// from Mood.toString(), which joins a combination's parts with ", ". Comparing strings means
+// racing that window: it raised the restore alarm over two spaces in a live client. Pinned in
+// both places, because `== was` and `!= name` are exactly what a tidying hand would write back.
+check(
+	!/get_property\("currentMood"\) *[!=]= *(name|was)\b/.test(doer + lib),
+	'and by which moods are current, never by comparing the setting as a string'
+);
+check(
+	lib.indexOf('mdsSameMoods(get_property("currentMood"), was)') > 0,
+	'the restore check compares moods too, for the same reason'
+);
+check((doer.match(/mdsSameMoods\(get_property\("currentMood"\), was\)/g) || []).length >= 2,
 	'and the mood is put back and checked on every path that moved it');
 check(/int want = count\(before\) - 1;/.test(doer),
 	'a remove checks the mood holds one fewer trigger afterwards');
@@ -199,8 +225,100 @@ check(readme.indexOf('mds_relay.test.ash') > 0 && readme.indexOf('tests/mds.test
 // settles it: a page that grew one and left the README saying otherwise would be telling a
 // reader their folds are not remembered while quietly writing a setting.
 check(/keeps \*\*no preferences of its own\*\*/.test(readme), 'the README claims no preferences');
+
+// The README describes combinations, and describes the one rule a reader could not guess and
+// could plausibly "fix" later. A section that said the page joins with ", " would be an
+// instruction to reintroduce the repeat-count bug.
+check(/Several moods at once/.test(readme), 'the README covers combinations');
+check(
+	/bare comma and \*\*no space\*\*/.test(readme),
+	'and says the join carries no space, with the reason'
+);
+check(/apathetic/.test(readme), 'and what unticking everything does');
 check(js.indexOf('_prefs.ash') < 0 && page.indexOf('set_property') < 0,
 	'and neither the page nor its script writes one');
+
+// --- several moods at once -----------------------------------------------------------------
+
+// THE JOIN CHARACTER, WHICH TWO FILES HAVE TO AGREE ABOUT.
+//
+// A combination is one mood name with commas in it, built in the script and taken apart by
+// KoLmafia. mdsJoin in the library documents why there is no space after the comma --
+// MoodCommand reads the text after the last space as a repeat count when it is numeric, so a
+// mood named "3" at the end of a combination would be dropped and the rest cast three times.
+// The script builds the string that actually gets sent, so the rule has to hold THERE, and
+// nothing about the library's copy would catch it drifting.
+check(js.indexOf(".join(',')") > 0, 'the script joins ticked moods with a bare comma');
+check(js.indexOf(".join(', ')") < 0, 'and never with a comma and a space');
+check(/b\.append\(",'"'"'\)/.test(lib) || lib.indexOf('b.append(",");') > 0,
+	'and the library joins the same way');
+check(lib.indexOf('b.append(", ");') < 0, 'with no space on its side either');
+
+// Nothing ticked is a real state and has a real answer. An empty name is NOT that answer:
+// `mood ` with nothing after it is MoodCommand's own `list` subcommand, so it switches
+// nothing and the page would report a change that never happened.
+check(js.indexOf("'apathetic'") > 0, 'nothing ticked sends apathetic, KoLmafia\'s do-nothing mood');
+check(
+	/wanted\.length \? wanted\.join\(','\) : 'apathetic'/.test(js),
+	'and the empty list is the only thing that sends it'
+);
+
+// A tick sends what EVERY box says, not what one box did -- there is no command to add a mood
+// to a running combination, only one that names the whole set.
+check(
+	js.indexOf("page.querySelectorAll('.mds-tick')") > 0,
+	'a tick reads every box before it sends anything'
+);
+
+// The ticks are derived from currentMood and stored nowhere. If the page ever kept its own
+// idea of which moods are on, it could disagree with KoLmafia about what is being cast --
+// which is the one thing a page about moods must never do.
+check(/mdsParents\(was\)/.test(page), 'the page works the ticks out from currentMood');
+check(
+	page.indexOf("checked") > 0 && page.indexOf('ticked contains m.name') > 0,
+	'and ticks a row only when that mood is one of its parts'
+);
+
+// THE NAMELESS MOOD IS THE COMBINATION, so it is skipped only when there is a combination for
+// it to be. A nameless mood with no combination current is something else and keeps its row.
+// An empty name is always mafia's composite: one cannot be created (`mood ` is the `list`
+// subcommand) and one is never written to the file (toSettingString returns "" for it), so
+// the only way into get_moods() is setMood adding the composite -- which mafia then leaves
+// there after you switch away. Skipping it only while a combination is current put the row
+// back the moment you unticked down to one mood, which a live client found and this pins.
+check(
+	/if \(m\.name == ""\) continue;/.test(page),
+	'the nameless row is skipped whether or not a combination is current'
+);
+check(
+	!/m\.name == "" && compound/.test(page),
+	'and not only while one is, which left it reappearing'
+);
+
+// --- the page goes dead while it is working -------------------------------------------------
+
+// post() has always refused to send while a request is out, but it used to refuse silently.
+// That is fine for a button and wrong for a checkbox: the browser draws the tick before this
+// code runs, so a swallowed tick looks like it took and is then undone by the reload. The
+// controls have to say so.
+check(js.indexOf('function freeze(') > 0, 'the script can disable every control at once');
+check(/freeze\(true\)/.test(js), 'and does so when a request goes out');
+check(
+	(js.match(/freeze\(false\)/g) || []).length === 2,
+	'and hands them back on both failure paths, and only those'
+);
+check(
+	js.indexOf("querySelectorAll('input, button, select')") > 0,
+	'the freeze covers the ticks, the buttons and the pickers'
+);
+
+// A tick inside a <summary> would open or close the row as well. The listener has to be in the
+// CAPTURE phase: on the way back up the summary has already acted, and preventDefault would
+// untick the box it was meant to protect.
+check(
+	/\}, true\);/.test(js),
+	'the tick-vs-fold guard listens in the capture phase'
+);
 
 console.log(failed === 0 ? 'all checks passed' : failed + ' check(s) FAILED');
 process.exit(failed === 0 ? 0 : 1);

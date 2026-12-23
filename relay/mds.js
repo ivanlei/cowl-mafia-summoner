@@ -36,9 +36,26 @@
 		said.textContent = text || '';
 	}
 
+	/* EVERY CONTROL GOES DEAD WHILE A REQUEST IS OUT, which matters more than it looks.
+	 *
+	 * post() already refused to send a second request while one was in flight, but it refused
+	 * SILENTLY. That is harmless for a button -- a press that does nothing reads as a press
+	 * that missed -- and wrong for a checkbox: the browser has already drawn the tick by the
+	 * time this code runs, so the reader watches it take, watches no request go out, and then
+	 * watches the reload from the FIRST request put it back. The tick vanishes and the page
+	 * never says why.
+	 *
+	 * Disabling says the same thing honestly. Nothing here re-enables: every path ends in a
+	 * reload, which brings the controls back drawn from what the answer actually did. */
+	function freeze(on) {
+		var controls = page.querySelectorAll('input, button, select');
+		for (var i = 0; i < controls.length; i++) controls[i].disabled = on;
+	}
+
 	function post(fields, whenOk) {
 		if (busy) return;
 		busy = true;
+		freeze(true);
 		say('Working...', '');
 
 		var body = 'pwd=' + encodeURIComponent(pwd);
@@ -57,12 +74,14 @@
 		}).then(function (answer) {
 			busy = false;
 			if (!answer.ok) {
+				freeze(false);
 				say(answer.error || 'It did not work, and said nothing about why.', 'mds-err');
 				return;
 			}
 			whenOk(answer);
 		}).catch(function (e) {
 			busy = false;
+			freeze(false);
 			say('The page could not reach KoLmafia: ' + e, 'mds-err');
 		});
 	}
@@ -144,6 +163,49 @@
 			});
 		}
 	});
+
+	/* THE TICKS, read as one set rather than one at a time.
+	 *
+	 * A combination is a single mood name with commas in it, so there is no "add this mood to
+	 * what is running" command to send: there is only `mood <the whole list>`. Every tick
+	 * therefore sends what ALL the boxes say now, not what this one box just did.
+	 *
+	 * JOINED WITH A BARE COMMA AND NO SPACE. KoLmafia reads the text after the last space in
+	 * a mood command as a repeat count when it is numeric, so ", " would drop a mood named
+	 * "3" off the end of a combination and cast the rest three times instead. mdsJoin in
+	 * mds_relay.ash carries the full reasoning; this has to agree with it, and the suite
+	 * checks that it does.
+	 *
+	 * Nothing ticked is `apathetic`, KoLmafia's own do-nothing mood. An empty name must never
+	 * be sent: `mood ` with nothing after it is the command's own `list` subcommand, which
+	 * switches nothing, so the page would report a change that never happened. */
+	page.addEventListener('change', function (event) {
+		var target = event.target;
+		if (!target || !target.closest) return;
+		if (!target.closest('.mds-tick')) return;
+
+		var wanted = [];
+		var boxes = page.querySelectorAll('.mds-tick');
+		for (var i = 0; i < boxes.length; i++) {
+			if (boxes[i].checked) wanted.push(boxes[i].getAttribute('data-mood'));
+		}
+
+		post({ what: 'switch', mood: wanted.length ? wanted.join(',') : 'apathetic' },
+			function (answer) {
+				reloadSaying(wanted.length
+					? answer.note
+					: 'Nothing will be kept up between adventures now.');
+			});
+	});
+
+	/* A tick inside a <summary> would open or close the row as well, which is motion nobody
+	 * asked for. Caught in the CAPTURE phase, before the event reaches the summary that would
+	 * act on it -- stopping it on the way back up would be too late, and preventDefault would
+	 * untick the box it was meant to protect. */
+	page.addEventListener('click', function (event) {
+		var target = event.target;
+		if (target && target.closest && target.closest('.mds-tick')) event.stopPropagation();
+	}, true);
 
 	/* Enter in the name box creates, which is what the box is for. */
 	var newBox = page.querySelector('.mds-new');

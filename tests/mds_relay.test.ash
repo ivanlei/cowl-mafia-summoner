@@ -172,6 +172,85 @@ void main() {
 	check(mdsTrim("  both ends  ") == "both ends", "whitespace comes off both ends");
 	check(mdsTrim("none") == "none", "and a value with none is left alone");
 
+	// --- moods made of several moods --------------------------------------------------------
+
+	check(!mdsCompound("familiarweight"), "a plain name is not a combination");
+	check(mdsCompound("+item,familiarweight"), "a name with a comma is");
+	check(mdsCompound("+item, familiarweight"), "with or without the space after it");
+
+	string [int] lone = mdsParents("familiarweight");
+	check(count(lone) == 1 && lone[0] == "familiarweight",
+		"a plain name names lone mood: itself");
+	check(count(mdsParents("")) == 0, "and an empty setting names none");
+
+	string [int] trio = mdsParents("+item, familiarweight, shanty:familiar");
+	check(count(trio) == 3, "a trio-part name names trio moods");
+	check(trio[0] == "+item" && trio[1] == "familiarweight" && trio[2] == "shanty:familiar",
+		"each part canonicalised and in order, the spaces after the commas gone");
+
+	// Mood.getName strips every space and comma and lowercases the rest, so the page has to
+	// compare a row against what KoLmafia resolved the part to, not against what was typed.
+	string [int] shouty = mdsParents("  +ITEM , Familiar Weight ");
+	check(count(shouty) == 2 && shouty[0] == "+item" && shouty[1] == "familiarweight",
+		"a part is lowercased and has its spaces taken out, as Mood.getName does it");
+
+	// Mood.getName answers "default" for an empty part or lone of the command's own words, and
+	// so does this -- it is mafia's answer, not a guess made here.
+	string [int] odd = mdsParents("+item,,clear");
+	check(count(odd) == 3 && odd[1] == "default" && odd[2] == "default",
+		"an empty part and a reserved word both resolve to default, as mafia does");
+
+	// THE JOIN HAS NO SPACES, and that is load-bearing rather than tidy: MoodCommand reads the
+	// text after the last space as a repeat count when it is numeric, so ", " would drop a
+	// mood named "3" off the end and cast the rest trio times. See mdsJoin.
+	string [int] names;
+	names[0] = "+item";
+	names[1] = "familiarweight";
+	check(mdsJoin(names) == "+item,familiarweight", "a set of moods joins with a bare comma");
+	check(mdsJoin(names).index_of(" ") < 0, "and carries no space anywhere");
+
+	string [int] numbered;
+	numbered[0] = "+item";
+	numbered[1] = "3";
+	check(mdsJoin(numbered) == "+item,3",
+		"a numerically named mood joins on with nothing between it and the comma");
+	check(mdsJoin(numbered).index_of(" ") < 0,
+		"so MoodCommand has no last space to read it as a repeat count after");
+
+	// A round trip: whatever is joined has to come back apart into the same moods, or the
+	// ticks on the page would not match what the page just set.
+	check(count(mdsParents(mdsJoin(names))) == 2, "a joined pair parses back into two moods");
+	string [int] back = mdsParents(mdsJoin(names));
+	check(back[0] == names[0] && back[1] == names[1], "as the same two, in the same order");
+
+	string [int] single;
+	single[0] = "ode";
+	check(!mdsCompound(mdsJoin(single)),
+		"lone mood joins to a plain name, not a combination of lone");
+
+	// --- the same moods, whatever the punctuation -------------------------------------------
+
+	// The Swing window rewrites currentMood on its own: setMood ends by selecting the combo
+	// item, whose listener sets the mood back from Mood.toString(), which joins parents with
+	// ", ". So the page can send "a,b" and read "a, b" moments later, through a window it
+	// never touched. Comparing strings raised the restore alarm -- the loudest thing on the
+	// page -- over two spaces, in a real client. These are the cases that caused it.
+	check(mdsSameMoods("+item,familiarweight", "+item, familiarweight"),
+		"the same moods with and without the spaces are the same moods");
+	check(mdsSameMoods("ODE", "ode"), "and so are the same moods in a different case");
+	check(mdsSameMoods("ode", "ode"), "a plain name matches itself");
+
+	check(!mdsSameMoods("+item,familiarweight", "+item"),
+		"a combination is not the same as one of its parts");
+	check(!mdsSameMoods("+item", "+item,familiarweight"),
+		"nor the other way about");
+
+	// Order is part of it, and not pedantry: the order of the parents decides which one wins a
+	// duplicate trigger (Mood.getTriggers removes and re-adds as it walks), so two orderings
+	// really are two different moods.
+	check(!mdsSameMoods("+item,familiarweight", "familiarweight,+item"),
+		"the same parts in a different order are not the same mood");
+
 	if (mds_failures == 0) {
 		print("mds relay: all checks passed (" + mds_skipped + " skipped)", "green");
 	} else {

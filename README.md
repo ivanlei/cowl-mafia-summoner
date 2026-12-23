@@ -942,11 +942,50 @@ mood's triggers to be drawn under this one's name. A mood whose name is empty is
 enough to cause it — `mood ` with nothing after it is the command's own `list`
 subcommand — and so is any name it reads as one of its own words. Such a mood is
 shown, and shown as unreadable, because it is in KoLmafia's list and this page is
-the only place it is visible at all.
+the only place it is visible at all. Except when it is a combination, below,
+which is what a nameless mood usually turns out to be.
+
+### Several moods at once, which the Swing window cannot do
+
+Tick the box on a mood's row and it becomes part of what KoLmafia keeps up. Tick
+three and all three run together.
+
+This is not something the page invents on top of KoLmafia — it is a feature of
+KoLmafia that nothing in KoLmafia's own interface can reach. A mood name with a
+comma in it is **not a name**: `Mood`'s constructor sets the name to the empty
+string and makes each comma-separated part a *parent*, and the mood's triggers
+become the union of those parents', de-duplicated. `MoodOptionsPanel` picks from
+a single-select combo box, so the Swing window can select a combination that
+already exists but has no way to build one. The gCLI can. Now so can this.
+
+Three consequences worth knowing:
+
+- **A combination is never written to the moods file.** `toSettingString()`
+  returns `""` for an empty name. It survives restarts anyway, because
+  `currentMood` is a preference and KoLmafia rebuilds the combination from it at
+  load.
+- **`get_moods()` returns an empty name while one is current**, because the
+  nameless composite is put into the available moods. That is what the nameless
+  row used to be. The page now recognises it and shows what the combination
+  actually casts — count, modifiers and MP — above the rows instead, since those
+  are not the sum of the ticked rows: duplicate triggers merge.
+- **The ticks are worked out from `currentMood`, not remembered.** The page
+  stores nothing of its own about which moods are on, so it cannot come to
+  disagree with KoLmafia about what is being cast.
+
+Unticking everything selects `apathetic`, KoLmafia's own do-nothing mood. The
+page never sends an empty name, which would be the `list` subcommand and would
+change nothing while looking like it had.
+
+One sharp edge, handled: the moods are joined with a bare comma and **no space**.
+`MoodCommand` reads the text after the last space in its argument as a repeat
+count when that text is numeric, so `a, b, 3` would drop the mood named `3` and
+cast `a, b` three times. With no space in the string there is no last space.
 
 ### What the buttons do
 
-**use** switches to that mood. **add** puts a trigger on it for a spell you
+**use** switches to that mood, and only that mood — the one-press version of
+ticking its box alone. **add** puts a trigger on it for a spell you
 picked. **create** makes a mood and *does not* switch to it — `mood <name>` is
 the only way to make one and switching is its side effect, so the page puts your
 mood back and says so, rather than quietly changing what KoLmafia casts because
