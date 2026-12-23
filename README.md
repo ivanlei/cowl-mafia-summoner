@@ -1,13 +1,20 @@
 # cowl-mafia-summoner
 
-**Summon my Summoner** — a KoLmafia relay page listing every monster you could
-put in front of you on purpose, beside the three ways of doing it: what it
-drops, where it lives, whether a fax bot carries it, whether a wish can name
-it, and whether the Mimic DNA Bank will hand you an egg of it.
+Two KoLmafia relay pages over the same question — which monster, and what for.
 
-It is read-only. Nothing on the page sends a fax, makes a wish, spends familiar
-experience or uses an egg. The single exception is the Refresh button described
-below, which reads the bank and puts your familiar back.
+**Summon my Summoner** lists every monster you could put in front of you on
+purpose, beside the three ways of doing it: what it drops, where it lives,
+whether a fax bot carries it, whether a wish can name it, and whether the Mimic
+DNA Bank will hand you an egg of it.
+
+**Burgle my Beagle** lists every item a Cat Burglar could steal, one row per
+drop, ranked by what a heist is worth spending on. Same data module, same
+stylesheet, a different question — see its own section below.
+
+Both are read-only. Nothing on either page sends a fax, makes a wish, spends
+familiar experience, uses an egg or runs a heist. The single exception is the
+Refresh button described below, which reads the bank and puts your familiar
+back.
 
 ## Install
 
@@ -18,8 +25,9 @@ command for installing a script project, which a terminal has no idea about:
 git checkout https://github.com/ivanlei/cowl-mafia-summoner
 ```
 
-It arrives in the relay menu as **Summon my Summoner**. There is no shared
-stylesheet, no build step and no CDN — but one other project comes along with
+It arrives in the relay menu as **Summon my Summoner** and **Burgle my
+Beagle** — mafia makes one entry per `relay_*.ash`, naming it after the file.
+There is no build step and no CDN — but one other project comes along with
 it. `dependencies.txt` at the root names `libraryaddict/KolItemPrices`, which
 mafia reads on checkout and again whenever that file changes in an update, so
 Irrat's price file arrives with this page and the Meat columns have their
@@ -591,6 +599,127 @@ What it stores, in `data/sms_bank.txt`, is numbers: a monster id and how many
 samples it still needs. The page's **donate** list — which is the contents of
 *your* egg — is never parsed, never cached and never shown.
 
+## Burgle my Beagle
+
+The Cat Burglar earns a heist for every 10 combat wins, then 20, then 40, 80,
+160, 320 — and a heist **ignores the drop rate entirely**: you pick an item off
+a list and get it. It also does not use the monster up. One encounter plus the
+heists you have banked is that many copies of the same item.
+
+So the decision is never "which monster" — it is **which item**, and this page's
+rows are drops rather than monsters. It is a page you read before spending a
+resource you waited two hundred fights for.
+
+### What a heist cannot take
+
+Four rules, and the wiki states two of them outright:
+
+| cannot be heisted | KoLmafia's flag | here |
+|---|---|---|
+| a boss's drop | the monster's `BOSS` | not on the page at all |
+| an accordion steal | drop flag `a` | not on the page at all |
+| a conditional drop | drop flag `c` | a tick, **off** |
+| the Sea — "nearly everything there is impervious to pickpocketing" | drop flag `n` | a tick, **off** |
+
+The last two are ticks rather than exclusions because the wiki hedges both:
+*some* modern conditional drops can be stolen while their condition is met, and
+*nearly* everything in the Sea is impervious, not everything. Neither hedge is
+something a script can resolve, so the page shows you which answer it is
+assuming.
+
+Four more the wiki does not settle at all, each with its own tick:
+
+- **fixed-rate gear** (`f`) — the 0.1%–0.33% drops +item does not move. The
+  wiki's exclusion list does not cover them, and Hugs and Kisses — which a
+  heist is explicitly a superset of — ignores the drop rate. Against that, the
+  collection leaderboards for these items top out in single figures, which is
+  not what a mintable item looks like. **On by default.**
+- **pickpocket-only** (`p`) — Hugs and Kisses cannot take one, and "any item
+  that can be taken with Hugs and Kisses! can be heisted" is a one-way rule.
+  **On by default.**
+- **quest items** — "most quest items cannot be stolen (notable exception:
+  filthworm scent glands)". KoLmafia's own quest flag is the closest a script
+  gets to "most", and it is a near fit rather than the rule. **On by default.**
+- **ultra-rare monsters** — nothing excludes them and KoLmafia flags their drops
+  as ordinary, but no route can summon one and their items sell for hundreds of
+  millions. **Off by default.**
+
+They live in a box of their own, *What A Cat Can Take*, above *Filters* and
+separate from it on purpose: a filter narrows a table the page is sure of, and
+these say what the table is **claiming**. A row resting on one of them carries a
+`?` whose title names the rule and quotes what the wiki does and does not say.
+
+**The two kinds of tick do not work the same way.** The filter box's rule is any
+tick within a group, all across groups — right for facets ("the Hidden City *or*
+the Palindome"). The take- ticks are ANDed over a row's own doubts instead: a
+quest item that is also pickpocket-only needs **both** ticked before the page
+will claim it, because showing it on one would be the page claiming more than
+you asked it to. That is why the two live in separate attributes with separate
+predicates, pinned against each other in `tests/bmb.test.js`.
+
+### The columns
+
+Icon, Item, Monster, Where, then four numbers the browser works out from what
+you set:
+
+| column | what it is |
+|---|---|
+| Rate | how often the drop falls on its own, at your *+item*. A heist ignores it; it is here because it is what the heist is saving you. **Sort it the other way for the rarest things first** — the question this page was asked for. |
+| Meat each | the price, from whichever source is selected |
+| Worth | one of the item for every heist you spend |
+| Worth stealing | price × the fights a heist saves you. High means expensive **and** hard to get any other way. A ranking rather than an amount of Meat, and the sort the page opens on. |
+
+A rate of 0 in KoLmafia's data means nobody has measured it, not that it never
+falls: those rows read `—` and sort last rather than being counted as
+worthless.
+
+**+item** is what you would be wearing if you farmed the thing the hard way — it
+changes what a heist *saves*, never what it gives. Two flags opt out of it:
+a fixed-rate drop, which +item does not move, and a pickpocket-only drop, which
++pickpocket moves instead and this page has no field for. **heists** prefills
+from KoLmafia's own counters (`catBurglarBankHeists` plus today's earned from
+`_catBurglarCharge`, less `_catBurglarHeistsComplete`) with a line saying so,
+because that is arithmetic on mafia's bookkeeping rather than the game's answer.
+There is no *kills* field: nothing here is farmed.
+
+A multidrop's count is in the fights-saved denominator and nowhere else. Mafia's
+`HeistManager.heist` posts the choice once per item, so one heist is one item;
+whether a multidrop hands over several is not something the game has said, and
+one is the honest reading of what you get.
+
+### Population
+
+Every monster with an id, not only the summonable ones — a cat works on whatever
+you walked into. That is ~200 monsters more than Summon my Summoner carries, and
+they are reachable only by fighting them where they live; they carry an
+**unsummonable** tick in the route group so you can isolate them, and the
+*Cannot Summon With* group excludes them the way it already does for fax, wish
+and mimic.
+
+### What it remembers
+
+| preference | what it holds |
+|---|---|
+| `bmbHeaderOpen`, `bmbTakesOpen`, `bmbFiltersOpen`, `bmbDropsOpen` | which boxes were left open |
+| `bmbFilterTicks` | the ticked filters, as their tokens separated by spaces |
+| `bmbItemBonus` | the *+item* figure |
+| `bmbHeists` | the number of heists, once you have typed over the prefill |
+| `bmbPriceSource` | `irrat` or `mafia` |
+| `bmbTakeFixed`, `bmbTakePickpocket`, `bmbTakeQuest`, `bmbTakeConditional`, `bmbTakeNoPickpocket`, `bmbTakeUltraRare` | each take- tick, one preference each |
+
+Each take- tick gets its own preference rather than a line of JSON for the same
+reason the sibling page's eight are named: a tick you can read in a settings file
+and set from the CLI is a tick you can script around. `relay/bmb_prefs.ash`
+saves them, and like `sms_prefs.ash` it **never takes a preference name from the
+request** — every field is read by name and checked before it is written.
+
+### Still unsettled
+
+Whether a fixed-rate gear drop or a pickpocket-only drop can really be heisted
+is not known. One fight settles both: a monster with one of each, a heist
+charged, and `heist` in the CLI. Until somebody does that, they are ticks rather
+than assumptions, which is the point of their being ticks.
+
 ## Checking it
 
 ```
@@ -629,6 +758,35 @@ It also pins the drop pack the Meat columns read — the exact strings
 apart — and checks over the real catalogue that a price saying it came from
 the mall came from the mall and one saying autosell came from autosell, which
 is how the fallback order would go wrong if it ever did.
+
+Burgle my Beagle has two of its own:
+
+```
+call scripts/bmb_data.test.ash
+```
+
+```
+node tests/bmb.test.js
+```
+
+The ASH half pins the heist rules against KoLmafia's live data — that a
+filthworm scent gland is still flagged a quest item (the wiki's one named
+exception, which is *why* that rule is a tick), that an ultra-rare is not a boss
+and so is not quietly covered by the boss exclusion, that the doubts come out
+space-separated with no space at either end, and that a monster with nothing
+takeable gets no entry, so a row can never point at a monster the page did not
+write out. It writes nothing, so it is safe inside the KoLmafia playing the day
+— which is why the 10/20/40 doubling is tested through `bmbHeistsFromCharge`
+rather than by setting `_catBurglarCharge`.
+
+The node half pins the take- tick rule (the AND, including both ways a row with
+two doubts can be half-ticked), the two flags that opt out of +item, and the
+ranking's claim that rare-and-expensive outranks both expensive-and-common and
+rare-and-worthless. It also reads the six ticks **out of the page** and checks
+each one's `data-field` against the token `bmbDoubts` writes, because `bmb.js`
+joins `hr-` to that field: the ultra-rare tick was written `data-field="ur"`
+against rows carrying `hr-ultrarare`, which hid all fourteen of them with no
+error anywhere, and this test is what found it.
 
 `tests/sms.test.js` runs under `node` with no browser, and pins the filter
 rule — any within a group, all across groups — along with the agreement
