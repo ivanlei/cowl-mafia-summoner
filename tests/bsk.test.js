@@ -162,6 +162,31 @@ check(!foldIds.includes('bsk-busked'), 'and the receipt box is not among them');
 	check(prefs.includes(name), 'and the endpoint writes it by that name');
 });
 
+// --- the README names the preferences the code actually writes ---------------------------------
+
+// A reader looks these up to find a setting in their own settings file, so a name here that the
+// code never writes sends them looking for a line that does not exist. Five of the eight were
+// wrong -- written relayBsk*, where BSK_PREF_PREFIX makes them bsk* -- and nothing said so,
+// because a README cannot be run.
+const readme = read('README.md');
+const prefix = (lib.match(/string BSK_PREF_PREFIX = "([^"]*)"/) || [, ''])[1];
+check(prefix !== '', 'the library declares a preference prefix, got ' + JSON.stringify(prefix));
+
+// Every name the README puts in backticks that looks like one of this page's.
+const claimed = Array.from(new Set((readme.match(/`(relayBsk|bsk)[A-Za-z]+`/g) || [])
+	.map((m) => m.replace(/`/g, ''))));
+check(claimed.length === 8, 'the README names eight of them, got ' + claimed.length);
+
+// A name the code writes: a literal in the library, or the prefix with a suffix it builds on.
+const built = (read('relay/bsk_gear.ash').match(/prefix \+ "([A-Za-z]+)"/g) || [])
+	.map((m) => prefix + m.replace(/.*"([A-Za-z]+)"/, '$1'));
+const real = new Set(built.concat(
+	(lib.match(/string BSK_PREF_[A-Z]+ = "([^"]*)"/g) || [])
+		.map((m) => m.replace(/.*"([^"]*)"/, '$1'))));
+const wrong = claimed.filter((n) => !real.has(n));
+check(wrong.length === 0, 'and every one of them is a name the code writes'
+	+ (wrong.length ? ' -- not: ' + wrong.join(', ') : ''));
+
 // No pwd: the two siblings send one and neither reads it, and a fold should not write the
 // session's hash into the gCLI log.
 check(!/pwd/.test(js), 'the fold save sends no session hash');

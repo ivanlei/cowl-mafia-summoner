@@ -885,10 +885,17 @@ repository's arithmetic, which is the point of doing it that way.
 
 ### What it remembers
 
-`relayBskEquipmentScope`, `relayBskPriceLevel` and `relayBskMaxPrice` are this
-page's own copies of the maximizer's three; `relayBskHatrack` and
-`relayBskHammertime` are the two tickboxes. `relayBskHead`, `relayBskOutfit` and
-`relayBskResults` are which sections you left open.
+`bskEquipmentScope`, `bskPriceLevel` and `bskMaxPrice` are this page's own
+copies of the maximizer's three, and `bskHatrack` and `bskHammertime` are the
+two tickboxes — those five are written when you press *Apply*, and each is
+unset until you do, which is what makes it fall through to the maximizer's own.
+
+`relayBskHead`, `relayBskOutfit` and `relayBskResults` are which sections you
+left open. They carry the `relay` prefix the other two pages' folds do because
+they are the same kind of thing, written the same way: the browser posts them
+to `bsk_prefs.ash` as a section opens or shuts. The five above are the page's
+settings rather than the browser's, so they are not named for the relay at
+all.
 
 ## Checking it
 
