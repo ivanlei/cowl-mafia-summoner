@@ -135,6 +135,22 @@ check(mtPage.indexOf('\\"sv\\":') > 0 && mtPage.indexOf('\\"sl\\":') > 0,
 check(read('relay/mt.js').indexOf('smsPure.dropLiquid(') > 0,
 	'and the bar is the sibling page\u2019s own, not a second one');
 
+// --- the description is drawn here, not handed to a window ------------------------------------
+
+const script = read('relay/mt.js');
+// The game opens its descriptions in a bare 400x200 browser window. A popup blocker eats one
+// with no sign that anything was asked for, and on some setups it comes up behind the window
+// you are reading -- so this page draws the box itself and there is no window.open left in it.
+check(script.indexOf('window.open(') < 0, 'no description is handed to a browser window');
+// KoL's own page, as KoL serves it: nothing here retells what an item does, so nothing here can
+// fall behind what it actually does.
+check(script.indexOf("'/desc_item.php?whichitem=' + encodeURIComponent(") > 0,
+	'the contents come from KoL\u2019s own description page');
+check(script.indexOf("querySelector('#description')") > 0,
+	'and from the part of that page which is the description');
+// That page carries a script which resizes the window it expected to be in. There is no window.
+check(script.indexOf("querySelectorAll('script')") > 0, 'its own resize script is taken out');
+
 // --- the three files have to spell a token the same way ---------------------------------------
 
 // The trap this is here for: the page writes hr-fixed on a row, the tick carries

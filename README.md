@@ -726,7 +726,20 @@ are the two things worth knowing about an item you are deciding whether to
 steal, and clicking an item's icon is how you read it everywhere else in the
 game, so it does the same here — `desc_item.php` keyed by the item's *descid*,
 which is the only handle that is reliably the item (the prismatic beret alone
-wears 34 names, one of them a different real hat). The monster's name is a wiki
+wears 34 names, one of them a different real hat).
+
+The description is drawn **in a box this page puts up**, not in the bare
+400×200 window the game opens for one. That window is a second thing to find
+and close for every item you glance at, it comes up behind what you are reading
+on some setups, and a popup blocker eats it with no sign that anything was
+asked for — all of it in the way of a question ("what *is* this?") that a box
+beside the panel answers. The contents are the game's own markup, enchantments
+and picture and all, so nothing here can fall behind what an item actually
+does; only KoL's own window-resizing script comes off it. The box lands clear
+of the panel where the window has room for it, and where it has not, against
+the panel's right edge, which leaves the item names — the column you are
+comparing — in view. Answers are remembered once fetched, a failed one is not.
+Click the same picture again, click away, press Escape or scroll, and it goes. The monster's name is a wiki
 link at the top of the panel and **plain text in the main table**: a column of
 blue on 4,675 rows reads as a column of things to click, where the thing worth
 clicking is the row.

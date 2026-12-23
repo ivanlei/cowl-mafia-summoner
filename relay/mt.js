@@ -506,11 +506,139 @@ if (typeof document !== 'undefined' && document.getElementById('mt-body')) (func
 	 *
 	 * The relay server hands desc_item.php straight to KoL, so this is the real description,
 	 * enchantments and all, and not a second-hand copy of one. */
-	function descPopup(descid) {
-		window.open('/desc_item.php?whichitem=' + encodeURIComponent(descid), 'description',
-			'height=200,width=400,toolbar=no,location=no,directories=no,status=no,'
-			+ 'menubar=no,copyhistory=no,resizable=yes,scrollbars=yes');
-		return false;
+	/* THE ITEM'S DESCRIPTION, IN A BOX THIS PAGE DRAWS.
+	 *
+	 * The game opens these in a bare browser window, 400x200, with its own chrome and its own
+	 * place on the screen. That is a worse answer than it looks: it is a second window to find
+	 * and close for every item you glance at, it comes up behind the one you are reading on
+	 * some setups, and a popup blocker eats it with no sign that anything was asked for. The
+	 * reader wanted to know what the thing IS while deciding whether to steal it, which is a
+	 * question a box beside the icon answers and a new window interrupts.
+	 *
+	 * The contents are the game's own, not a retelling: desc_item.php as KoL serves it, with
+	 * its enchantments, its picture and its autosell exactly as written -- so nothing here can
+	 * fall behind what an item actually does. Only two things come off it. The <script> KoL
+	 * puts there resizes the window it expected to be in, and there is no such window. And the
+	 * page comes wrapped in a whole document, of which #description is the part that is the
+	 * description.
+	 *
+	 * Answers are kept once fetched. A reader comparing five drops on one monster will open
+	 * the same two or three repeatedly, and a description does not change under them. A failed
+	 * fetch is NOT kept, so a request that broke once gets another go rather than a permanent
+	 * blank. */
+	var described = {};
+	var descBox = null;
+	var descFor = null;
+
+	function descElement() {
+		if (descBox) return descBox;
+		descBox = document.createElement('div');
+		descBox.className = 'mt-desc-box';
+		descBox.hidden = true;
+		/* On the body rather than inside the panel: the panel scrolls and clips, and a box
+		 * anchored to an icon near its bottom edge would be cut in half by the thing it is
+		 * explaining. */
+		document.body.appendChild(descBox);
+		return descBox;
+	}
+
+	/* BESIDE THE PANEL, LEVEL WITH THE ICON.
+	 *
+	 * Not beside the icon, which is the obvious rule and the wrong one here. These icons are
+	 * in the first column of a table inside the panel, so a box hung off one covers the very
+	 * rows the reader is comparing -- they opened a description to weigh this drop against the
+	 * other four, and the box ate the other four. Clearing the panel entirely costs nothing:
+	 * the panel is 46em in a window usually far wider, and the room is sitting right there.
+	 *
+	 * So: outside the panel, on whichever side has room for the whole box, preferring the
+	 * right; level with the icon that asked for it, so the eye does not have to search for the
+	 * answer. Only when neither side fits -- a narrow window, where the panel is most of it --
+	 * does it fall back to the ordinary rule of beside the icon, since a box half off the
+	 * screen is worse than one over the table.
+	 *
+	 * position:fixed, so all of this is in viewport coordinates and no scroll offset comes
+	 * into it. For the same reason the box closes on a scroll rather than trying to chase one. */
+	function placeDesc(box, icon) {
+		var at = icon.getBoundingClientRect();
+		var panel = box.ownerDocument.querySelector('.sms-modal-box');
+		var w = box.offsetWidth;
+		var h = box.offsetHeight;
+		var gap = 8;
+		var left;
+		if (panel) {
+			var outside = panel.getBoundingClientRect();
+			if (outside.right + gap + w <= window.innerWidth - gap) left = outside.right + gap;
+			else if (outside.left - gap - w >= gap) left = outside.left - gap - w;
+		}
+		if (left === undefined) {
+			/* No room on either side -- a window only a little wider than the panel, which at
+			 * 1024 is already the case. Then it goes over the panel, pushed as far right as
+			 * it will go: the item NAMES are the left column, and they are what a reader is
+			 * comparing, so the columns worth covering are the numbers. Beside the icon, the
+			 * other obvious fallback, covers the names instead and is the one arrangement
+			 * that makes the box useless for the job it was opened for. */
+			if (panel) {
+				left = panel.getBoundingClientRect().right - gap - w;
+			} else {
+				left = at.right + gap;
+				if (left + w > window.innerWidth - gap) left = at.left - gap - w;
+			}
+		}
+		if (left < gap) left = gap;
+		var top = at.top;
+		if (top + h > window.innerHeight - gap) top = window.innerHeight - gap - h;
+		if (top < gap) top = gap;
+		box.style.left = Math.round(left) + 'px';
+		box.style.top = Math.round(top) + 'px';
+	}
+
+	function hideDesc() {
+		if (!descBox || descBox.hidden) return;
+		descBox.hidden = true;
+		descBox.innerHTML = '';
+		descFor = null;
+	}
+
+	function fillDesc(icon, descid, html) {
+		/* The reader may have moved on while this was in the air -- clicked another icon, or
+		 * closed the box. Answering the question they are no longer asking would replace what
+		 * they are reading with something they asked for two clicks ago. */
+		if (descFor !== descid) return;
+		var box = descElement();
+		box.innerHTML = html
+			|| '<p class="sms-none">KoL would not say what this one is.</p>';
+		box.hidden = false;
+		placeDesc(box, icon);
+	}
+
+	function showDesc(icon, descid) {
+		/* The same icon twice is a reader putting the box away. */
+		if (descFor === descid && descBox && !descBox.hidden) { hideDesc(); return; }
+		descFor = descid;
+		var url = '/desc_item.php?whichitem=' + encodeURIComponent(descid);
+		if (described[url] !== undefined) { fillDesc(icon, descid, described[url]); return; }
+
+		var request = new XMLHttpRequest();
+		request.open('GET', url, true);
+		request.onreadystatechange = function () {
+			if (request.readyState !== 4) return;
+			var html = '';
+			if (request.status === 200) {
+				var page = document.createElement('div');
+				page.innerHTML = request.responseText;
+				var found = page.querySelector('#description');
+				if (found) {
+					var scripts = found.querySelectorAll('script');
+					for (var i = 0; i < scripts.length; i++) {
+						scripts[i].parentNode.removeChild(scripts[i]);
+					}
+					html = found.innerHTML;
+				}
+			}
+			if (html) described[url] = html;
+			fillDesc(icon, descid, html);
+		};
+		request.send(null);
 	}
 
 	/* The monster's whole menu, including the half a cat cannot take.
@@ -638,12 +766,14 @@ if (typeof document !== 'undefined' && document.getElementById('mt-body')) (func
 			? 'Nowhere you can walk to \u2014 a summon is the only way to meet it.'
 			: 'Nowhere, and no summon reaches it \u2014 there is no way to put this one in'
 				+ ' front of you at all.'));
+		hideDesc();
 		modalBody.innerHTML = out.join('');
 		modal.hidden = false;
 		document.getElementById('mt-close').focus();
 	}
 
 	function closePanel() {
+		hideDesc();
 		modal.hidden = true;
 		modalBody.innerHTML = '';
 	}
@@ -669,13 +799,32 @@ if (typeof document !== 'undefined' && document.getElementById('mt-body')) (func
 		var a = e.target.closest ? e.target.closest('.mt-desc') : null;
 		if (!a) return;
 		e.preventDefault();
-		descPopup(a.getAttribute('data-desc'));
+		e.stopPropagation();
+		showDesc(a, a.getAttribute('data-desc'));
 	});
+
+	/* A description goes away on anything that is not it: a click elsewhere, Escape, a scroll
+	 * (it is placed in viewport coordinates and does not chase one), the panel closing under
+	 * it, or the panel being rewritten for another monster. The icon that opened it is the one
+	 * click outside the box that must NOT close it -- the opening tap is also a click on the
+	 * page, and without this the box would shut in the same gesture that asked for it, which
+	 * is why the handler above stops the event here. */
+	document.addEventListener('click', function (e) {
+		if (!descBox || descBox.hidden) return;
+		if (descBox.contains(e.target)) return;
+		hideDesc();
+	}, false);
+	window.addEventListener('scroll', hideDesc, true);
 
 	document.getElementById('mt-close').addEventListener('click', closePanel);
 	document.getElementById('mt-modal-back').addEventListener('click', closePanel);
 	document.addEventListener('keydown', function (e) {
-		if (e.key === 'Escape' && !modal.hidden) closePanel();
+		if (e.key !== 'Escape') return;
+		/* One layer at a time. With a description up, Escape is a reader putting that away,
+		 * not the panel they opened it from -- closing both would make them click the row
+		 * again to get back where they were. */
+		if (descBox && !descBox.hidden) { hideDesc(); return; }
+		if (!modal.hidden) closePanel();
 	});
 
 	Array.prototype.forEach.call(document.querySelectorAll('.sms-th'), function (th) {

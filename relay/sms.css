@@ -419,6 +419,34 @@ body {
 /* The item's picture is a link to KoL's description, so it says so when the pointer is on it.
    No underline and no colour: the picture IS the affordance, the same as everywhere in KoL. */
 #mt-modal-body .sms-drops .mt-desc { display: block; cursor: pointer; }
+
+/* The item's description, drawn here rather than in the bare 400x200 window KoL opens for one.
+   On the body and position:fixed, so the panel -- which scrolls and clips -- cannot cut off a
+   box anchored to an icon near its edge, and so the coordinates mt.js works out are the
+   viewport's. The contents are KoL's own markup: it brings its own <b>, <font> and picture, so
+   almost nothing is styled here beyond the box around it.
+   Above the panel's own z-index, since it is raised FROM the panel. */
+.mt-desc-box {
+	position: fixed;
+	z-index: 40;
+	max-width: 22em;
+	max-height: 60vh;
+	overflow: auto;
+	padding: 8px 10px;
+	background: var(--sms-page);
+	color: var(--sms-ink);
+	border: 1px solid var(--sms-rule);
+	border-radius: 4px;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
+	font-size: 13px;
+	line-height: 1.35;
+}
+.mt-desc-box[hidden] { display: none; }
+/* KoL centres the whole description and gives the picture a fixed size; both are right in its
+   own window and in this box. Its blank lines are <br> pairs, which at this width read as gaps
+   rather than paragraphs -- hence no margin of ours on top of them. */
+.mt-desc-box img { max-width: 100%; }
+.mt-desc-box p { margin: 0; }
 /* Working, not the answer -- the price each and the Long run figure beside it. Dimmer, so the eye
  * lands on Likely while the multiplication behind it stays readable. */
 .sms-drops .sms-aside { color: var(--sms-note); }
