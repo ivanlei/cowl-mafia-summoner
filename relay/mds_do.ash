@@ -124,6 +124,22 @@ string mdsRemove(string mood, string type, string name) {
 		// the line is taken as the action and nothing has to be escaped.
 		// unconditional triggers carry no name, and the empty field between the
 		// commas is how EditMoodCommand expects that said.
+		//
+		// THE ACTION GOES BACK VERBATIM, CARET AND ALL. mood_list() hands over
+		// MoodTrigger.getAction(), and for a cast that string carries a display
+		// suffix mafia appends itself (MoodTrigger.java:97): the action comes
+		// out as "cast 1 empathy of the newt ^ Empathy", not as the command you
+		// would type. Feeding that back looks wrong and is not: both places that
+		// read an action truncate at the first " ^ " -- MoodTrigger.java:81 when
+		// the trigger command is parsed, MoodManager.java:562 when the action is
+		// run -- so the suffix is stripped on the way in and re-added on the way
+		// out, and the round trip is stable. Observed as well as read: removing
+		// the middle of three triggers put the other two back byte-for-byte
+		// identical in KoLmafia's own moods file.
+		//
+		// So do not "clean" this string. Trimming the caret here would be a
+		// change that looks tidier, tests the same, and quietly makes the page's
+		// put-back differ from what mafia wrote.
 		string command = "trigger " + t.type + ", " + t.name + ", " + t.action;
 		bad = mdsRun(command);
 		if (bad != "") {
