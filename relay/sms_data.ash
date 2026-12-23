@@ -162,6 +162,13 @@ record smsMon {
 	// its own would be "Removed Areas", a root, and 264 rows wide -- exactly the coarseness
 	// smsZonePlaces exists to avoid -- so it is a flag instead.
 	boolean retired;
+	// One of the 14 the game marks ULTRARARE. No route reaches one -- every one of them is
+	// NOCOPY, and mafia reads NOCOPY as NOWISH too (MonsterData's noWish is
+	// "NOWISH || boss || noCopy" unless an explicit WISH overrides) -- so Summon my Summoner
+	// carries none of them and never reads this field. Burgle my Beagle does: a cat burglar
+	// robs whatever you walked into, and whether it can rob THESE is the page's least
+	// believable claim, so it needs to be a tick of its own there.
+	boolean ultraRare;
 	int samples;      // 0 unlocked, >0 still needed, -1 the bank has never been read
 };
 
@@ -909,18 +916,28 @@ boolean smsCanSword(monster mon) {
 
 // --- the catalogue ----------------------------------------------------------------------------
 
-// Every monster some route can reach, with everything the page shows about it.
+// Every monster this project knows about, with everything its pages show about it.
 //
-// The gate is copyable OR wishable, because those are not the same set. A fax
+// The summoning gate is copyable OR wishable, because those are not the same set. A fax
 // and the bank both need a copyable monster; a wish does not. Twenty-four
 // monsters carry mafia's explicit WISH attribute while being NOCOPY -- the Deck
 // of Every Card's lot, Vicious Easel, Beer Batter and the rest -- and gating on
 // copyable alone left every one of them off a page about summoning, which is
 // the one place somebody would look for them.
 //
-// The ~900 that are neither still get no row: no route here reaches them, and a
+// The ~900 that are neither get no row there: no route reaches them, and a
 // row that says no three times explains nothing.
-smsMon [int] smsCatalogue() {
+//
+//
+// `everyMonster` is the whole difference between them. Summon my Summoner asks about summoning,
+// so a monster no route reaches has nothing to say and gets no row. Burgle my Beagle asks what a
+// Cat Burglar could take, and a heist works on whatever you last fought -- so the 206 monsters
+// you can only walk into belong on it, and so, uncomfortably, do the 14 ultra-rares.
+//
+// A parameter rather than two functions, because everything after the gate is identical and a
+// second copy of nine hundred lines is how the two pages would come to disagree about what a
+// monster drops.
+smsMon [int] smsCatalogue(boolean everyMonster) {
 	smsMon [int] all;
 
 	boolean [monster, string] zones;
@@ -961,7 +978,7 @@ smsMon [int] smsCatalogue() {
 	}
 
 	foreach mon in $monsters[] {
-		if (!mon.copyable && !mon.wishable) continue;
+		if (!everyMonster && !mon.copyable && !mon.wishable) continue;
 		// Twelve of the 1,449 copyable monsters have no id of their own -- the four
 		// Elfbot variants, the Slime Tube's five forms, the ancient protector
 		// spirit, the intelligent alien, the darkness while you cannot see. They are
@@ -978,6 +995,10 @@ smsMon [int] smsCatalogue() {
 		row.phylum = mon.phylum.to_string();
 		row.element = mon.attack_element.to_string();
 		row.boss = mon.boss;
+		// The attribute string as KoLmafia stores it, matched on a padded word rather than on a
+		// bare substring: nothing else in it contains ULTRARARE today, and a flag read by
+		// substring is a flag that goes wrong the first time an attribute is added that does.
+		row.ultraRare = (" " + mon.attributes + " ").contains_text(" ULTRARARE ");
 		row.copyable = mon.copyable;
 		row.canSword = smsCanSword(mon);
 		// mafia's answer is "not flagged NOWISH", which is how the game states it
@@ -1085,6 +1106,14 @@ smsMon [int] smsCatalogue() {
 		all[count(all)] = row;
 	}
 	return all;
+}
+
+// The summoning page's own catalogue, which is what this used to be and still is: every monster
+// some route reaches. Spelt as a delegate rather than left as the default of a single function
+// because ASH has no default arguments, and a caller that has to pass `false` to mean "the
+// ordinary thing" is a caller that will one day pass `true` by accident.
+smsMon [int] smsCatalogue() {
+	return smsCatalogue(false);
 }
 
 // --- reading the bank's own page --------------------------------------------------------------
