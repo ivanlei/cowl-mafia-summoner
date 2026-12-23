@@ -400,6 +400,25 @@ body {
 .sms-drops tfoot td:first-child { font-weight: normal; color: var(--sms-note); }
 .sms-drops img { width: 24px; height: 24px; object-fit: contain; display: block; }
 .sms-drop-rate { text-align: right; white-space: nowrap; }
+
+/* ---- the panel's drop table on Burgle my Beagle ------------------------------------------- */
+/* Eight columns rather than the sibling's ten, in a box of the same width, so there is width
+   left over -- and an auto table layout hands the slack to whichever column will take it. That
+   put an inch of air between Rate, Meat each and Sold/wk while the verdict column was squeezed
+   down to one word a line, which then set the height of every row beside it.
+   The item's name is the one thing on these rows that genuinely wants more room, so it takes
+   all of the slack and every other column sits at the width of its own contents. */
+#bmb-modal-body .sms-drops th:nth-child(2),
+#bmb-modal-body .sms-drops td:nth-child(2) { width: 100%; }
+/* Three characters, and never wrapped: the whole point of shortening the answers. */
+#bmb-modal-body .sms-drops .bmb-take-col { text-align: right; white-space: nowrap; }
+/* The flag words on a line of their own under the name rather than flowing on after it. A row
+   is then the two lines it needs -- name, then what qualifies the name -- instead of three
+   whenever a name happens to be long enough to push them over. */
+#bmb-modal-body .sms-drops .sms-drop-words { display: block; }
+/* The item's picture is a link to KoL's description, so it says so when the pointer is on it.
+   No underline and no colour: the picture IS the affordance, the same as everywhere in KoL. */
+#bmb-modal-body .sms-drops .bmb-desc { display: block; cursor: pointer; }
 /* Working, not the answer -- the price each and the Long run figure beside it. Dimmer, so the eye
  * lands on Likely while the multiplication behind it stays readable. */
 .sms-drops .sms-aside { color: var(--sms-note); }

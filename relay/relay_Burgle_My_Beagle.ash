@@ -21,7 +21,12 @@ import "relay/bmb_data.ash";
 // wrong lands on a search instead of a red link.
 string bmbWiki(smsMon mon) {
 	string looking = mon.mon.wiki_name == "" ? mon.name : mon.mon.wiki_name;
-	return "https://wiki.kingdomofloathing.com/index.php?go=Go&amp;search=" + looking.url_encode();
+	// A plain & here, not &amp;. This is a URL, not markup: whoever writes it into HTML escapes
+	// it there, once. Baking the entity in looked right in the row -- which puts it straight
+	// into an href -- and was wrong in the popup, where the script escapes what it is given and
+	// the browser then read the parameter as "amp;search". The wiki got go=Go and no search
+	// term at all, which looks like a working link right up until you follow one.
+	return "https://wiki.kingdomofloathing.com/index.php?go=Go&search=" + looking.url_encode();
 }
 
 // --- what a row says about itself ------------------------------------------------------------------
@@ -97,6 +102,41 @@ string bmbMonSearch(smsMon mon) {
 
 // --- the panel's facts -----------------------------------------------------------------------------
 
+// What each doubt means, in the words the tick beside it uses. The marker on a row carries all
+// of its own, joined, so a reader can see what the row is leaning on without opening anything.
+string bmbDoubtWords(string token) {
+	switch (token) {
+	case "hr-fixed":
+		return "a fixed-rate gear drop \u2014 the wiki neither allows these nor forbids them";
+	case "hr-pp":
+		return "pickpocket-only \u2014 Hugs and Kisses cannot take it, and a heist is only"
+			+ " known to be a superset of that";
+	case "hr-quest":
+		return "a quest item \u2014 \u201cmost quest items cannot be stolen\u201d, with"
+			+ " exceptions";
+	case "hr-cond":
+		return "conditional \u2014 stealable only while its condition holds, which this page"
+			+ " cannot see";
+	case "hr-nopp":
+		return "not pickpocketable \u2014 the wiki leaves out \u201cnearly everything\u201d"
+			+ " from the Sea, not everything";
+	case "hr-ultrarare":
+		return "an ultra-rare monster \u2014 nothing forbids it and nothing confirms it";
+	}
+	return token;
+}
+
+string bmbWhyTitle(string doubts) {
+	buffer t;
+	t.append("This row assumes: ");
+	foreach i, token in doubts.split_string(" ") {
+		if (i > 0) t.append("; ");
+		t.append(bmbDoubtWords(token));
+	}
+	t.append(".");
+	return t.to_string();
+}
+
 // One monster, for the panel. Parsed only when a row is opened, which is why 1,674 of them can
 // sit in the page at once.
 //
@@ -150,6 +190,11 @@ string bmbMonJson(smsMon mon) {
 		wrote = wrote + 1;
 		j.append("{\"n\":\"" + smsJson(smsPlain(d.thing.to_string())) + "\"");
 		j.append(",\"img\":\"" + smsJson(d.thing.image) + "\"");
+		// The descid, not the item id: KoL's own description popup is keyed by it, and an
+		// item's NAME is not its identity either -- the prismatic beret alone wears 34 of
+		// them, one of which is a different real hat. This is the only handle that always
+		// opens the right description.
+		j.append(",\"di\":\"" + smsJson(d.thing.descid) + "\"");
 		// Two decimals, as the sibling writes it and for the same reason: no drop in
 		// KoLmafia's data has a third, and printing 0.3 beside a figure worked out from 0.33
 		// is the page disagreeing with itself about its own richest rows.
@@ -175,7 +220,13 @@ string bmbMonJson(smsMon mon) {
 		// half of it, because "why is the Chest of the Bonerdagon not on this page" is a
 		// question the page should answer rather than leave to silence.
 		j.append(",\"take\":" + (bmbCanEverTake(mon, d) ? "1" : "0"));
-		j.append(",\"h\":\"" + smsJson(bmbDoubts(mon, d)) + "\"");
+		string doubts = bmbDoubts(mon, d);
+		j.append(",\"h\":\"" + smsJson(doubts) + "\"");
+		// The doubts in words, written here rather than rebuilt in the browser: the panel marks
+		// such a drop with the same ? the row does, and the two have to say the same thing. The
+		// alternative was bmbDoubtWords spelt a second time in JavaScript, which is a pair of
+		// wordings that agree on the day they are written and not for long after.
+		if (doubts != "") j.append(",\"hw\":\"" + smsJson(bmbWhyTitle(doubts)) + "\"");
 		j.append(",\"q\":" + (d.thing.quest ? "1" : "0") + "}");
 	}
 	j.append("]}");
@@ -191,41 +242,6 @@ string bmbZoneCell(smsMon mon) {
 	string first = mon.zones[0];
 	if (count(mon.zones) == 1) return smsAttr(first);
 	return smsAttr(first) + " <span class='sms-more'>+" + (count(mon.zones) - 1) + "</span>";
-}
-
-// What each doubt means, in the words the tick beside it uses. The marker on a row carries all
-// of its own, joined, so a reader can see what the row is leaning on without opening anything.
-string bmbDoubtWords(string token) {
-	switch (token) {
-	case "hr-fixed":
-		return "a fixed-rate gear drop \u2014 the wiki neither allows these nor forbids them";
-	case "hr-pp":
-		return "pickpocket-only \u2014 Hugs and Kisses cannot take it, and a heist is only"
-			+ " known to be a superset of that";
-	case "hr-quest":
-		return "a quest item \u2014 \u201cmost quest items cannot be stolen\u201d, with"
-			+ " exceptions";
-	case "hr-cond":
-		return "conditional \u2014 stealable only while its condition holds, which this page"
-			+ " cannot see";
-	case "hr-nopp":
-		return "not pickpocketable \u2014 the wiki leaves out \u201cnearly everything\u201d"
-			+ " from the Sea, not everything";
-	case "hr-ultrarare":
-		return "an ultra-rare monster \u2014 nothing forbids it and nothing confirms it";
-	}
-	return token;
-}
-
-string bmbWhyTitle(string doubts) {
-	buffer t;
-	t.append("This row assumes: ");
-	foreach i, token in doubts.split_string(" ") {
-		if (i > 0) t.append("; ");
-		t.append(bmbDoubtWords(token));
-	}
-	t.append(".");
-	return t.to_string();
 }
 
 // A row is a drop. Its monster's facts are not in it -- they are in the catalogue block at the
@@ -254,8 +270,11 @@ void bmbRowOut(buffer out, bmbRow row, smsMon mon, string monFacets, string monS
 			+ "'>?</span>");
 	}
 	out.append("</td>");
-	out.append("<td class='sms-name'><a class='sms-wiki' target='_blank' rel='noreferrer'"
-		+ " href='" + bmbWiki(mon) + "'>" + smsAttr(mon.name) + "</a></td>");
+	// The name in plain text. A whole column of blue on 4,675 rows reads as a column of
+	// things to click, and the one worth clicking is the row itself -- which opens the panel,
+	// where the name IS the wiki link. One link per monster, at the point where a reader has
+	// already said they want to know more about this one.
+	out.append("<td class='sms-name'>" + smsAttr(mon.name) + "</td>");
 	out.append("<td class='sms-zone'>" + bmbZoneCell(mon) + "</td>");
 	// The four numbers are written empty and filled by the script before the first paint: every
 	// one of them depends on the reader's +item, heists or price source, and the server has no

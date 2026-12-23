@@ -496,6 +496,23 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 				: '<span class="sms-none">&mdash;</span>') + '</td>';
 	}
 
+	/* KoL's own item description, in KoL's own little window.
+	 *
+	 * The game opens these with descitem(descid), a function its pages define and this one
+	 * does not have, so the window is opened here the same way the game opens it: the same
+	 * address, the same name, so a second picture reuses the one window rather than littering
+	 * the screen, and the game's own size. Keyed by the descid rather than the item id or the
+	 * name -- see the page's own comment where it writes the field.
+	 *
+	 * The relay server hands desc_item.php straight to KoL, so this is the real description,
+	 * enchantments and all, and not a second-hand copy of one. */
+	function descPopup(descid) {
+		window.open('/desc_item.php?whichitem=' + encodeURIComponent(descid), 'description',
+			'height=200,width=400,toolbar=no,location=no,directories=no,status=no,'
+			+ 'menubar=no,copyhistory=no,resizable=yes,scrollbars=yes');
+		return false;
+	}
+
 	/* The monster's whole menu, including the half a cat cannot take.
 	 *
 	 * The greyed-out rows are the point of showing all of them: "why is this item not on the
@@ -512,25 +529,57 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 			+ '<th class="sms-num">Rate</th><th class="sms-num">Meat each</th>'
 			+ (volume ? '<th class="sms-num">Sold/wk</th>'
 				+ '<th class="sms-num">Last sold</th>' : '')
-			+ '<th class="sms-num">Fights saved</th><th>A cat can take it</th>'
+			/* "Can take", not "A cat can take it": in the width this column gets, the long
+			 * version wrapped to five lines of one word each and set the height of every row
+			 * underneath it. The answers below are one mark wide now, and a heading has to be
+			 * no wider than what it heads. */
+			+ '<th class="sms-num">Fights saved</th>'
+			+ '<th class="bmb-take-col" title="Whether a heist can take this one.">Can take</th>'
 			+ '</tr></thead><tbody>');
 		mon.d.forEach(function (d) {
 			var chance = bmbPure.heistChance(d.fg, d.r, opt.item);
 			var price = opt.source === 'mafia' ? (d.pm === undefined ? d.p : d.pm) : d.p;
 			var saved = chance === null ? null : bmbPure.turnsSaved(chance, d.ea || 1);
+			/* One mark each, with the sentence behind it in a title.
+			 *
+			 * This column read "only if you say so" and "no -- an accordion steal", which in
+			 * the width it gets wrapped to four lines of one word, and every row in the panel
+			 * stood as tall as the longest of them. The reasons have not gone anywhere; they
+			 * are where the reason for everything else on this page already is.
+			 *
+			 * The ? is deliberately the SAME mark the row in the table carries, and it says
+			 * the same sentence, because the page writes that sentence once -- server-side,
+			 * next to the rule it is about -- rather than once here and once there. */
 			var why;
 			if (!d.take) {
-				why = '<span class="sms-none">no &mdash; '
-					+ (d.fg === 'a' ? 'an accordion steal' : 'a boss drops it') + '</span>';
+				why = '<span class="sms-none" title="'
+					+ (d.fg === 'a'
+						? 'An accordion steal, which a heist does not reach.'
+						: 'A boss drops it, and the wiki rules those out outright.')
+					+ '">no</span>';
 			} else if (d.h === '') {
-				why = '<span class="sms-yes">yes</span>';
+				why = '<span class="sms-yes" title="A heist takes this by a rule the wiki'
+					+ ' states outright.">yes</span>';
 			} else {
-				why = '<span class="sms-part">only if you say so</span>';
+				why = '<span class="bmb-why" title="' + esc(d.hw || '') + '">?</span>';
 			}
+			/* The picture opens KoL's description, the name opens the wiki: the two things a
+			 * reader wants to know about an item they are deciding whether to steal, and the
+			 * two places that answer them. The picture is the game's own handle for the first
+			 * -- clicking an item's icon is how you read it everywhere else in KoL -- so it
+			 * does here what it does there. */
 			out.push('<tr' + (d.n === chosen ? ' class="bmb-chosen"' : '') + '>'
-				+ '<td class="sms-pic"><img src="/images/itemimages/' + esc(d.img)
-				+ '" alt="" loading="lazy" class="sms-img"></td>'
-				+ '<td>' + esc(d.n)
+				+ '<td class="sms-pic">'
+				+ (d.di
+					? '<a href="#" class="bmb-desc" data-desc="' + esc(d.di)
+						+ '" title="What KoL says about it">'
+					: '')
+				+ '<img src="/images/itemimages/' + esc(d.img)
+				+ '" alt="" loading="lazy" class="sms-img">'
+				+ (d.di ? '</a>' : '')
+				+ '</td>'
+				+ '<td><a class="sms-wiki" target="_blank" rel="noreferrer" href="'
+				+ esc(smsPure.wikiHref(d.n)) + '">' + esc(d.n) + '</a>'
 				+ (d.w === '' ? '' : ' <span class="sms-drop-words">' + esc(d.w) + '</span>')
 				+ (d.es ? ' <span class="sms-plus">&times;' + esc(d.es) + '</span>' : '')
 				+ (d.q ? ' <span class="sms-quest">quest</span>' : '')
@@ -545,7 +594,7 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 				+ '<td class="sms-num">' + (saved === null
 					? '<span class="sms-none">&mdash;</span>'
 					: esc(bmbPure.savedText(saved))) + '</td>'
-				+ '<td>' + why + '</td></tr>');
+				+ '<td class="bmb-take-col">' + why + '</td></tr>');
 		});
 		out.push('</tbody></table>');
 		return out.join('');
@@ -614,6 +663,15 @@ if (typeof document !== 'undefined' && document.getElementById('bmb-body')) (fun
 		e.preventDefault();
 		openPanel(tr);
 	});
+	/* Delegated, because the panel's contents are rewritten on every open -- a listener bound
+	 * to a picture would be bound to a picture that no longer exists. */
+	modalBody.addEventListener('click', function (e) {
+		var a = e.target.closest ? e.target.closest('.bmb-desc') : null;
+		if (!a) return;
+		e.preventDefault();
+		descPopup(a.getAttribute('data-desc'));
+	});
+
 	document.getElementById('bmb-close').addEventListener('click', closePanel);
 	document.getElementById('bmb-modal-back').addEventListener('click', closePanel);
 	document.addEventListener('keydown', function (e) {

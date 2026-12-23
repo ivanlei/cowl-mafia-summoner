@@ -713,6 +713,24 @@ no row for the item at all, which is nobody *counting* rather than nobody
 buying. Both columns disappear on KoLmafia's prices, which know no volumes —
 an empty pair of columns would be a question rather than an answer.
 
+**Every row of that table is three characters in its last column** — `yes`, `?`
+or `no` — with the sentence behind it in a title. It read "only if you say so"
+and "no — an accordion steal" until the width those words got wrapped them to
+four lines of one word each, and every row beside them stood as tall. The `?`
+is deliberately the same mark the main table's rows carry, saying the same
+sentence, because the page writes that sentence once, server-side, next to the
+rule it is about.
+
+**The picture opens KoL's own description, and the name opens the wiki.** Those
+are the two things worth knowing about an item you are deciding whether to
+steal, and clicking an item's icon is how you read it everywhere else in the
+game, so it does the same here — `desc_item.php` keyed by the item's *descid*,
+which is the only handle that is reliably the item (the prismatic beret alone
+wears 34 names, one of them a different real hat). The monster's name is a wiki
+link at the top of the panel and **plain text in the main table**: a column of
+blue on 4,675 rows reads as a column of things to click, where the thing worth
+clicking is the row.
+
 ### Population
 
 Every monster with an id, not only the summonable ones — a cat works on whatever
