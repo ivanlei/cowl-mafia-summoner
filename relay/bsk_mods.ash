@@ -842,3 +842,20 @@ string bskEffectsBoxes(int [effect] effects) {
 	if (boxes == "" && notes.to_string() == "") return "";
 	return "<span class=\"bsk-mods-run\">" + notes.to_string() + boxes + "</span>";
 }
+
+// The same boxes, running on from what precedes them instead of taking a line.
+//
+// A row's lead is one line of text that happens to hold modifier boxes, so a
+// prose box taking a line of its own there breaks the lead in half. Inline, the
+// prose reads as one more item in the list and gets the comma every other pair
+// of modifiers has. The boxes themselves stay nowrap, so a wrap still lands
+// between modifiers wherever it can.
+//
+// A SWAP OF THE WRAPPER'S CLASS, not a second renderer: what differs is three
+// rules in the stylesheet, and anything more would be two ways of drawing the
+// same boxes that have to be kept agreeing.
+string bskInline(string boxes) {
+	if (boxes == "") return "";
+	return boxes.replace_string("class=\"bsk-mods-run\"",
+		"class=\"bsk-mods-run bsk-mods-inline\"");
+}
