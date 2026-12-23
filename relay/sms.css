@@ -441,3 +441,46 @@ body {
  * fought the stripe lost on every second row. */
 .sms-drops tr.bmb-chosen td:first-child { border-left: 3px solid var(--sms-big); }
 .sms-drops tr.bmb-chosen td { font-weight: bold; }
+
+/* Burgle my Beagle's table lays its columns out itself.
+ *
+ * Eight columns of which three are prose and four are Meat, and left to size themselves they
+ * came out 1,144px wide inside a 986px page -- Monster taking 331 and Item, the column the page
+ * is ABOUT, squeezed to 140 -- with the two columns a reader came for scrolled off the right
+ * edge. The sibling page's nine columns fit because seven of them are two words or a tick; this
+ * one's are item names and nine-figure numbers, and the browser's own guess at that is wrong in
+ * the one direction that matters.
+ *
+ * So: fixed layout and a share for each, which also makes every row the same shape and stops the
+ * column edges shifting as a filter changes what is in them. Percentages rather than pixels so
+ * it still fills a narrower window, and anywhere for the one thing fixed layout gives up -- a
+ * long unbroken name would otherwise run out over its neighbour. */
+#bmb .sms-table { table-layout: fixed; }
+#bmb .sms-table th:nth-child(1), #bmb .sms-table td:nth-child(1) { width: 4%; }
+#bmb .sms-table th:nth-child(2), #bmb .sms-table td:nth-child(2) { width: 23%; }
+#bmb .sms-table th:nth-child(3), #bmb .sms-table td:nth-child(3) { width: 19%; }
+#bmb .sms-table th:nth-child(4), #bmb .sms-table td:nth-child(4) { width: 13%; }
+#bmb .sms-table th:nth-child(5), #bmb .sms-table td:nth-child(5) { width: 6%; }
+#bmb .sms-table th:nth-child(6), #bmb .sms-table td:nth-child(6) { width: 10%; }
+#bmb .sms-table th:nth-child(7), #bmb .sms-table td:nth-child(7) { width: 11%; }
+#bmb .sms-table th:nth-child(8), #bmb .sms-table td:nth-child(8) { width: 14%; }
+#bmb .sms-table td { overflow-wrap: anywhere; }
+/* The figures stay on one line: a Meat column you cannot line up is a Meat column you cannot
+ * compare, and "170,000,000,000" broken across two lines is worse than a column one pixel wide
+ * enough. */
+#bmb .sms-table td.sms-num, #bmb .sms-table th.sms-num { overflow-wrap: normal; }
+/* Where it lives WRAPS here rather than ending in an ellipsis.
+ *
+ * The shared rule clips it to one line, which is right next door where the column is 232px wide
+ * and clipping is rare. In 128px it hid the end of most of them -- "Through the Spa...", "The
+ * Bubblin' Cald..." -- and a column whose job is to say where a monster is, saying most of
+ * where, is worse than one that takes a second line. It costs nothing: every row is already as
+ * tall as its item picture, and two lines of 13px text fit inside that.
+ *
+ * max-width is reset too, or the shared 22em would beat the share set above. */
+#bmb .sms-table td.sms-zone {
+	white-space: normal;
+	overflow: visible;
+	text-overflow: clip;
+	max-width: none;
+}
