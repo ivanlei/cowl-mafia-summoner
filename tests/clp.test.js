@@ -179,6 +179,14 @@ check(js.indexOf('smsDescribe.wire(root)') >= 0, 'and the script wires the descr
 // THE NAME IS A WIKI LINK, and the icon beside it is the description: two links on a row
 // answering two different questions. Pinned together, because losing one and keeping the other
 // is the failure that looks fine -- every row still has a blue link in it.
+// THE SHARED RUN STYLE. A modifier run is 12px and unbold wherever one is drawn; left to
+// inherit, this one came out 16px bold -- .sms-name is bold and the run sits in that same cell
+// -- so every row's modifiers were drawn at exactly the size and weight of its own name.
+check(/<div class='sms-mods clp-does'/.test(page),
+	"the row's modifiers ride the shared .sms-mods run");
+check(/<div class='sms-mods clp-does clp-silent'/.test(page),
+	'and so does the note on the rows KoLmafia has nothing for');
+
 check(/<td class='sms-name'><a class='sms-wiki'/.test(page),
 	'the name cell opens with the wiki anchor');
 check(page.indexOf('smsWikiSearch(name)') >= 0,

@@ -197,6 +197,63 @@ void main() {
 	check(count(smsBoxesFor($item[candy cane]).split_string("sms-mods-run")) - 1 == 1,
 		"and an item with only one piece to show is still one run");
 
+	// --- the effect an item grants is named, not boxed --------------------------------------
+	//
+	// KoLmafia hands "Effect" and "Effect Duration" over as two ordinary modifiers, and two
+	// grey boxes is what they used to get: "Effect Sugar Rush, Duration 100" reading as two
+	// more numbers among the stats. Pinned from both ends, because the half that is easy to
+	// lose is the removal: an effect drawn properly AND still boxed is a row saying it twice.
+
+	check(stick.contains_text("sms-m-eff"),
+		"an item that grants an effect names it rather than boxing it");
+	check(!stick.contains_text(">Effect<") && !stick.contains_text(">Duration<"),
+		"and the pair KoLmafia states it as does not also stay behind as boxes");
+	check(stick.contains_text("sms-turns"),
+		"the duration rides smsTurns, the one shape a turn count takes anywhere here");
+	check(stick.contains_text("class=\"sms-wiki\""),
+		"and the effect's name is a link to it, as an effect's name is on every other page");
+
+	// NOT BOLD, unlike Beret Busking's: there the effect IS the row, here the row is an item
+	// whose own name is already a bold link one line above it.
+	check(!stick.contains_text("<b><a class=\"sms-wiki\""),
+		"the effect's name does not compete with the item's own");
+
+	// AN "Effect Duration" WITH NO "Effect" STAYS A BOX. Nine items in KoLmafia carry one, and
+	// they are the ones that grant nothing: the thyme jelly donut extends an effect you already
+	// have. Dropping the pair unconditionally would silently eat the only number those rows say.
+	string donut = smsBoxesFor($item[thyme jelly donut]);
+	check(donut.contains_text(">Duration<"),
+		"an item with a duration and no effect to name keeps the number KoLmafia recorded");
+	check(!donut.contains_text("sms-m-eff"),
+		"and names no effect, because KoLmafia does not know which one it will be");
+
+	// --- taking named modifiers back out of an evaluated string ----------------------------
+
+	string evm = "Muscle: +5, Effect: \"Sugar Rush\", Effect Duration: 100, Moxie: +3";
+	check(smsEvmWithout(evm, $strings[Effect, Effect Duration])
+			== "Muscle: +5, Moxie: +3",
+		"dropping modifiers puts the rest back exactly as KoLmafia wrote it");
+	check(smsEvmWithout(evm, $strings[Muscle]) == " Effect: \"Sugar Rush\", Effect Duration: 100, Moxie: +3",
+		"and dropping the first leaves a leading space, which smsReadMod trims");
+	// AN EMPTY `boolean [string]`, not `$strings[]`: the empty plural constant does not mean
+	// "none of them". It is the same trap as `$items[]`, which enumerates every item in the
+	// game, and here it does not even compile -- "Can't enumerate all strings".
+	boolean [string] nothing;
+	check(smsEvmWithout(evm, nothing) == evm, "dropping nothing changes nothing");
+	check(smsEvmWithout("", $strings[Effect]) == "", "and nothing at all stays nothing");
+
+	// A QUOTED VALUE CAN HOLD A COMMA -- smsSplitMods exists for exactly that.
+	//
+	// THE CASE HAD TO BE CHOSEN WITH CARE. Simply holding commas does not test anything here:
+	// joining on a comma is the exact inverse of splitting on one, so a naive split that tears
+	// a quoted value into three pieces puts all three back and the output is identical. It is
+	// only when a DROPPED NAME also appears inside the quotes that the two part company -- the
+	// naive split reads " Muscle: +5" as a modifier of its own and eats it out of the middle
+	// of somebody else's value. Injected, that is exactly what this catches.
+	check(smsEvmWithout("Familiar Effect: \"atk, Muscle: +5, cap 25\", Moxie: +3", $strings[Muscle])
+			== "Familiar Effect: \"atk, Muscle: +5, cap 25\", Moxie: +3",
+		"a name inside a quoted value is part of that value, not a modifier to drop");
+
 	// --- a consumable's quality -----------------------------------------------------------
 	//
 	// One real candy per tier, found by asking KoLmafia which candies carry a quality at all: of

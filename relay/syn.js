@@ -526,7 +526,12 @@ if (typeof document !== 'undefined' && document.getElementById('syn')) (function
 		a.setAttribute('referrerpolicy', 'no-referrer');
 		a.innerHTML = entry.name;
 		name.appendChild(a);
-		var mods = el('div', 'syn-mods');
+		/* THE SHARED RUN STYLE, not a size of its own. A modifier run is 12px and unbold
+		 * wherever one is drawn, which is what keeps the candy's name the heading of its
+		 * row: left to inherit, the run came out 16px and the effect it grants was drawn
+		 * at exactly the size and colour of the candy above it. syn-mods keeps only this
+		 * page's own spacing and its wrapping rule. */
+		var mods = el('div', 'sms-mods syn-mods');
 		if (entry.boxes) mods.innerHTML = entry.boxes;
 		else mods.appendChild(el('span', 'syn-nothing', 'nothing of its own'));
 		name.appendChild(mods);

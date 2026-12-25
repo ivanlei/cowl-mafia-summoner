@@ -925,7 +925,6 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 
 /* How many turns of it this busk hands you. Quiet, because it is the same number on most
  * rows and the name is what is being read. */
-.bsk-turns { color: var(--sms-note); }
 
 /* Already active: still shown, because a busk that re-ups it is still a busk, but it is
  * not what you are shopping for. */
@@ -939,7 +938,11 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 	box-shadow: inset 3px 0 0 var(--bsk-star-edge);
 }
 
-.sms-mods { font-size: 12px; line-height: 1.35; }
+/* WEIGHT RESET ON PURPOSE. A run often sits inside something bold -- .sms-name is bold, and an
+ * item row puts its modifiers straight under the name in that same cell -- and a run that
+ * inherits the heading's weight stops being a run and becomes more heading. What is bold inside
+ * a run is .sms-m-num and nothing else, which is the whole point of marking the numbers. */
+.sms-mods { font-size: 12px; line-height: 1.35; font-weight: normal; }
 
 /* --- A modifier as a box ----------------------------------------------------------- */
 
@@ -956,6 +959,19 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
  * two busks is scanning. A value that is prose -- the name of a skill an effect grants --
  * would read as shouting, so smsModIsNumber decides this and not the markup. */
 .sms-m-num { font-weight: bold; }
+
+/* THE EFFECT AN ITEM GRANTS, which is not a modifier even though KoLmafia hands it over as two
+ * of them. It gets the name-then-turns shape instead of two grey boxes, so it reads as the one
+ * thing on the row that HAS a wiki page and a length, and so the boxes after it are visibly its
+ * own rather than the item's. It still takes the run's comma, because inside the run it is one
+ * more item in a list. No nowrap: an effect name is words and may wrap, while "(100)" holds
+ * together on its own. */
+.sms-m-eff:not(:last-child)::after { content: ","; }
+.sms-m + .sms-m-eff, .sms-m-eff + .sms-m { margin-left: 4px; }
+
+/* A turn count, wherever one is drawn. .bsk-turns is the name Beret Busking gave this before
+ * there was a shared one; both ride the same rule rather than two that can drift apart. */
+.sms-turns, .bsk-turns { color: var(--sms-note); }
 
 /* AN EFFECT'S PROSE, where a modifier cannot say what it does -- "Regenerate 10-20 HP per
  * Adventure", a familiar that occasionally pays attention. Written by smsProseBox as a flag
