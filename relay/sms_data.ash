@@ -37,6 +37,12 @@ string SMS_PREF_ITEM = "smsItemBonus";
 string SMS_PREF_KILLS = "smsKills";
 string SMS_PREF_COND = "smsConditional";
 string SMS_PREF_SOURCE = "smsPriceSource";
+// Sweet Synthesis's two. Its own names rather than the ones above, because the pages remember
+// different things: a tick on Summon my Summoner names a place or a flag, and a tick here names a
+// kind of candy or a property its effect carries, so one shared preference would have each page
+// opening under the other's ticks.
+string SYN_PREF_TICKS = "synFilterTicks";
+string SYN_PREF_SORT = "synSort";
 
 // The ticked filters as the preference holds them: the tokens, separated by single spaces, which
 // is the shape a row's own data-f already carries. Parsed here rather than where it is used, so
@@ -66,6 +72,28 @@ string smsTicked(boolean [string] picked, string token) {
 string smsCleanTicks(string raw) {
 	if (raw == "" || raw.length() > 2000) return "";
 	matcher m = create_matcher("^[a-z0-9 -]+$", raw);
+	return m.find() ? raw : "";
+}
+
+// Which column a table is sorted by, as the preference holds it: a column's own name, or "cat-"
+// and a property key, then ":asc" or ":desc".
+//
+// ONE ALPHABET WITH THE TICKS ABOVE, hyphens and no dots, which is why the page writing this had
+// its tokens rewritten rather than carried across as they were. smsCleanTicks allows [a-z0-9 -]
+// because the ticks are space-joined into one preference; a token spelled "c.item" would have been
+// refused by that function and silently stored as nothing, and a reader would have seen a page that
+// forgets its filters with no error anywhere to explain it.
+//
+// CHECKED BY SHAPE, NOT BY VOCABULARY, and that is the deliberate half of it. Listing the valid
+// column and property names here would mean this file knowing Sweet Synthesis's categories, and a
+// page that gained a thirteenth property would be writing a token its own settings endpoint
+// refused. The shape is what a preference actually needs guarding against -- a newline would be a
+// second line in a one-line-per-preference file, and a space would read as a tick separator -- and
+// a token naming a column that has since gone simply matches nothing, so the page opens under its
+// default sort. That is a harmless wrong answer where a corrupt settings file is not.
+string smsCleanSort(string raw) {
+	if (raw == "" || raw.length() > 100) return "";
+	matcher m = create_matcher("^(cat-)?[a-z]+:(asc|desc)$", raw);
 	return m.find() ? raw : "";
 }
 
@@ -235,6 +263,14 @@ string smsJson(string raw) {
 		// means no future name can end the block and empty the whole table.
 		.replace_string("<", "\\u003c")
 		.to_string();
+}
+
+// smsJson() escapes the contents and NOTHING ELSE, which has now caught two pages out -- a field
+// written as `"name":` + smsJson(x) is valid-looking JSON that parses as far as the first string
+// and then stops, and the page says only that it could not read its own data. So the quoted form
+// is its own function, and a caller that wants a JSON string wants this one.
+string smsJsonText(string value) {
+	return "\"" + smsJson(value) + "\"";
 }
 
 // A name fit for a CSS class or a filter's value: lower case, with everything

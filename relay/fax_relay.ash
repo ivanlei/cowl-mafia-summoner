@@ -29,7 +29,7 @@ import <sms_data.ash>
 // left raw in a script element ends the script early. JSON.parse turns the
 // escape back, so what reaches the bot is unchanged.
 string faxJson(string value) {
-	return "\"" + smsJson(value) + "\"";
+	return smsJsonText(value);
 }
 
 // Whether the machine will take a fax right now, and what is already in hand.
