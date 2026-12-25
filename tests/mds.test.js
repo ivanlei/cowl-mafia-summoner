@@ -19,7 +19,7 @@ const path = require('path');
 const here = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(here, f), 'utf8');
 
-const page = read('relay/relay_Moods_New.ash');
+const page = read('relay/relay_Moods.ash');
 const lib = read('relay/mds_relay.ash');
 const doer = read('relay/mds_do.ash');
 const js = read('relay/mds.js');

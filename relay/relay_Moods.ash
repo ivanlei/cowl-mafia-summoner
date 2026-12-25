@@ -1,8 +1,10 @@
-// relay_Moods_New.ash -- KoLmafia's moods, on a page of its own.
+// relay_Moods.ash -- KoLmafia's moods, on a page of its own.
 //
-// KoLmafia lists any relay/relay_<Name>.ash in the relay browser's top menu, so
-// this arrives as "Moods New", beside the older page of the same job while the
-// two can be read against each other. The "_New" goes when that is done.
+// KoLmafia lists any relay/relay_<Name>.ash in the relay browser's top menu
+// with the underscores read as spaces, so THE FILENAME IS THE PAGE'S NAME. It
+// was "_New" while a page of this name was still installed from elsewhere --
+// every project installs into one relay folder, so two files cannot share a
+// name -- and took this one when that page was retired.
 //
 // What it is for. A mood is the list of triggers KoLmafia runs between
 // adventures to keep your buffs up, and the only two places to see or change

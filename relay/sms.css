@@ -1302,7 +1302,7 @@ select.smscombo-source {
 
 /* THE ONE THING ON THIS PAGE THAT MUST NOT BE READ PAST: the current mood was moved to draw
  * the page and did not come back, so KoLmafia will act on the wrong one between every
- * adventure from here. Loud on purpose — see the note in relay_Moods_New.ash. Not colour
+ * adventure from here. Loud on purpose — see the note in relay_Moods.ash. Not colour
  * alone: the left edge and the weight carry it too. */
 .mds-alarm {
 	background: var(--sms-panel);

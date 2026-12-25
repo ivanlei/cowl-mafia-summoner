@@ -792,7 +792,7 @@ const MANUEL_KEYS = ['n', 'img', 'ph', 'el', 'atk', 'def', 'hp', 'init', 'ml', '
 
 	const emitted = new Set();
 	['relay/relay_Beret_Busking.ash', 'relay/bsk_relay.ash', 'relay/bsk_do.ash', 'relay/bsk.js',
-		'relay/relay_Moods_New.ash', 'relay/mds.js'].forEach(function (f) {
+		'relay/relay_Moods.ash', 'relay/mds.js'].forEach(function (f) {
 		let src;
 		try { src = read(f); } catch (e) { return; }   /* a page not written yet is not a failure */
 		(src.match(/['"][^'"]*sms-fold[^'"]*['"]/g) || []).forEach(function (lit) {

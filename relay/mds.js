@@ -1,6 +1,6 @@
 /* mds.js -- the four buttons on the Moods page, and the line that answers them.
  *
- * The page is drawn by relay_Moods_New.ash; nothing here draws anything. Every button posts to
+ * The page is drawn by relay_Moods.ash; nothing here draws anything. Every button posts to
  * mds_do.ash, which runs the CLI command and hands back {ok, error, note}, and the page is then
  * reloaded -- because a change to a mood changes what every other row says about it (which
  * effects it keeps, what it costs, which spells are still offerable) and re-deriving all of that
