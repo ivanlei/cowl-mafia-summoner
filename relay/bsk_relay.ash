@@ -40,7 +40,7 @@
 // with this page's own copy of its three controls.
 
 import "relay/bsk_gear.ash";
-import "relay/bsk_mods.ash";
+import "relay/sms_mods.ash";
 
 // --- Settings ---------------------------------------------------------------
 
@@ -506,8 +506,8 @@ string bskEffectTitle(int [effect] effects) {
 	boolean first = true;
 	foreach e, turns in effects {
 		if (!first) out.append("&#10;");
-		out.append(bskName(e.to_string()) + " " + bskTurns(turns));
-		string mods = bskEffectModText(e, 0);
+		out.append(bskName(e.to_string()) + " " + smsTurns(turns));
+		string mods = smsEffectModText(e, 0);
 		if (mods != "") out.append(" &mdash; " + bskName(mods));
 		first = false;
 	}
@@ -538,7 +538,7 @@ string bskEffectLead(int [effect] effects) {
 	buffer out;
 	foreach e, turns in effects {
 		if (e == $effect[none]) continue;
-		out.append(bskModBoxesBare(string_modifier("Effect:" + e, "Evaluated Modifiers")));
+		out.append(smsModBoxesBare(string_modifier("Effect:" + e, "Evaluated Modifiers")));
 	}
 	if (out.to_string() == "") return "";
 	return "<span class=\"bsk-mods-run\">" + out.to_string() + "</span>";
@@ -593,9 +593,9 @@ string bskEffectHtml(effect e, int turns, boolean [string] notable, boolean fres
 	// carries the class.
 	out.append("<b><a class='sms-wiki' target='_blank' referrerpolicy='no-referrer' href='"
 		+ smsAttr(bskWiki(e.to_string())) + "'>" + bskName(e.to_string()) + "</a></b>");
-	out.append(" <span class='bsk-turns'>" + bskTurns(turns) + "</span>");
+	out.append(" <span class='bsk-turns'>" + smsTurns(turns) + "</span>");
 	if (have) out.append(" <span class='bsk-dim'>(active)</span>");
-	string boxes = bskEffectBoxes(e);
+	string boxes = smsEffectBoxes(e);
 	if (boxes != "") out.append("<div class='bsk-mods'>" + boxes + "</div>");
 	out.append("</span></div>");
 	return out.to_string();

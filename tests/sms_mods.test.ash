@@ -9,12 +9,12 @@
 // effect is looked up, so none of this depends on what the account knows or is wearing. Run
 // it from KoLmafia's CLI:
 //
-//     call scripts/bsk_mods.test.ash
+//     call scripts/sms_mods.test.ash
 //
 // It reads nothing and writes nothing, so it is safe to run inside the KoLmafia that is
 // playing the day.
 
-import "relay/bsk_mods.ash";
+import "relay/sms_mods.ash";
 
 int mods_failures = 0;
 
@@ -32,7 +32,7 @@ string sum(string a, string b) {
 	string [int] evms;
 	evms[0] = a;
 	evms[1] = b;
-	return bskSumMods(evms);
+	return smsSumMods(evms);
 }
 
 string sum3(string a, string b, string c) {
@@ -40,11 +40,11 @@ string sum3(string a, string b, string c) {
 	evms[0] = a;
 	evms[1] = b;
 	evms[2] = c;
-	return bskSumMods(evms);
+	return smsSumMods(evms);
 }
 
 void main() {
-	print("bsk mods:");
+	print("sms mods:");
 
 	// --- the ordinary case ----------------------------------------------------------------
 
@@ -86,7 +86,7 @@ void main() {
 
 	// THE SOURCES IN THE GAME ARE NEGATIVE, which is the whole shape of mafia's rule: the
 	// three -wt% sources do not stack, and the most negative applies. Tested with negative
-	// values because positive ones are not a case mafia handles -- see bskCombineMod.
+	// values because positive ones are not a case mafia handles -- see smsCombineMod.
 	check(sum("Familiar Weight Percent: -50", "Familiar Weight Percent: -25")
 		== "Familiar Weight Percent: -50",
 		"two familiar-weight penalties do not stack: the most negative applies");
@@ -129,32 +129,32 @@ void main() {
 		"but two different ones are both said, rather than one overwriting the other");
 
 	// The splitter has to respect quotes or a value holding a comma would come apart.
-	check(count(bskSplitMods("Effect: \"Thing, with a comma\", Item Drop: +20")) == 2,
+	check(count(smsSplitMods("Effect: \"Thing, with a comma\", Item Drop: +20")) == 2,
 		"a comma inside a quoted value does not split the string");
 
 	// --- empty input ---------------------------------------------------------------------------
 
 	string [int] none;
-	check(bskSumMods(none) == "", "nothing to sum comes to nothing");
+	check(smsSumMods(none) == "", "nothing to sum comes to nothing");
 	check(sum("", "Item Drop: +20") == "Item Drop: +20", "and an empty string contributes nothing");
 
 	// --- the prose an effect carries that no modifier states --------------------------------
 
-	check(bskNoteText("<b>Regenerate</b> 10-20 HP per Adventure")
+	check(smsNoteText("<b>Regenerate</b> 10-20 HP per Adventure")
 		== "Regenerate 10-20 HP per Adventure", "markup comes out of an effect's own words");
 
 	// THE CASE THAT IS EASY TO GET WRONG: a tag between two words with no space becomes a
 	// space, not nothing, or two words run together into one that is not a word.
-	check(bskNoteText("<b>Muscle</b>and Moxie") == "Muscle and Moxie",
+	check(smsNoteText("<b>Muscle</b>and Moxie") == "Muscle and Moxie",
 		"a tag between two words becomes the space it was standing in for");
-	check(bskNoteText("") == "", "and nothing stays nothing");
-	check(!bskProseBox("Regenerate 10-20 HP per Adventure", "").contains_text("bsk-m-v"),
+	check(smsNoteText("") == "", "and nothing stays nothing");
+	check(!smsProseBox("Regenerate 10-20 HP per Adventure", "").contains_text("bsk-m-v"),
 		"a prose box has no value slot, having no number to put in one");
-	check(bskProseBox("", "") == "", "and empty prose is no box at all");
+	check(smsProseBox("", "") == "", "and empty prose is no box at all");
 
 	if (mods_failures == 0) {
-		print("bsk mods: all checks passed", "green");
+		print("sms mods: all checks passed", "green");
 	} else {
-		print("bsk mods: " + mods_failures + " FAILED", "red");
+		print("sms mods: " + mods_failures + " FAILED", "red");
 	}
 }

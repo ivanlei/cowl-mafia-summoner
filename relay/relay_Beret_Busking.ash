@@ -362,7 +362,7 @@ void bskResults(buffer out, int cast, bskPiece [int] hats, bskPiece [int] pants,
 		// the ranking falls back to power.
 		if (wantHammer && !(effects contains $effect[Hammertime])) continue;
 
-		float amount = bskMagnitude(effects, want);
+		float amount = smsMagnitude(effects, want);
 		// Asked for a modifier, shown only the busks that give it. A row of zeroes
 		// is not an answer to "what gives me item drop".
 		if (want != $modifier[none] && amount <= 0.0) continue;
@@ -570,7 +570,7 @@ void main() {
 	boolean [effect] reachable;
 	foreach key, o in outfits foreach e in bskEffects(-key, cast) reachable[e] = true;
 
-	string [int] modifiers = bskCarriedModifiers(reachable);
+	string [int] modifiers = smsCarriedModifiers(reachable);
 
 	// A modifier picked from the list, or one named in the box; failing both,
 	// whatever the box says is treated as an effect name.
@@ -578,7 +578,7 @@ void main() {
 	string find = form_field("find");
 	boolean wantHammer = picked == BSK_HAMMER;
 	modifier want = wantHammer ? $modifier[none]
-		: (picked != "" ? bskModifierFor(picked) : bskModifierFor(find));
+		: (picked != "" ? smsModifierFor(picked) : smsModifierFor(find));
 
 	// Worth offering only when a busk could hand it to you and you have not got it
 	// already.
@@ -649,7 +649,7 @@ void main() {
 		bskOutfit [int] matching;
 		foreach key, o in outfits {
 			foreach e in bskEffects(-key, cast) {
-				if (bskEffectLabel(e).to_lower_case().contains_text(wanted)) {
+				if (smsEffectLabel(e).to_lower_case().contains_text(wanted)) {
 					matching[key] = o;
 					break;
 				}

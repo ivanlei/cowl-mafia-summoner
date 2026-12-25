@@ -940,11 +940,11 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 .bsk-m-flag .bsk-m-l { font-style: italic; }
 /* WHAT IS BOLD IS WHAT THE EYE HUNTS FOR: the numbers, which is what a reader comparing
  * two busks is scanning. A value that is prose -- the name of a skill an effect grants --
- * would read as shouting, so bskModIsNumber decides this and not the markup. */
+ * would read as shouting, so smsModIsNumber decides this and not the markup. */
 .bsk-m-num { font-weight: bold; }
 
 /* AN EFFECT'S PROSE, where a modifier cannot say what it does -- "Regenerate 10-20 HP per
- * Adventure", a familiar that occasionally pays attention. Written by bskProseBox as a flag
+ * Adventure", a familiar that occasionally pays attention. Written by smsProseBox as a flag
  * box, so it arrives wearing .bsk-m and has to undo all three things that makes it: it takes
  * the line rather than sitting in the run, it wraps rather than running off the edge, and it
  * drops the comma, which would read as separating it from a list it is not part of. The box
@@ -963,7 +963,7 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
  * taking the line breaks the lead in half. Inline it reads as one more item in the list, and
  * takes the comma and the gap every other pair of modifiers has — the block rule above zeroes
  * the margin on whatever follows a prose box, because there the box ended the line, and left
- * inline that would put the comma and the next label touching. Written by bskInline, which
+ * inline that would put the comma and the next label touching. Written by smsInline, which
  * swaps the wrapper's class rather than drawing the boxes a second way. */
 .bsk-mods-inline .bsk-m-prose {
 	display: inline;

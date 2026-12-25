@@ -139,30 +139,30 @@ void checkHammer() {
 // with ", " and also writes ", " inside a quoted value, so split_string(evm,
 // ", ") turns one modifier into three on every effect that carries one.
 void checkSplit() {
-	string [int] plain = bskSplitMods("Meat Drop: +200, Item Drop: +50");
+	string [int] plain = smsSplitMods("Meat Drop: +200, Item Drop: +50");
 	check(count(plain) == 2, "two modifiers split into two, got " + count(plain));
 
-	string [int] quoted = bskSplitMods(
+	string [int] quoted = smsSplitMods(
 		"Meat Drop: +200, Familiar Effect: \"atk, MP regen, cap 25\", Item Drop: +50");
 	check(count(quoted) == 3,
 		"a quoted value holding commas stays one modifier, got " + count(quoted));
 	check(quoted[1].contains_text("cap 25"),
 		"and keeps all of it, got " + quoted[1]);
 
-	check(count(bskSplitMods("")) == 0, "an effect with no modifiers splits into nothing");
-	check(count(bskSplitMods("Lasts Until Rollover")) == 1, "and one with one into one");
+	check(count(smsSplitMods("")) == 0, "an effect with no modifiers splits into nothing");
+	check(count(smsSplitMods("Lasts Until Rollover")) == 1, "and one with one into one");
 }
 
-// A FLAG HAS NO VALUE, which is the distinction bskMod exists for: a reader that
+// A FLAG HAS NO VALUE, which is the distinction smsMod exists for: a reader that
 // treated "Lasts Until Rollover" as a name with an empty value would print it
 // with a trailing space and sort it as a zero.
 void checkRead() {
-	bskMod m = bskReadMod(" Meat Drop: +200");
+	smsMod m = smsReadMod(" Meat Drop: +200");
 	check(m.name == "Meat Drop", "the leading space the separator leaves is trimmed, got '" + m.name + "'");
 	check(m.value == "+200", "and the value's own space too, got '" + m.value + "'");
 	check(!m.flag, "a modifier with a colon is not a flag");
 
-	bskMod f = bskReadMod("Lasts Until Rollover");
+	smsMod f = smsReadMod("Lasts Until Rollover");
 	check(f.name == "Lasts Until Rollover", "a flag keeps its whole name");
 	check(f.value == "", "and has no value");
 	check(f.flag, "and says so");
@@ -172,58 +172,58 @@ void checkRead() {
 // that guard every string-valued modifier would read as a zero and vanish from
 // the line.
 void checkZero() {
-	check(bskModIsZero(bskReadMod("Meat Drop: 0")), "a plain zero is a zero");
-	check(!bskModIsZero(bskReadMod("Meat Drop: +200")), "a real number is not");
-	check(!bskModIsZero(bskReadMod("Familiar Effect: \"atk, cap 25\"")),
+	check(smsModIsZero(smsReadMod("Meat Drop: 0")), "a plain zero is a zero");
+	check(!smsModIsZero(smsReadMod("Meat Drop: +200")), "a real number is not");
+	check(!smsModIsZero(smsReadMod("Familiar Effect: \"atk, cap 25\"")),
 		"a quoted value is not a zero, whatever to_float makes of it");
-	check(!bskModIsZero(bskReadMod("HP / MP Regen Min: 3/5")),
+	check(!smsModIsZero(smsReadMod("HP / MP Regen Min: 3/5")),
 		"nor is a pair of numbers with a slash between them");
-	check(!bskModIsZero(bskReadMod("Lasts Until Rollover")), "nor is a flag");
+	check(!smsModIsZero(smsReadMod("Lasts Until Rollover")), "nor is a flag");
 }
 
 void checkNoise() {
-	check(bskModIsNoise("Wiki Name"), "the wiki name says nothing about playing it");
-	check(bskModIsNoise("Familiar Effect"), "nor does the familiar line");
-	check(!bskModIsNoise("Meat Drop"), "and a real modifier is not noise");
+	check(smsModIsNoise("Wiki Name"), "the wiki name says nothing about playing it");
+	check(smsModIsNoise("Familiar Effect"), "nor does the familiar line");
+	check(!smsModIsNoise("Meat Drop"), "and a real modifier is not noise");
 	// BooleanModifier has no "Hardcore Only" and nothing in modifiers.txt writes
 	// one, so a case for it would be dead code -- this pins that it is absent on
 	// purpose rather than forgotten.
-	check(bskModIsNoise("Softcore Only"), "the one that exists is dropped");
-	check(!bskModIsNoise("Hardcore Only"), "and the one that does not is not pretended into existence");
+	check(smsModIsNoise("Softcore Only"), "the one that exists is dropped");
+	check(!smsModIsNoise("Hardcore Only"), "and the one that does not is not pretended into existence");
 }
 
 void checkModText() {
-	string line = bskModText("Meat Drop: +200, Wiki Name: whatever, Item Drop: +50", 0);
+	string line = smsModText("Meat Drop: +200, Wiki Name: whatever, Item Drop: +50", 0);
 	check(line == "Meat +200, Item +50",
 		"noise is dropped and names are shortened, got '" + line + "'");
 
-	string capped = bskModText("Muscle: +10, Moxie: +10, Mysticality: +10, Item Drop: +50", 2);
+	string capped = smsModText("Muscle: +10, Moxie: +10, Mysticality: +10, Item Drop: +50", 2);
 	check(capped == "Mus +10, Mox +10, ...",
 		"a cap says there is more rather than running off the end, got '" + capped + "'");
 
-	check(bskModText("", 0) == "", "nothing in, nothing out");
-	check(bskModText("Lasts Until Rollover", 0) == "Rollover",
-		"a flag is named and given no value, got '" + bskModText("Lasts Until Rollover", 0) + "'");
+	check(smsModText("", 0) == "", "nothing in, nothing out");
+	check(smsModText("Lasts Until Rollover", 0) == "Rollover",
+		"a flag is named and given no value, got '" + smsModText("Lasts Until Rollover", 0) + "'");
 }
 
 // "Meat" matches five of KoLmafia's modifiers, so this PICKS rather than
 // guesses. Exact wins; then the shortest that starts with what you typed; then
 // the shortest that merely contains it.
 void checkModifierFor() {
-	check(bskModifierFor("") == $modifier[none], "an empty search is no modifier at all");
-	check(bskModifierFor("Meat Drop").to_string() == "Meat Drop",
-		"an exact name wins, got " + bskModifierFor("Meat Drop"));
-	check(bskModifierFor("meat drop").to_string() == "Meat Drop",
-		"and case does not matter, got " + bskModifierFor("meat drop"));
-	check(bskModifierFor("Meat").to_string() == "Meat Drop",
-		"the shortest that starts with it, over the longer ones, got " + bskModifierFor("Meat"));
-	check(bskModifierFor("qqqqq") == $modifier[none],
+	check(smsModifierFor("") == $modifier[none], "an empty search is no modifier at all");
+	check(smsModifierFor("Meat Drop").to_string() == "Meat Drop",
+		"an exact name wins, got " + smsModifierFor("Meat Drop"));
+	check(smsModifierFor("meat drop").to_string() == "Meat Drop",
+		"and case does not matter, got " + smsModifierFor("meat drop"));
+	check(smsModifierFor("Meat").to_string() == "Meat Drop",
+		"the shortest that starts with it, over the longer ones, got " + smsModifierFor("Meat"));
+	check(smsModifierFor("qqqqq") == $modifier[none],
 		"and a search that matches nothing is none, not a guess");
 
-	// THE CRASH bskNumeric EXISTS FOR. numeric_modifier by modifier value aborts
+	// THE CRASH smsNumeric EXISTS FOR. numeric_modifier by modifier value aborts
 	// the script on a non-numeric modifier, and in a relay script an abort is a
 	// bare 1-byte 404. The string overload answers 0.0 instead.
-	check(bskNumeric($effect[Stone-Faced], $modifier[none]) == 0.0,
+	check(smsNumeric($effect[Stone-Faced], $modifier[none]) == 0.0,
 		"asking for no modifier at all answers zero rather than aborting");
 }
 
@@ -461,46 +461,46 @@ void checkAsk() {
 // so only a value that reads as a number is bold. An effect that grants a skill
 // carries its NAME here, and prose in bold reads as shouting.
 void checkModNumber() {
-	check(bskModIsNumber("+200"), "a signed number is a number");
-	check(bskModIsNumber("200"), "and an unsigned one");
-	check(bskModIsNumber("+1,000"), "a thousands separator does not stop it being one");
-	check(bskModIsNumber("5-10"), "nor does a range, which is still a quantity");
-	check(bskModIsNumber("+50%"), "nor a percent sign");
-	check(!bskModIsNumber("Seal Clubber"), "a name is not a number");
-	check(!bskModIsNumber("Club 'Em Across the Battlefield"), "nor is a skill's name");
-	check(!bskModIsNumber(""), "nor is nothing at all");
+	check(smsModIsNumber("+200"), "a signed number is a number");
+	check(smsModIsNumber("200"), "and an unsigned one");
+	check(smsModIsNumber("+1,000"), "a thousands separator does not stop it being one");
+	check(smsModIsNumber("5-10"), "nor does a range, which is still a quantity");
+	check(smsModIsNumber("+50%"), "nor a percent sign");
+	check(!smsModIsNumber("Seal Clubber"), "a name is not a number");
+	check(!smsModIsNumber("Club 'Em Across the Battlefield"), "nor is a skill's name");
+	check(!smsModIsNumber(""), "nor is nothing at all");
 }
 
 void checkModElement() {
 	// The five elements are matched by PREFIX, which catches Damage, Resistance
 	// and Spell Damage for each without naming all fifteen.
-	check(bskModElement("Hot Damage") == "hot", "an element is read off the front of the name");
-	check(bskModElement("Hot Resistance") == "hot", "whichever of its three shapes it is");
-	check(bskModElement("Sleaze Spell Damage") == "sleaze", "including the spell one");
-	check(bskModElement("Meat Drop") == "meat", "Meat has its own colour");
-	check(bskModElement("Booze Drop") == "item", "and the drop family shares one");
-	check(bskModElement("Muscle Percent") == "stat", "as do the stats");
-	check(bskModElement("Maximum HP / MP") == "hpmp", "and HP with MP");
-	check(bskModElement("All Resistance") == "prismatic", "all five at once is prismatic");
-	check(bskModElement("Adventures") == "", "and a modifier in no family has no colour");
+	check(smsModElement("Hot Damage") == "hot", "an element is read off the front of the name");
+	check(smsModElement("Hot Resistance") == "hot", "whichever of its three shapes it is");
+	check(smsModElement("Sleaze Spell Damage") == "sleaze", "including the spell one");
+	check(smsModElement("Meat Drop") == "meat", "Meat has its own colour");
+	check(smsModElement("Booze Drop") == "item", "and the drop family shares one");
+	check(smsModElement("Muscle Percent") == "stat", "as do the stats");
+	check(smsModElement("Maximum HP / MP") == "hpmp", "and HP with MP");
+	check(smsModElement("All Resistance") == "prismatic", "all five at once is prismatic");
+	check(smsModElement("Adventures") == "", "and a modifier in no family has no colour");
 }
 
 // A MODIFIER'S NAME AND VALUE ARE DATA, NOT MARKUP: KoLmafia hands back whatever
 // KoL put there, and the legendary weapons keep a whole styled span in theirs.
 void checkModBox() {
-	string box = bskModBox("Meat", "+200", "meat", false);
+	string box = smsModBox("Meat", "+200", "meat", false);
 	check(box.contains_text("bsk-m-meat"), "the family is a class on the box");
 	check(box.contains_text("bsk-m-num"), "and a numeric value is marked bold");
 	check(box.contains_text("+200"), "and the value is in it, got " + box);
 
-	string named = bskModBox("Grants", "Seal Clubber", "", false);
+	string named = smsModBox("Grants", "Seal Clubber", "", false);
 	check(!named.contains_text("bsk-m-num"), "a name is not marked bold");
 
-	string flag = bskModBox("Rollover", "", "", true);
+	string flag = smsModBox("Rollover", "", "", true);
 	check(flag.contains_text("bsk-m-flag"), "a flag says so");
 	check(!flag.contains_text("bsk-m-v"), "and carries no value");
 
-	check(bskModBox("a<b>", "c&d", "", false).contains_text("&lt;b&gt;"),
+	check(smsModBox("a<b>", "c&d", "", false).contains_text("&lt;b&gt;"),
 		"markup in a name is escaped rather than drawn");
 }
 
@@ -508,40 +508,40 @@ void checkModBox() {
 // saying one fact is three times the width for the same information -- but
 // Muscle +20 beside Moxie +10 is two different facts and stays two boxes.
 void checkModFolds() {
-	string trio = bskModBoxes("Muscle: +20, Mysticality: +20, Moxie: +20");
+	string trio = smsModBoxes("Muscle: +20, Mysticality: +20, Moxie: +20");
 	check(trio.contains_text("All Attr"), "three equal stats fold into one, got " + trio);
 	check(!trio.contains_text("Mys"), "and the three they replace are gone");
 
-	string uneven = bskModBoxes("Muscle: +20, Mysticality: +20, Moxie: +10");
+	string uneven = smsModBoxes("Muscle: +20, Mysticality: +20, Moxie: +10");
 	check(!uneven.contains_text("All Attr"), "three unequal stats do not fold");
 	check(uneven.contains_text("Mox"), "and all three are still named");
 
-	string partial = bskModBoxes("Muscle: +20, Mysticality: +20");
+	string partial = smsModBoxes("Muscle: +20, Mysticality: +20");
 	check(!partial.contains_text("All Attr"), "nor do two of the three");
 
-	string pct = bskModBoxes("Muscle Percent: +50, Mysticality Percent: +50, Moxie Percent: +50");
+	string pct = smsModBoxes("Muscle Percent: +50, Mysticality Percent: +50, Moxie Percent: +50");
 	check(pct.contains_text("All Attr"), "the percentage trio folds too");
 
-	string res = bskModBoxes("Hot Resistance: +3, Cold Resistance: +3, Spooky Resistance: +3,"
+	string res = smsModBoxes("Hot Resistance: +3, Cold Resistance: +3, Spooky Resistance: +3,"
 		+ " Stench Resistance: +3, Sleaze Resistance: +3");
 	check(res.contains_text("All Res"), "five equal resistances fold, got " + res);
 	check(!res.contains_text("Spooky Res"), "and the five they replace are gone");
 
-	string fourOf = bskModBoxes("Hot Resistance: +3, Cold Resistance: +3, Spooky Resistance: +3,"
+	string fourOf = smsModBoxes("Hot Resistance: +3, Cold Resistance: +3, Spooky Resistance: +3,"
 		+ " Stench Resistance: +3");
 	check(!fourOf.contains_text("All Res"), "four of the five do not");
 
 	// A FOLD GOES WHERE THE FIRST OF THE THINGS IT REPLACES WAS, so the order of
 	// the rest of the line is undisturbed.
-	string ordered = bskModBoxes("Item Drop: +50, Muscle: +20, Mysticality: +20, Moxie: +20,"
+	string ordered = smsModBoxes("Item Drop: +50, Muscle: +20, Mysticality: +20, Moxie: +20,"
 		+ " Meat Drop: +100");
 	check(ordered.index_of("Item") < ordered.index_of("All Attr"),
 		"the fold lands where the trio started, not at the end");
 	check(ordered.index_of("All Attr") < ordered.index_of("Meat"),
 		"and what followed the trio still follows the fold");
 
-	check(bskModBoxes("") == "", "no modifiers draw no boxes");
-	check(bskModBoxes("Wiki Name: whatever") == "",
+	check(smsModBoxes("") == "", "no modifiers draw no boxes");
+	check(smsModBoxes("Wiki Name: whatever") == "",
 		"and neither does a string of nothing but noise");
 }
 
@@ -549,31 +549,31 @@ void checkModFolds() {
 // states "Item Drop: +10" and "Weapon Damage Percent: +50" with no sign, so a
 // bare +10 lands beside a +5 that really is five points of Mysticality.
 void checkModPercent() {
-	string pct = bskModBoxes("Weapon Damage Percent: +50");
+	string pct = smsModBoxes("Weapon Damage Percent: +50");
 	check(pct.contains_text("+50%"), "a Percent modifier's value carries the sign, got " + pct);
 	check(!pct.contains_text("Percent"), "and the word comes off the label");
 
-	check(bskModBoxes("Item Drop: +10").contains_text("+10%"),
+	check(smsModBoxes("Item Drop: +10").contains_text("+10%"),
 		"a Drop is a percentage too, which KoLmafia does not say");
-	check(!bskModBoxes("Maximum HP: +20").contains_text("%"),
+	check(!smsModBoxes("Maximum HP: +20").contains_text("%"),
 		"and a flat number is not");
 
 	// The fold has to carry it: "All Attr +50" where the three were percentages
 	// says half the fact.
-	string trio = bskModBoxes("Muscle Percent: +50, Mysticality Percent: +50,"
+	string trio = smsModBoxes("Muscle Percent: +50, Mysticality Percent: +50,"
 		+ " Moxie Percent: +50");
 	check(trio.contains_text("All Attr"), "the percentage trio still folds");
 	check(trio.contains_text("+50%"), "and the fold keeps the sign, got " + trio);
 
 	// FOLDED ON THE NAME KoLMAFIA GAVE, not the shortened one: "Muscle Percent"
 	// and "Muscle" shorten to the same label and are not the same modifier.
-	string mixed = bskModBoxes("Muscle: +20, Mysticality Percent: +20, Moxie: +20");
+	string mixed = smsModBoxes("Muscle: +20, Mysticality Percent: +20, Moxie: +20");
 	check(!mixed.contains_text("All Attr"),
 		"two flat stats and one percentage are not three of a kind, got " + mixed);
 
 	// A quoted value is a name -- the skill an effect grants -- worth saying but
 	// not worth the quotes.
-	string named = bskModBoxes("Skill: \"Blend\"");
+	string named = smsModBoxes("Skill: \"Blend\"");
 	check(named.contains_text("Blend"), "a quoted value is kept, got " + named);
 	check(!named.contains_text("&quot;"), "with its quotes off");
 	check(!named.contains_text("bsk-m-num"), "and is not bold, being prose");
