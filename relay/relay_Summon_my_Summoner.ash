@@ -225,7 +225,7 @@ void smsRow(buffer out, int at, smsMon row) {
 
 	out.append("<td class='sms-pic'><img src='/images/adventureimages/" + smsAttr(row.image)
 		+ "' alt='' loading='lazy' class='sms-img'></td>");
-	out.append("<td class='sms-name'><a class='sms-wiki' target='_blank' rel='noreferrer'"
+	out.append("<td class='sms-name'><a class='sms-wiki' target='_blank' referrerpolicy='no-referrer'"
 		+ " href='" + smsAttr(smsWiki(row)) + "'>" + smsAttr(row.name) + "</a></td>");
 	out.append("<td class='sms-zone'>" + smsZoneCell(row) + "</td>");
 	// Written empty and filled by the script before the first paint, because their two inputs

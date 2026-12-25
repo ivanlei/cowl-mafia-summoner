@@ -476,7 +476,7 @@ string bskPieceHtml(bskPiece p) {
 		+ (p.it.image == "" ? "blank.gif" : p.it.image) + "' alt='' class='sms-img'>"
 		+ "</a></span>");
 	out.append("<span class='bsk-piece-what'>");
-	out.append("<b><a class='sms-wiki' target='_blank' rel='noreferrer' href='"
+	out.append("<b><a class='sms-wiki' target='_blank' referrerpolicy='no-referrer' href='"
 		+ smsAttr(bskWiki(p.it.to_string())) + "'>" + bskName(p.it.to_string()) + "</a></b>");
 	out.append(" <span class='bsk-dim'>" + p.power + "</span>");
 	out.append("<div class='bsk-where'>");
@@ -591,7 +591,7 @@ string bskEffectHtml(effect e, int turns, boolean [string] notable, boolean fres
 	// NO STAR CHARACTER. A notable effect is marked by the cell it is in being
 	// filled rather than by a character in front of its name; the row already
 	// carries the class.
-	out.append("<b><a class='sms-wiki' target='_blank' rel='noreferrer' href='"
+	out.append("<b><a class='sms-wiki' target='_blank' referrerpolicy='no-referrer' href='"
 		+ smsAttr(bskWiki(e.to_string())) + "'>" + bskName(e.to_string()) + "</a></b>");
 	out.append(" <span class='bsk-turns'>" + bskTurns(turns) + "</span>");
 	if (have) out.append(" <span class='bsk-dim'>(active)</span>");

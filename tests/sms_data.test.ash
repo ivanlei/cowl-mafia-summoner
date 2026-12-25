@@ -44,6 +44,18 @@ void main() {
 	check(smsJson("two\nlines") == "two\\nlines", "a newline is escaped rather than left raw");
 	check(smsJson("beanbat") == "beanbat", "ordinary text is untouched");
 
+	// NOT A STYLE POINT, and no longer hypothetical. Both JSON blocks are written
+	// inside a <script> element, where a literal "</" ends the element early and
+	// takes the rest of the page's data with it -- and easyfax writes a real HTML
+	// comment into every one of its 467 names, so the Fax page carries "<!--" in
+	// hundreds of the commands it embeds. Escaping every "<" by its number is still
+	// valid JSON, and JSON.parse hands the bot back exactly the bytes it needs.
+	check(smsJson("Adventurer echo<!-- monsterid: 1595 -->")
+			== "Adventurer echo\\u003c!-- monsterid: 1595 -->",
+		"a tag opener is escaped by number, got " + smsJson("a<b"));
+	check(!smsJson("</script>").contains_text("</"),
+		"so nothing embedded can end the script element early");
+
 	check(smsSlug("The Haunted Billiards Room") == "the-haunted-billiards-room",
 		"a zone name slugs, got " + smsSlug("The Haunted Billiards Room"));
 	check(smsSlug("LT&T Office") == "lt-t-office", "punctuation collapses, got " + smsSlug("LT&T Office"));
@@ -301,7 +313,7 @@ void main() {
 	// --- a bot that writes the id in the command, and has real categories ---------------------
 
 	string [int] other = smsBotList("sms_onlyfax");
-	check(count(other) == 4, "4 entries resolve, got " + count(other));
+	check(count(other) == 5, "all 5 rows resolve to an id, got " + count(other));
 	check(other contains 1650, "a bracketed id is read (ambulatory robo-minecart, 1650)");
 	check(other contains 1582, "a bracketed id wins over a name holding an entity AND an & (1582)");
 	if (other contains 1650) {
@@ -312,6 +324,44 @@ void main() {
 		// "LT&amp;T Office" on the page and in the find box.
 		check(other[1526] == "LT&T Office", "a category's entity is decoded, got '" + other[1526] + "'");
 	}
+
+	// --- the two fields that are not the same string ------------------------------------------
+
+	// In a real list, <name> and <actual_name> differ in exactly the rows for "somebody else's
+	// butt": the bot files that fight under whose butt it was, so <name> and the command carry a
+	// PLAYER'S HANDLE and <actual_name> carries the game's own name. The id is bracketed in the
+	// command and resolves either way, which is why reading the wrong field was invisible for as
+	// long as nothing showed a name.
+	//
+	// So the two halves are pinned apart: what is drawn must be the game's name, and what is sent
+	// must be the bot's string, handle and all, because the bot answers to nothing else.
+	smsBotMonster [int] rows = smsBotRows("sms_onlyfax");
+	check(count(rows) == 5, "every row is returned, resolved or not, got " + count(rows));
+
+	boolean foundIt = false;
+	foreach i, row in rows {
+		if (row.id != 1049) continue;
+		foundIt = true;
+		check(row.shown == "somebody else's butt",
+			"the name shown is the game's, got '" + row.shown + "'");
+		check(!row.shown.contains_text("Examplename"),
+			"and carries no handle, since that is somebody else's business");
+		check(row.command.contains_text("Examplename"),
+			"while the command keeps it, got '" + row.command + "'");
+		check(row.command.starts_with("[1049]"), "with the id the bot wrote in front of it");
+	}
+	check(foundIt, "the row whose two names differ resolves to 1049 at all");
+
+	// The other direction: a row nothing can be made of is still returned here, with id 0, and it
+	// is smsBotList that drops it. The Fax page shows such a row with the string to ask by hand,
+	// which it could not do if the parser had thrown it away.
+	smsBotMonster [int] easyRows = smsBotRows("sms_easyfax");
+	check(count(easyRows) == 4, "all four entries come back, got " + count(easyRows));
+	int unresolved = 0;
+	foreach i, row in easyRows {
+		if (row.id == 0) unresolved = unresolved + 1;
+	}
+	check(unresolved == 1, "the one that resolves to nothing is kept as id 0, got " + unresolved);
 
 	// --- the DNA Bank's page ------------------------------------------------------------------
 
