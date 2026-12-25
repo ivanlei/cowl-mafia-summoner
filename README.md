@@ -1238,6 +1238,76 @@ IIFE the throw took `drawStatus()` and `draw()` with it — the page came up as 
 empty boxes with nothing in the console. `tests/fax.test.js` pins the ordering
 for that reason.
 
+## Sweet Synthesis
+
+Casting Sweet Synthesis drops you on a choice page with two dropdowns of candy
+and nothing anywhere saying what any pair of them makes. KoLmafia knows — its
+Swing client has a panel under **Tools** — but you cannot open that from the
+relay browser, and you cannot look at the choice page to decide whether to cast
+at all, because reaching it *is* casting. `relay/relay_Sweet_Synthesis.ash` is
+that panel drawn where you play, and arrives in the relay menu as
+**Sweet Synthesis**.
+
+It never casts by itself. Nothing on the page spends a spleen until you have
+read a box naming both candies and said yes.
+
+### The fifteen effects
+
+Which one you get is fixed by the two candies: the **tier** by whether each is
+simple or complex, and which of that tier's five by the sum of their item
+numbers modulo 5.
+
+| | simple + simple | simple + complex | complex + complex |
+|---|---|---|---|
+| **0** | Hot Res +9 | Mus +300% | Meat +300% |
+| **1** | Cold Res +9 | Mys +300% | Item +150% |
+| **2** | Stench Res +9 | Mox +300% | Mus Exp +50% |
+| **3** | Spooky Res +9 | Max HP +300% | Mys Exp +50% |
+| **4** | Sleaze Res +9 | Max MP +300% | Mox Exp +50% |
+
+Each lasts 30 turns and costs 1 spleen. The page shows every effect with how
+many pairs you actually hold for it, so an effect you cannot reach says so
+rather than leaving you to find out.
+
+**That table is written out by hand**, because `CandyDatabase.getEffectModulus`
+is not bound to ASH. A wrong row would offer a pair that makes something other
+than what the button said — the one bug on this page that costs a spleen and two
+candies to discover. So `tests/syn_rows.test.ash` checks every row three ways
+against KoLmafia itself: the tier against `candy_tier()`, the modulus against a
+**real pair put through `sweet_synthesis_result()`**, and the words beside each
+effect against that effect's own modifiers.
+
+### Why the candies, not just the arithmetic
+
+Most candy is a potion. Of the 261 candies KoLmafia has spaded, most carry an
+effect of their own, so "which two should I spend" is a question about the
+candies rather than about residues — and that is what the two tables are for.
+Every row carries what spending that candy would cost you: its own enchantments,
+the effect it would otherwise grant, what it is worth, and how many you hold.
+
+Pick an effect and **Candy A** fills with everything that can reach it. Pick a
+candy there and **Candy B** narrows to just its partners. Neither costs a round
+trip — the page carries its own facts in a JSON block and reads them once.
+
+The price is Irrat's estimate where his file has a row, otherwise KoLmafia's own
+recorded mall price, and the row says which: they answer different questions,
+and one is not a quote for the other. **Nothing here searches the mall, and
+nothing here buys.**
+
+### Filters
+
+Three groups, and two of them do different jobs:
+
+- **kinds** and **what its own effect gives** *narrow* — they change which rows
+  are drawn and nothing else, so the pair counts beside the effects do not move.
+- **also allow as ingredients** *widens* — chocolates and blacklisted candy are
+  left out of the pairing entirely until you say otherwise, so ticking one
+  changes which pairs exist, and the counts do move.
+
+Ticking a property also sorts by it, which is almost always what you wanted it
+for. Unticking does not take the sort back.
+
+
 ## Checking it
 
 ```
@@ -1378,6 +1448,36 @@ day — which matters more here than for the other suites, since the page it cov
 edits moods. The two functions it does **not** cover are the two that move
 `currentMood`, because there is no way to exercise those that does not write the
 setting.
+
+Sweet Synthesis has both halves too:
+
+```
+call scripts/syn_rows.test.ash
+```
+
+```
+node tests/syn.test.js
+```
+
+The ASH half is the one that matters, because the fifteen-row effect table is
+written out by hand (see above). It checks every row's tier against
+`candy_tier()`, every row's modulus by **putting a real pair through
+`sweet_synthesis_result()`**, and the words beside each effect against that
+effect's own modifiers — so a mislabelled button, a row at the wrong residue and
+a row at the wrong tier each fail rather than costing you a spleen to find. It
+also checks, over KoLmafia's whole candy table rather than over what you happen
+to hold, that every candy lands in a category the filter panel actually offers:
+a candy in none would be a row you could not reach with every box ticked.
+
+It reads KoLmafia's own tables and writes nothing, so it is safe inside the
+KoLmafia playing the day.
+
+The JS half pins the arithmetic the page does in the browser — the tier from two
+kinds, the residue, and that **the same candy twice needs two pieces** — plus
+the contract between the page and its script: that every sort token the script
+can write is one `smsCleanSort` will store (it reads the pattern out of the ASH,
+so the two cannot drift), that only `syn_do.ash` casts, and that the cast
+re-asks everything the page assumed before spending anything.
 
 The node half pins what three files have to agree on. The four verbs the script
 sends are the four the endpoint knows, and there is no fifth — a verb only one

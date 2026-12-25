@@ -604,6 +604,28 @@ void main() {
 	check(text.contains_text("48\t0\n"), "and an unlocked one as 0");
 	check(text.starts_with("#"), "the cache opens with a comment line, which the reader skips");
 
+	// --- the sort preference's guard ---------------------------------------------------------
+	//
+	// WHAT IT IS ACTUALLY GUARDING AGAINST. A preference is ONE LINE in a file of one line per
+	// preference, so a newline in a stored value is a second preference; and the ticks beside it
+	// are space-joined, so a space would read as a separator. Both arrive as "" instead, which
+	// loses a remembered sort and nothing else.
+	check(smsCleanSort("held:desc") == "held:desc", "a column and a direction is a sort");
+	check(smsCleanSort("candy:asc") == "candy:asc", "either direction");
+	check(smsCleanSort("cat-item:desc") == "cat-item:desc", "and a property sort names its property");
+	check(smsCleanSort("") == "", "nothing is nothing");
+	check(smsCleanSort("held") == "", "a column with no direction is not a sort");
+	check(smsCleanSort("held:sideways") == "", "nor is a direction that is not one");
+	check(smsCleanSort("held:desc\nitem=9") == "",
+		"and a newline is refused, which is what keeps one preference to one line");
+	check(smsCleanSort("held desc") == "", "so is a space, which is the ticks' own separator");
+	check(smsCleanSort("Held:desc") == "", "the names are lower case, as every token here is");
+	// CHECKED BY SHAPE RATHER THAN BY VOCABULARY, deliberately: this file does not know Sweet
+	// Synthesis's categories, and a page that gained a thirteenth would otherwise be writing a
+	// token its own settings endpoint refused.
+	check(smsCleanSort("cat-nosuchthing:asc") == "cat-nosuchthing:asc",
+		"a property this file has never heard of is still a well-formed sort");
+
 	if (sms_failures == 0) {
 		print("all checks passed", "green");
 	} else {

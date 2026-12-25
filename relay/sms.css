@@ -1743,3 +1743,166 @@ select.smscombo-source {
 .fax-cat  { color: var(--sms-note); flex: 0 0 auto; font-size: 10px; }
 .fax-asks { align-items: center; display: flex; flex: 0 0 auto; gap: 4px; }
 .fax-none { color: var(--sms-note); padding: 6px 2px; }
+
+/* --- Sweet Synthesis ---------------------------------------------------------------------- */
+
+/* Only what is this page's own. The tables, the heading arrows, the buttons, the find box, the
+ * counts beside a tick and the description box are all shared and already above: what is left is
+ * the effect grid, the two columns, and the few cells a candy row has that no other row does.
+ *
+ * Every colour is light-dark(), like every other colour in this file, so there is no
+ * prefers-color-scheme block: one declaration covers following the device and both forced
+ * states. */
+:root {
+	--syn-eff-on:   light-dark(#e8f0ff, #1b2740);
+	--syn-eff-edge: light-dark(#5577bb, #6f93d8);
+	--syn-row-on:   light-dark(#fffbe8, #2a2416);
+}
+
+#syn { max-width: 1400px; }
+
+.syn-spleen { margin: 0 0 4px; }
+.syn-warn { color: var(--sms-bad); font-weight: bold; }
+
+/* A status line, and the receipt a cast leaves. The min-height is what keeps the tables from
+ * jumping down the page as a line appears under them. */
+.syn-said { min-height: 1.2em; margin: 6px 0; }
+.syn-said.syn-bad { color: var(--sms-bad); font-weight: bold; }
+.syn-said.syn-good { color: var(--sms-ok); }
+.syn-said div { margin-top: 4px; }
+
+/* --- the fifteen effects --- */
+
+.syn-tier { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.syn-tier-label {
+	flex: 0 0 9.5em;
+	color: var(--sms-note);
+	text-align: right;
+	font-size: 12px;
+}
+/* FIVE EQUAL COLUMNS, not five boxes as wide as their words. Every tier has exactly five effects
+ * and every tier's row is the same width, so one grid-template-columns gives all fifteen boxes
+ * the same size -- across the three rows as well as along each one. Laid out as a flex row they
+ * came out ragged ("Hot Res +9" beside "Max HP +300%"), which made a grid of equal choices look
+ * like a list of unequal ones. Stretching is the grid's own default, so the boxes are the same
+ * height too, however many lines of label a tier's longest one needs. */
+.syn-tier-effects {
+	display: grid;
+	grid-template-columns: repeat(5, 1fr);
+	gap: 6px;
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+/* KoL's own buttons are square boxes, and a <button> inherits no font-family -- so without these
+ * it arrives in the system UI font, and on iOS in the system's SHAPE as well: a rounded tinted
+ * pill beside a page where every other button is a box. -webkit-appearance with border-radius is
+ * the half iOS needs; a border alone loses to the native shape. Same reasoning as .sms-btn above,
+ * which this deliberately does not reuse: an effect is a tall stacked label rather than a word. */
+.syn-eff {
+	font: inherit;
+	-webkit-appearance: none;
+	appearance: none;
+	border-radius: 0;
+	border: 1px solid var(--sms-rule);
+	background: var(--sms-panel);
+	color: var(--sms-ink);
+	cursor: pointer;
+	display: flex;
+	flex-direction: column;
+	/* CENTRED, both ways: the boxes are all one size now, so a label pinned to the left edge left
+	 * a ragged gap on the right of the short ones that read as an alignment mistake rather than
+	 * as spare room. justify-content centres the stack when a tier's tallest box has more lines
+	 * than this one. */
+	align-items: center;
+	justify-content: center;
+	gap: 1px;
+	/* The grid above decides the width; this is only so the text inside does not force a column
+	 * wider than its share. */
+	min-width: 0;
+	padding: 5px 8px;
+	text-align: center;
+	line-height: 1.25;
+}
+.syn-eff-gives { font-weight: bold; }
+.syn-eff-pairs { color: var(--sms-note); font-size: 11px; }
+.syn-eff-turns { color: var(--sms-ok); font-size: 11px; }
+.syn-eff-on {
+	background: var(--syn-eff-on);
+	border-color: var(--syn-eff-edge);
+	box-shadow: inset 3px 0 0 var(--syn-eff-edge);
+}
+/* An effect no pair of yours can reach. Dimmed rather than taken away: which effects you cannot
+ * make is half of what the grid is for, and an absent button answers nothing. */
+.syn-eff-off { cursor: default; opacity: 0.45; }
+
+/* --- the two tables --- */
+
+.syn-tables {
+	display: grid;
+	/* SIDE BY SIDE, and the number is the point rather than a nicety. The two tables are a pair:
+	 * picking in the left one is what fills the right one, so they have to be in view together.
+	 * 360px gives two columns from about 736px up, which covers every width this is read at;
+	 * below that there is no honest way to show two tables and it stacks. */
+	grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+	gap: 16px;
+}
+.syn-col { min-width: 0; }
+
+/* A COLUMN SCROLLS ITSELF RATHER THAN OVERLAPPING ITS NEIGHBOUR -- BUT ONLY WHERE IT MUST.
+ *
+ * Measured in a real WebKit rather than in a Chromium preview pane, which reports a squeezed
+ * auto-layout table differently: a candy table cannot be squeezed below about 455px, so two of
+ * them plus the
+ * gap and the page's margins need about 960px. Above that the grid gives each column more than
+ * the table needs and all is well. Below it, a table that cannot shrink is simply drawn over the
+ * table beside it -- which happened, at 1024px, before the long-value fix below: table A's price
+ * column landed underneath table B's icons.
+ *
+ * WHY THE MEDIA QUERY, rather than scrolling at every width: overflow-x on a box makes its
+ * overflow-y compute to auto as well, which turns the column into a scroll container -- and a
+ * sticky table head inside one sticks to THAT box, not to the viewport, so it stops sticking at
+ * all. Measured: scrolled 1500px down, the head sat at -1085. With 89 candies in a table that is
+ * a real loss, so it is paid only on the narrow screens where the alternative is two tables drawn
+ * on top of each other. Wider than this and the head keeps working. */
+@media (max-width: 960px) {
+	.syn-col { overflow-x: auto; }
+}
+.syn-col-head { font-size: 14px; margin: 14px 0 6px; }
+
+.syn-pick { cursor: pointer; }
+.syn-row.syn-on {
+	background: var(--syn-row-on);
+	box-shadow: inset 3px 0 0 var(--sms-btn-edge);
+}
+
+.syn-icon { width: 34px; }
+.syn-icon img { width: 30px; height: 30px; cursor: pointer; }
+/* The name's cell takes the slack, because it is the one carrying a paragraph of enchantment
+ * boxes under the name. The others are as wide as their contents. */
+.syn-name { width: 100%; }
+.syn-mods { margin-top: 2px; }
+/* A MODIFIER WHOSE VALUE IS A NAME, NOT A NUMBER -- "Effect: Crepe Paper Pedestrian Cacophony" --
+ * is the one thing in a row that cannot be broken, and it alone set this table's minimum width to
+ * 563px, which is what made the two tables overlap. The boxes are nowrap for a good reason (it is
+ * what keeps "Mus" and "+5%" on one line), so rather than undo that, only the prose VALUE is let
+ * go: smsModBox already marks a numeric one .sms-m-num, so :not() picks out exactly the long ones.
+ * Measured on this page: 563px down to 455px, and nothing numeric wraps. */
+.syn-name .sms-m-v:not(.sms-m-num) { white-space: normal; }
+.syn-nothing { color: var(--sms-note); }
+.syn-type { color: var(--sms-note); white-space: nowrap; }
+.syn-price { white-space: nowrap; }
+.syn-age { color: var(--sms-note); font-size: 11px; }
+.syn-act { white-space: nowrap; }
+.syn-go { padding: 4px 10px; }
+.syn-empty { color: var(--sms-note); }
+
+/* The word that acts, in the box that asks before a cast -- the page's own, the way every page
+ * here paints its own. A spleen and two candies do not come back, so it is the colour of a thing
+ * you cannot undo. */
+.syn-ask-go {
+	color: var(--sms-bad);
+	-webkit-text-fill-color: var(--sms-bad);
+	/* border-COLOR, so the KoL edge is kept and only its colour changes. */
+	border-color: var(--sms-bad);
+}
