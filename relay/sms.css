@@ -66,7 +66,7 @@ body {
  * the Summon my Summoner page -- the alternative was a file per page holding the same tokens and
  * the same table geometry, maintained three times and drifting from the first time any was
  * touched. */
-#sms, #mt, #bsk { max-width: 1100px; margin: 0 auto; }
+#sms, #mt, #bsk, #mds { max-width: 1100px; margin: 0 auto; }
 .sms-note { color: var(--sms-note); margin: 0 0 8px; }
 .sms-found { color: var(--sms-ink); }
 
@@ -184,8 +184,11 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
  * fourth page had to know to join -- and the one that did not came out at 26px in a 13px bar,
  * with the browser's own h1 margins making that bar half again as tall as every other. Nothing
  * said so: the rule above it claimed one height and one weight, and read as though it delivered
- * them. Every h1 any page here writes is this one, written by smsBoxStart, so the box is where
- * the rule belongs and no page can be left out of it again. */
+ * them. An h1 smsBoxStart writes is this one wherever it appears, so the box is where the rule
+ * belongs and no page's bar can be left out of it again. The Moods page is the one that writes
+ * an h1 of its own rather than a bar's -- a page heading over a preamble, not a section's name --
+ * and because it is outside a box, no rule here reaches it: it states its own size outright.
+ * See `#mds h1`. */
 .sms-box > summary > h1 { display: inline; font: inherit; margin: 0; }
 
 /* The bar.
@@ -674,9 +677,19 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 	padding: 6px 8px;
 }
 
-/* --- One busk as a row ------------------------------------------------------------ */
+/* --- One thing in a list you unfold ------------------------------------------------
+ *
+ * A page that lists candidates -- busks to cast, moods to keep -- wants the same row: a
+ * headline you scan down, and everything else behind a tap. The shape was worked out on
+ * the busking page and carries the project's own prefix rather than that page's, so that
+ * improving it improves every page that draws one instead of one page and a copy. A page
+ * keeps its own columns (the busk's power and meat below, a mood's MP) under its own
+ * prefix, because those are facts about that page.
+ *
+ * <details> rather than a hover, because these pages are read on an iPad where there is no
+ * hover to discover anything with. */
 
-.bsk-item > summary {
+.sms-fold > summary {
 	align-items: baseline;
 	cursor: pointer;
 	display: flex;
@@ -686,16 +699,16 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 	padding: 2px 0 2px 18px;
 	position: relative;
 }
-.bsk-item > summary::-webkit-details-marker { display: none; }
-.bsk-item > summary:hover { background: var(--sms-hover); }
-.bsk-item + .bsk-item { border-top: 1px solid var(--sms-edge); }
+.sms-fold > summary::-webkit-details-marker { display: none; }
+.sms-fold > summary:hover { background: var(--sms-hover); }
+.sms-fold + .sms-fold { border-top: 1px solid var(--sms-edge); }
 
 /* A CHEVRON, DRAWN, NOT A CHARACTER -- the same reason the box bar's is drawn. U+25B6 has
  * emoji presentation by default, so Safari and every WKWebView render it in Apple Color
  * Emoji and a list of busks comes out with a column of blue rounded emoji buttons down
  * the left of it. */
-.bsk-item > summary::before,
-.bsk-rest > summary::before {
+.sms-fold > summary::before,
+.sms-fold-mark > summary::before {
 	border-bottom: 1.5px solid currentColor;
 	border-right: 1.5px solid currentColor;
 	color: var(--sms-note);
@@ -708,29 +721,29 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 	transition: transform 0.12s ease;
 	width: 5px;
 }
-.bsk-item[open] > summary::before,
-.bsk-rest[open] > summary::before { transform: rotate(45deg); }
+.sms-fold[open] > summary::before,
+.sms-fold-mark[open] > summary::before { transform: rotate(45deg); }
 
 /* First after the marker: THE ONLY THING ON THE ROW YOU CAN PRESS. It was at the far end
  * of five columns of numbers -- a decision you had already made, reached last. */
-.bsk-act { flex: 0 0 auto; min-width: 42px; }
+.sms-fold-act { flex: 0 0 auto; min-width: 42px; }
 
 /* The number the list is ranked on, and the only thing in bold. */
-.bsk-amt {
+.sms-fold-amt {
 	flex: 0 0 auto;
 	font-size: 15px;
 	font-weight: bold;
 	min-width: 28px;
 	text-align: right;
 }
-.bsk-unit { color: var(--sms-note); flex: 0 0 auto; }
+.sms-fold-unit { color: var(--sms-note); flex: 0 0 auto; }
 
 /* WHAT THE ROW AMOUNTS TO, filling whatever is left between the count and the numbers.
  *
  * Two lines rather than one: a busk's whole band is forty-odd boxes and one line of them
  * showed about four, which was not enough to tell two busks apart. Clamped rather than
  * cut server-side, so the markup still holds the whole list for a wider window. */
-.bsk-lead {
+.sms-fold-lead {
 	display: -webkit-box;
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 2;
@@ -743,22 +756,28 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 
 /* Against the right edge, so they line up down the list whatever the lead did with the
  * space. Fixed widths because they are columns, not words. */
-.bsk-nums { flex: 0 0 auto; margin-left: auto; white-space: nowrap; }
+.sms-fold-nums { flex: 0 0 auto; margin-left: auto; white-space: nowrap; }
 .bsk-pow  { color: var(--sms-note); display: inline-block; text-align: right; width: 64px; }
 .bsk-meat { color: var(--sms-note); display: inline-block; text-align: right; width: 80px; }
 
-/* Lined up under the lead rather than under the marker: 18 of marker plus the button, the
- * count and the unit in front of it. */
-.bsk-body { padding: 4px 0 6px 58px; }
+/* THE LEFT PADDING IS THE PAGE'S, NOT THIS FAMILY'S. It lines the body up under the lead,
+ * and where the lead starts depends on what that page puts in front of it -- 58px on the
+ * busking page's marker-button-count-unit, less on a page with fewer of those. So the
+ * shared rule sets the vertical padding and each page that wants the alignment says how
+ * far in its own lead begins. */
+.sms-fold-body { padding: 4px 0 6px; }
 
-.bsk-rest > summary {
+/* 18 of marker, plus the button, the count and the unit in front of it. */
+#bsk .sms-fold-body { padding-left: 58px; }
+
+.sms-fold-mark > summary {
 	cursor: pointer;
 	list-style: none;
 	padding: 4px 0 4px 18px;
 	position: relative;
 	color: var(--sms-note);
 }
-.bsk-rest > summary::-webkit-details-marker { display: none; }
+.sms-fold-mark > summary::-webkit-details-marker { display: none; }
 
 /* --- What a row unfolds into ------------------------------------------------------ */
 
@@ -844,6 +863,39 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
  * would read as shouting, so bskModIsNumber decides this and not the markup. */
 .bsk-m-num { font-weight: bold; }
 
+/* AN EFFECT'S PROSE, where a modifier cannot say what it does -- "Regenerate 10-20 HP per
+ * Adventure", a familiar that occasionally pays attention. Written by bskProseBox as a flag
+ * box, so it arrives wearing .bsk-m and has to undo all three things that makes it: it takes
+ * the line rather than sitting in the run, it wraps rather than running off the edge, and it
+ * drops the comma, which would read as separating it from a list it is not part of. The box
+ * after it loses its own left margin for the same reason -- it is starting a line, not
+ * continuing one. */
+.bsk-m-prose {
+	display: block;
+	white-space: normal;
+}
+
+.bsk-m-prose:not(:last-child)::after { content: ""; }
+
+.bsk-m-prose + .bsk-m { margin-left: 0; }
+
+/* THE SAME PROSE, RUNNING ON. In a row's lead the boxes are one line of text, so a prose box
+ * taking the line breaks the lead in half. Inline it reads as one more item in the list, and
+ * takes the comma and the gap every other pair of modifiers has — the block rule above zeroes
+ * the margin on whatever follows a prose box, because there the box ended the line, and left
+ * inline that would put the comma and the next label touching. Written by bskInline, which
+ * swaps the wrapper's class rather than drawing the boxes a second way. */
+.bsk-mods-inline .bsk-m-prose {
+	display: inline;
+	margin-left: 3px;
+	white-space: normal;
+}
+
+.bsk-mods-inline .bsk-m-prose:not(:last-child)::after { content: ","; }
+
+.bsk-mods-inline .bsk-m-prose + .bsk-m { margin-left: 4px; }
+
+
 .bsk-m-hot .bsk-m-l    { color: var(--bsk-el-hot); }
 .bsk-m-cold .bsk-m-l   { color: var(--bsk-el-cold); }
 .bsk-m-spooky .bsk-m-l { color: var(--bsk-el-spooky); }
@@ -896,8 +948,12 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
  * one button is dead. These pages are read on an iPad, so the box is ours.
  *
  * Placed beside the button like the description box, and built out of the same tokens, so
- * the two floating things on these pages are plainly the same kind of thing. */
-.bsk-ask {
+ * the two floating things on these pages are plainly the same kind of thing.
+ *
+ * SHARED, like the box it is drawn by: smsAsk in sms.js raises this for any page that has
+ * something to ask before doing. Only the word that acts is a page's own — see .bsk-ask-go
+ * below, which is the busking page painting its own. */
+.sms-ask {
 	position: fixed;
 	z-index: 50;
 	max-width: 22em;
@@ -910,10 +966,10 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 	font-size: 13px;
 	line-height: 1.35;
 }
-.bsk-ask[hidden] { display: none; }
-.bsk-ask p { margin: 0 0 6px; }
+.sms-ask[hidden] { display: none; }
+.sms-ask p { margin: 0 0 6px; }
 
-.bsk-ask-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+.sms-ask-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
 
 /* The word that spends, painted as the loss it is: five a day and no way back. Not colour
  * alone — it is the one button on the far side of the pair, and it is the one that says
@@ -1224,3 +1280,227 @@ select.smscombo-source {
 	color: var(--sms-note);
 	font-weight: normal;
 }
+
+/* --- The Moods page ---------------------------------------------------------------------
+ *
+ * The row itself — the fold, the marker, the lead, where the numbers sit — is the sms-fold
+ * family above, shared with the busking page. What is here is what a mood has that a busk
+ * does not: a name, a current marker, an MP figure, the list of triggers a row unfolds
+ * into, the add control, and the line that answers the buttons. */
+
+/* ITS OWN HEADING RATHER THAN A BOX BAR'S, so it says its size outright -- this page has no
+ * boxes to put a name in the bar of. On the element, not on `#mds h1`: a page id typing every
+ * h1 under it is the habit `.sms-box > summary > h1` was written to end, and it would catch a
+ * bar heading too if this page ever grew a box, which is the 19px-in-a-13px-bar fault again
+ * from the other direction. */
+.mds-title { font-size: 19px; margin: 0 0 2px; }
+
+.mds-preamble { color: var(--sms-ink); margin-bottom: 8px; }
+
+/* THE ONE THING ON THIS PAGE THAT MUST NOT BE READ PAST: the current mood was moved to draw
+ * the page and did not come back, so KoLmafia will act on the wrong one between every
+ * adventure from here. Loud on purpose — see the note in relay_Moods_New.ash. Not colour
+ * alone: the left edge and the weight carry it too. */
+.mds-alarm {
+	background: var(--sms-panel);
+	border-left: 3px solid var(--sms-bad);
+	color: var(--sms-bad);
+	font-weight: bold;
+	margin: 8px 0;
+	padding: 6px 8px;
+}
+
+/* THE TICK: whether this mood is part of what KoLmafia keeps up right now.
+ *
+ * Several ticked at once is KoLmafia's own compound mood, which its Swing window cannot
+ * build — see mdsCompound in mds_relay.ash. Sized and spaced so the column is the same width
+ * whether or not a row has a box, since an unreadable mood has none and a ragged first column
+ * would read as a layout fault rather than as the absence it is. */
+.mds-tickcell {
+	flex: 0 0 auto;
+	min-width: 20px;
+	text-align: center;
+}
+.mds-tick {
+	cursor: pointer;
+	margin: 0;
+	vertical-align: middle;
+}
+
+/* WHAT IS ACTUALLY BEING CAST, when it is not any one row.
+ *
+ * A combination's triggers are its parts' lists merged and de-duplicated, so this count is
+ * not the sum of the ticked rows' counts and the MP is not their sum either. Laid out on the
+ * rows' own grid — count, unit, lead, MP in the same places — so the eye reads it as the
+ * total above a column of parts rather than as another row to compare them with.
+ *
+ * The panel and the rule under it are what separate it from the rows; it deliberately has no
+ * fold marker and no tick, because there is nothing here to open or to choose. */
+.mds-nowline {
+	align-items: baseline;
+	background: var(--sms-panel);
+	border: 1px solid var(--sms-edge);
+	display: flex;
+	gap: 6px;
+	margin-bottom: 10px;
+	padding: 5px 8px;
+}
+.mds-nowlabel { color: var(--sms-note); flex: 0 0 auto; }
+.mds-nowamt {
+	flex: 0 0 auto;
+	font-size: 15px;
+	font-weight: bold;
+	min-width: 28px;
+	text-align: right;
+}
+.mds-nowunit { color: var(--sms-note); flex: 0 0 auto; }
+.mds-nowlead { flex: 1 1 auto; min-width: 0; }
+.mds-nowmp { flex: 0 0 auto; white-space: nowrap; }
+
+.mds-controls {
+	background: var(--sms-panel);
+	border: 1px solid var(--sms-edge);
+	margin-bottom: 10px;
+	padding: 6px 8px;
+}
+
+/* A control and its own label are one thing and do not come apart at a line end. */
+.mds-controls label { margin-right: 6px; white-space: nowrap; }
+.mds-controls input, .mds-controls button, .mds-controls select { font-size: 13px; }
+
+/* The status line: beside the control it answers, and a min-height so the panel does not
+ * jump as an answer appears and goes. */
+.mds-said {
+	font-size: 13px;
+	margin-top: 4px;
+	min-height: 1.2em;
+}
+
+.mds-said.mds-err  { color: var(--sms-bad); font-weight: bold; }
+.mds-said.mds-done { color: var(--sms-ok); }
+
+/* The word that removes, painted as the loss it is — the same paint the busking page's own
+ * word that spends takes, for the same reason. */
+.mds-ask-go {
+	color: var(--sms-bad);
+	-webkit-text-fill-color: var(--sms-bad);
+	/* border-COLOR, so the 2px KoL edge is kept and only its colour changes. */
+	border-color: var(--sms-bad);
+}
+
+/* --- A mood -------------------------------------------------------------------------- */
+
+/* Wide enough that the names line up down the page, and not so wide that a long one is cut. */
+.mds-name {
+	flex: 0 0 auto;
+	font-weight: bold;
+	min-width: 110px;
+}
+
+.mds-now { color: var(--sms-ok); font-weight: bold; }
+
+.mds-mp {
+	color: var(--sms-note);
+	display: inline-block;
+	text-align: right;
+	width: 64px;
+}
+
+/* Under the lead, which on this page starts after the marker, the button, the name and the
+ * count — fewer things in front of it than the busking page has, hence its own number. */
+#mds .sms-fold-body { padding-left: 24px; }
+
+.mds-dim { color: var(--sms-note); font-weight: normal; }
+.mds-bad { color: var(--sms-bad); }
+
+/* What a non-spell trigger does, said in words rather than in KoLmafia's vocabulary. */
+.mds-kind { color: var(--sms-note); font-style: italic; }
+
+.mds-mods { margin-top: 2px; }
+
+/* --- What a mood unfolds into --------------------------------------------------------- */
+
+/* ONE COLUMN OF ROWS, NOT A GRID OF BLOCKS. An icon, then the name and what it does on one
+ * line, then the modifiers underneath. Free-standing blocks read as a wall; rows read down,
+ * which is how you compare ten of anything.
+ *
+ * Tight rather than roomy — there may be ten of these inside a fold, and several folds open
+ * at once. border-collapse so the rules between them are single lines, and auto width so the
+ * icon column is only as wide as an icon. */
+.mds-trigs {
+	border-collapse: collapse;
+	/* A TABLE IN A QUIRKS-MODE PAGE DOES NOT INHERIT font-size, and these pages have no
+	 * doctype — document.compatMode is "BackCompat", measured. So left alone the rows come
+	 * out at the browser's own 16px default while the page around them is 13px, which makes
+	 * these names the largest text on the page by accident rather than by anyone's decision.
+	 *
+	 * `inherit` RATHER THAN A NUMBER. A number was written here first, and the number was
+	 * wrong: 14px, carried over from a page whose body is 14px, on a page whose body is 13.
+	 * That is not a mistake a fixed number stops making -- it is the mistake a fixed number
+	 * IS. Stated explicitly, the table takes the page's size whatever the page's size is, and
+	 * adding a doctype one day changes nothing either. */
+	font-size: inherit;
+	margin-top: 5px;
+	width: auto;
+}
+
+.mds-item > td {
+	border-top: 1px solid var(--sms-edge);
+	padding: 3px 0;
+	vertical-align: top;
+}
+
+.mds-item:first-child > td { border-top: 0; }
+
+/* The icon is the row's floor, so nothing else sets the height. 30px is the size KoL draws
+ * these at. */
+.mds-icon {
+	line-height: 0;
+	padding-right: 6px !important;
+	width: 30px;
+}
+
+.mds-icon img { display: block; height: 30px; width: 30px; }
+
+/* min-width on the text cell, or a long name refuses to wrap and pushes the row wider than
+ * the column it is in. */
+.mds-what { min-width: 0; }
+
+/* A trigger KoLmafia wrote and which can never fire. Marked rather than hidden: it is in
+ * your file, and this page is the only place you can see it. */
+.mds-broken > td { background: var(--sms-panel); }
+
+/* The remove button's cell, against the right of the list and not stretching it: width 1% is
+ * the table idiom for "as narrow as its content". */
+.mds-act {
+	padding-left: 10px !important;
+	text-align: right;
+	white-space: nowrap;
+	width: 1%;
+}
+
+.mds-add {
+	border-top: 1px solid var(--sms-edge);
+	margin-top: 6px;
+	padding-top: 6px;
+}
+
+.mds-add select, .mds-add button { font-size: 13px; }
+
+/* A disabled option is what the picker says about an effect already in the mood. Some
+ * engines grey it already and some do not, so it is said here. */
+.mds-add option[disabled] { color: var(--sms-note); }
+
+.mds-foot {
+	border-top: 1px solid var(--sms-edge);
+	color: var(--sms-note);
+	font-size: 13px;
+	margin-top: 14px;
+	padding-top: 8px;
+}
+
+/* The foot is one or two short paragraphs. A browser's own p margins would put a blank line
+ * above the first, under the rule that separates the foot from the list, and leave a
+ * trailing one under the last. */
+.mds-foot p { margin: 0 0 6px; }
+.mds-foot p:last-child { margin-bottom: 0; }

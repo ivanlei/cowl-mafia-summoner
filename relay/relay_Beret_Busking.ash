@@ -245,7 +245,7 @@ string bskRowHtml(int power, int cast, int [effect] effects, bskPiece hat, bskPi
 		bskPiece shirt, bskSettings s, boolean [string] notable, modifier want, float amount,
 		boolean wantHammer, boolean actable, string standIn) {
 	buffer r;
-	r.append("<details class='bsk-item'><summary");
+	r.append("<details class='sms-fold'><summary");
 	// The whole list, for the row you are hovering rather than the one you have
 	// opened: the lead below is cut wherever the column ends.
 	if (count(effects) > 0) {
@@ -256,17 +256,17 @@ string bskRowHtml(int power, int cast, int [effect] effects, bskPiece hat, bskPi
 	// THE BUSK BUTTON LEADS THE ROW, right after the marker. It is the only thing
 	// here you can press, and it was at the far end of five columns of numbers --
 	// a decision you had already made, reached last.
-	r.append("<span class='bsk-act'>"
+	r.append("<span class='sms-fold-act'>"
 		+ (actable ? bskGoButton(power, hat, pants, shirt, s)
 			: "<span class='bsk-dim'>" + standIn + "</span>")
 		+ "</span>");
 
 	if (wantHammer || want == $modifier[none]) {
-		r.append("<span class='bsk-amt'>" + count(effects) + "</span>");
-		r.append("<span class='bsk-unit'>effects</span>");
+		r.append("<span class='sms-fold-amt'>" + count(effects) + "</span>");
+		r.append("<span class='sms-fold-unit'>effects</span>");
 	} else {
-		r.append("<span class='bsk-amt'>" + bskAmount(amount) + "</span>");
-		r.append("<span class='bsk-unit'>" + bskName(want.to_string()) + "</span>");
+		r.append("<span class='sms-fold-amt'>" + bskAmount(amount) + "</span>");
+		r.append("<span class='sms-fold-unit'>" + bskName(want.to_string()) + "</span>");
 	}
 
 	// WHAT THE BUSK GIVES YOU, THE SAME WAY IN ALL THREE MODES -- every effect's
@@ -284,16 +284,16 @@ string bskRowHtml(int power, int cast, int [effect] effects, bskPiece hat, bskPi
 	// there and the boxes then say what else comes with it -- which is the thing
 	// you are actually choosing between, two busks both of which give what you
 	// asked for.
-	r.append("<span class='bsk-lead'>" + bskEffectLead(effects) + "</span>");
+	r.append("<span class='sms-fold-lead'>" + bskEffectLead(effects) + "</span>");
 	// The two numbers, together and last, so they sit against the right edge
 	// whatever the lead before them did with the space.
-	r.append("<span class='bsk-nums'>");
+	r.append("<span class='sms-fold-nums'>");
 	r.append("<span class='bsk-pow'>P " + power + "</span>");
 	r.append("<span class='bsk-meat'>" + bskMeat(power, cast) + " meat</span>");
 	r.append("</span>");
 	r.append("</summary>\n");
 
-	r.append("<div class='bsk-body'>\n");
+	r.append("<div class='sms-fold-body'>\n");
 
 	// WHAT YOU PUT ON, SET APART FROM WHAT YOU GET. The three pieces and the
 	// sixteen effects were the same icon-and-name rows one after another, so the
@@ -388,7 +388,7 @@ void bskResults(buffer out, int cast, bskPiece [int] hats, bskPiece [int] pants,
 	}
 
 	if (count(rows) > best) {
-		out.append("<details class='bsk-rest'><summary>the other "
+		out.append("<details class='sms-fold-mark'><summary>the other "
 			+ (count(rows) - best) + " busk" + (count(rows) - best == 1 ? "" : "s")
 			+ "</summary>\n" + rest.to_string() + "</details>\n");
 	}

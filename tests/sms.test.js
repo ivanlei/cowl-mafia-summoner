@@ -717,17 +717,52 @@ check(shared.indexOf('class="sms-desc" data-desc=') > 0,
 	'the sibling panel marks its item pictures');
 check(shared.indexOf('smsDescribe.wire(modalBody)') > 0, 'and hands over the element it rewrites');
 
+// --- asking before a button does something -------------------------------------------------
+
+// THE DIALOG THAT DOES NOT WORK. A WKWebView whose host app implements no
+// runJavaScriptConfirmPanel delegate does not show a dialog and does not block: window.confirm
+// returns false at once, so a button guarded by one does nothing at all, silently, on the device
+// these pages are read on. The busking page worked that out and built a box; the "read the DNA
+// Bank" button here was still guarded by the dialog, and so was dead on an iPad. It now goes
+// through the same box.
+//
+// Comments are stripped before looking, because both files carry a note naming the thing they
+// warn about -- a check that merely searched the text found the warning and called it the crime.
+const askSrc = read('relay/sms.js');
+const noComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+check(noComments(askSrc).indexOf('window.confirm') < 0,
+	'no button on these pages asks through a browser dialog');
+check(/window\.smsAsk = \{/.test(askSrc), 'the shared question box is there to ask with instead');
+check(askSrc.indexOf("], 'Read it', '', readTheBank);") > 0,
+	'and the button that equips your familiar asks through it');
+
+// The box's own two rules, since a box that draws as nothing asks nothing.
+const askCss = read('relay/sms.css');
+check(askCss.indexOf('.sms-ask {') > 0, 'the stylesheet draws the box');
+check(askCss.indexOf('.sms-ask-row {') > 0, 'and the row its buttons sit in');
+
 // --- a wiki URL is a URL, not markup ----------------------------------------------------------
 
-// Both pages build the wiki link with a plain &. An &amp; baked into the string looks right in
-// a row, which drops it straight into an href, and is wrong everywhere the value passes through
-// the script, which escapes what it is given: the browser then reads the parameter as
-// "amp;search", and the wiki gets go=Go and no search term. That is a link that looks like it
-// works right up until somebody follows one, and it shipped.
-['relay/relay_Summon_my_Summoner.ash', 'relay/relay_Meowster_Thief.ash'].forEach(function (f) {
+// The wiki link is built with a plain &. An &amp; baked into the string looks right in a row,
+// which drops it straight into an href, and is wrong everywhere the value passes through the
+// script, which escapes what it is given: the browser then reads the parameter as "amp;search",
+// and the wiki gets go=Go and no search term. That is a link that looks like it works right up
+// until somebody follows one, and it shipped.
+//
+// ONE PLACE BUILDS IT NOW, which is why this checks sms_data.ash rather than each page. There
+// were three copies of the URL -- one per page -- and three copies are three chances to put the
+// entity back; the fourth page wanting one was the reason to fold them together. The pages are
+// still checked for the entity, because the thing that shipped was a page writing its own.
+const wikiSrc = read('relay/sms_data.ash');
+check(wikiSrc.indexOf('go=Go&search=') > 0, 'sms_data.ash builds the wiki link with a plain &');
+check(wikiSrc.indexOf('go=Go&amp;search=') < 0, 'and does not bake the entity into it');
+check(/string smsWikiSearch\(/.test(wikiSrc), 'and it is one function, not one per page');
+
+['relay/relay_Summon_my_Summoner.ash', 'relay/relay_Meowster_Thief.ash',
+	'relay/bsk_relay.ash'].forEach(function (f) {
 	const src = read(f);
-	check(src.indexOf('go=Go&search=') > 0, f + ' builds the wiki link with a plain &');
-	check(src.indexOf('go=Go&amp;search=') < 0, f + ' does not bake the entity into it');
+	check(src.indexOf('go=Go&amp;search=') < 0, f + ' does not bake the entity into a link');
+	check(src.indexOf('index.php?go=Go') < 0, f + ' builds no wiki URL of its own');
 });
 
 const MANUEL_KEYS = ['n', 'img', 'ph', 'el', 'atk', 'def', 'hp', 'init', 'ml', 'mh',
@@ -740,6 +775,42 @@ const MANUEL_KEYS = ['n', 'img', 'ph', 'el', 'atk', 'def', 'hp', 'init', 'ml', '
 			pair[1] + ' writes the ' + key + ' the shared head reads');
 	});
 });
+
+// --- the fold-out row family is drawn and used under one name ---------------------------------
+
+// A list you unfold -- the busking page's busks, the Moods page's moods -- is one shape, and it
+// carries the project's prefix rather than the page it was worked out on. The failure this
+// guards is a rename that half-lands: a class renamed in the stylesheet and not in the page (or
+// the other way round) still parses, still passes every other check here, and shows up only as a
+// row that has quietly lost its layout when somebody opens the page.
+//
+// Both directions, because both are real. A class emitted and not drawn is a row with no shape;
+// a class drawn and never emitted is a rule nobody will think to delete.
+(function () {
+	const css = read('relay/sms.css');
+	const drawn = new Set((css.match(/\.sms-fold[a-z-]*/g) || []).map((s) => s.slice(1)));
+
+	const emitted = new Set();
+	['relay/relay_Beret_Busking.ash', 'relay/bsk_relay.ash', 'relay/bsk_do.ash', 'relay/bsk.js',
+		'relay/relay_Moods_New.ash', 'relay/mds.js'].forEach(function (f) {
+		let src;
+		try { src = read(f); } catch (e) { return; }   /* a page not written yet is not a failure */
+		(src.match(/['"][^'"]*sms-fold[^'"]*['"]/g) || []).forEach(function (lit) {
+			lit.slice(1, -1).split(/\s+/).forEach(function (c) {
+				if (c.indexOf('sms-fold') === 0) emitted.add(c);
+			});
+		});
+	});
+
+	check(drawn.size > 0, 'the stylesheet draws a fold-out row family');
+	check(emitted.size > 0, 'and at least one page emits it');
+	[...emitted].forEach(function (c) {
+		check(drawn.has(c), 'a page emits ' + c + ', and the stylesheet draws it');
+	});
+	[...drawn].forEach(function (c) {
+		check(emitted.has(c), 'the stylesheet draws ' + c + ', and a page emits it');
+	});
+}());
 
 console.log(failed === 0 ? 'all checks passed' : failed + ' check(s) FAILED');
 process.exit(failed === 0 ? 0 : 1);

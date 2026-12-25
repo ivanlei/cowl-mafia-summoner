@@ -21,12 +21,7 @@ import "relay/mt_data.ash";
 // wrong lands on a search instead of a red link.
 string mtWiki(smsMon mon) {
 	string looking = mon.mon.wiki_name == "" ? mon.name : mon.mon.wiki_name;
-	// A plain & here, not &amp;. This is a URL, not markup: whoever writes it into HTML escapes
-	// it there, once. Baking the entity in looked right in the row -- which puts it straight
-	// into an href -- and was wrong in the popup, where the script escapes what it is given and
-	// the browser then read the parameter as "amp;search". The wiki got go=Go and no search
-	// term at all, which looks like a working link right up until you follow one.
-	return "https://wiki.kingdomofloathing.com/index.php?go=Go&search=" + looking.url_encode();
+	return smsWikiSearch(looking);
 }
 
 // --- what a row says about itself ------------------------------------------------------------------

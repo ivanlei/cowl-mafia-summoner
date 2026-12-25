@@ -192,6 +192,25 @@ string smsPlain(string raw) {
 	return now;
 }
 
+// The wiki's own search, which is how every name on every one of these pages is linked.
+//
+// Searched rather than linked straight at a page: a monster whose wiki page is named for a
+// disambiguation ("Knob Goblin Elite Guard (monster)") still lands, and a name we have
+// slightly wrong lands on a search instead of a red link.
+//
+// A PLAIN AMPERSAND, not &amp;. This is a URL, not markup: whoever writes it into HTML
+// escapes it there, once. Baking the entity in looked right in a row -- which puts it
+// straight into an href -- and was wrong in a popup, where the script escapes what it is
+// given and the browser then read the parameter as "amp;search". The wiki got go=Go and no
+// search term at all, which looks like a working link right up until you follow one.
+//
+// Decoded first, because a KoL name arrives carrying its own entities and the wiki is being
+// asked for the real characters.
+string smsWikiSearch(string looking) {
+	return "https://wiki.kingdomofloathing.com/index.php?go=Go&search="
+		+ smsPlain(looking).url_encode();
+}
+
 // Safe inside a double-quoted JSON string, which then goes inside an HTML
 // attribute via smsAttr(). Both passes are needed and in this order: a monster
 // name holds a backslash nowhere, but an item name holds a double quote

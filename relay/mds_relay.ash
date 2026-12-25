@@ -172,6 +172,182 @@ mdsTrigger mdsParse(string line) {
 	return t;
 }
 
+// --- Names -----------------------------------------------------------------
+
+// A mood name as KoLmafia will store it, which is not what you typed.
+//
+// Mood.getName strips every space and comma and lowercases the rest, and the
+// `mood` command lowercases its argument before that. So "My Mood" is the mood
+// "mymood", and a page that showed one and acted on the other would be two
+// different moods to the reader. Normalised here, once, so the page shows what
+// it is about to make.
+string mdsCanonical(string given) {
+	string lower = given.to_lower_case();
+	if (lower.length() == 0) return "";
+
+	buffer out;
+	for i from 0 to lower.length() - 1 {
+		string c = lower.char_at(i);
+		if (c == " " || c == "," || c == "\t") continue;
+		out.append(c);
+	}
+	return out.to_string();
+}
+
+// The names the `mood` command will not let you have, because it reads them as
+// its own subcommands. Worth refusing in the page with a reason rather than
+// letting KoLmafia quietly give you `default` instead.
+//
+// MoodCommand checks these before treating the argument as a name; `exec` and
+// `repeat` are prefix matches there, hence the starts_with.
+string mdsReserved(string name) {
+	if (name == "") return "a mood needs a name";
+	if (name == "clear" || name == "autofill" || name == "list" || name == "listall") {
+		return "\"" + name + "\" is one of the mood command's own words";
+	}
+	if (name.starts_with("exec") || name.starts_with("repeat")) {
+		return "\"" + name + "\" is one of the mood command's own words";
+	}
+	return "";
+}
+
+// --- A mood made of several moods -------------------------------------------
+
+// KoLmafia's compound moods: the one thing its own window cannot do.
+//
+// A mood name with a comma in it is not a name at all. Mood's constructor
+// (Mood.java:32) sets the name to the empty string and makes each
+// comma-separated part a PARENT, and the mood's triggers become the union of
+// those parents' -- Mood.getTriggers walks them in order, removing and
+// re-adding each parent's list so a later parent wins a duplicate, then adds
+// its own triggers last.
+//
+// Three consequences the page is built on:
+//
+//   IT IS NEVER IN THE MOODS FILE. Mood.toSettingString returns "" for an empty
+//   name, so a combination is never written as a mood. It survives anyway,
+//   because `currentMood` is a preference and MoodManager rebuilds the
+//   combination from it at load (MoodManager.java:72-75). Persistent without
+//   ever being stored as a mood.
+//
+//   get_moods() RETURNS AN EMPTY NAME while one is current, because setMood
+//   puts the nameless Mood into availableMoods. That is the nameless mood this
+//   page used to draw a row for and call unreadable: not a corrupt setting, not
+//   a mood somebody made by accident -- the combination itself.
+//
+//   KOLMAFIA'S WINDOW CANNOT BUILD ONE. MoodOptionsPanel picks from a
+//   single-select JComboBox<Mood>, so it can select a combination that already
+//   exists but has no way to make a new one. The gCLI can, and so can this.
+
+boolean mdsCompound(string name) {
+	return name.index_of(",") >= 0;
+}
+
+// The moods a name names: one for a plain name, several for a compound one.
+//
+// Each part is canonicalised the way Mood's constructor does it, so the page
+// compares a row against the string KoLmafia actually resolved the parent to
+// rather than against the raw text between two commas. A part that is empty or
+// one of the command's own words becomes "default", which is Mood.getName's own
+// answer for those and not a guess made here.
+string [int] mdsParents(string name) {
+	string [int] out;
+	int n = 0;
+
+	if (!mdsCompound(name)) {
+		string one = mdsCanonical(name);
+		if (one != "") out[0] = one;
+		return out;
+	}
+
+	foreach i, part in name.split_string(",") {
+		string p = mdsCanonical(part);
+		if (p == "" || mdsReserved(p) != "") p = "default";
+		out[n] = p;
+		n = n + 1;
+	}
+	return out;
+}
+
+// The name to send for a set of moods. JOINED WITH A BARE COMMA, NEVER ", ".
+//
+// MoodCommand reads the text after the LAST SPACE in its argument and, if that
+// is numeric, takes it as a repeat count and cuts it off the name:
+//
+//     int spaceIndex = parameters.lastIndexOf(" ");
+//     if (StringUtilities.isNumeric(parameters.substring(spaceIndex + 1))) {
+//       multiplicity = ...; parameters = parameters.substring(0, spaceIndex);
+//     }
+//
+// A mood may legitimately be called "3" -- Mood.getName strips spaces and
+// commas and lowercases what is left, which does nothing to a digit -- so
+// joining with ", " would mean a numerically named mood in LAST position is
+// silently dropped from the combination and the rest cast that many times
+// instead. With no space anywhere in the string there is no last space, and
+// that branch cannot run at all.
+//
+// Nothing is given up for it: mafia splits on \s*,\s* (StringUtilities's
+// COMMA_DELIMITED_PATTERN), so a bare comma parses exactly as a comma and a
+// space would.
+string mdsJoin(string [int] names) {
+	buffer b;
+	boolean first = true;
+	foreach i, n in names {
+		if (!first) b.append(",");
+		b.append(n);
+		first = false;
+	}
+	return b.to_string();
+}
+
+// Do two settings name the same moods? NOT whether they are the same string.
+//
+// THE SWING WINDOW REWRITES currentMood BEHIND THIS PAGE'S BACK, which took a live client to
+// find and could not have been found without one. The last thing MoodManager.setMood does is
+// availableMoods.setSelectedItem(currentMood), and that fires MoodOptionsPanel's combo-box
+// listener, which calls setMood(mood.toString()) straight back -- and Mood.toString joins a
+// composite's parents with ", ". So a combination sent as "a,b,c" is in the preference as
+// "a, b, c" moments later, through a window this page never touched and cannot see.
+//
+// Comparing the strings therefore means comparing this page's punctuation with the Swing
+// window's, which is a race nobody can win: it made mdsRestored raise its alarm -- the loudest
+// thing on the page, the one that says the wrong mood is selected -- over a pair of spaces,
+// and would have made mdsSwitch report a failed switch that had in fact worked, intermittently,
+// depending on which got there first.
+//
+// What both actually mean to ask is "are these the same moods, in the same order", so that is
+// what this asks. Order is kept in the comparison because the order of parents decides which
+// one wins a duplicate trigger (Mood.getTriggers), so two orderings are genuinely two moods.
+boolean mdsSameMoods(string a, string b) {
+	string [int] pa = mdsParents(a);
+	string [int] pb = mdsParents(b);
+	if (count(pa) != count(pb)) return false;
+	foreach i, name in pa if (pb[i] != name) return false;
+	return true;
+}
+
+// What the current mood actually casts, whether that is one mood or several.
+//
+// Nothing is merged here, because mafia has already merged it: mood_list() is
+// the CURRENT mood's triggers, and for a combination the current mood IS the
+// nameless composite, so the list arrives as the union its parents come to,
+// de-duplicated by Mood.getTriggers before ASH ever sees it. Re-implementing
+// that merge here would be a second opinion about somebody's settings, and the
+// wrong one the first time mafia's rule changed.
+//
+// Safe to call before or after mdsReadAll: the walk puts currentMood back when
+// it finishes, so either way this reads the mood that was current on arrival.
+mdsTrigger [int] mdsNowTriggers() {
+	mdsTrigger [int] out;
+	int n = 0;
+	foreach i, line in mood_list() {
+		if (mdsTrim(line) == "") continue;
+		out[n] = mdsParse(line);
+		n = n + 1;
+	}
+	return out;
+}
+
 // --- Reading every mood ----------------------------------------------------
 
 // The walk, and the setting it moves.
@@ -216,7 +392,7 @@ mdsInfo [int] mdsReadAll() {
 		// Anything the `mood` command reads as one of its own words -- clear,
 		// autofill, exec..., repeat... -- would do the same, which is why this
 		// asks the preference rather than special-casing the empty name.
-		m.readable = (get_property("currentMood") == name);
+		m.readable = mdsSameMoods(get_property("currentMood"), name);
 
 		if (m.readable) {
 			int t = 0;
@@ -239,7 +415,7 @@ mdsInfo [int] mdsReadAll() {
 // which says so on the page rather than this file printing to a log nobody is
 // reading.
 boolean mdsRestored(string was) {
-	return get_property("currentMood") == was;
+	return mdsSameMoods(get_property("currentMood"), was);
 }
 
 // --- What a mood comes to ---------------------------------------------------
@@ -251,14 +427,21 @@ boolean mdsRestored(string was) {
 // backwards. The int values are unused by the modifier-box builder, which reads
 // the keys; zero rather than a turn count because a mood has no duration to
 // state.
-int [effect] mdsEffects(mdsInfo m) {
+int [effect] mdsEffectsOf(mdsTrigger [int] triggers) {
 	int [effect] out;
-	foreach i, t in m.triggers {
+	foreach i, t in triggers {
 		if (t.type != "lose_effect") continue;
 		if (t.eff == $effect[none]) continue;
 		out[t.eff] = 0;
 	}
 	return out;
+}
+
+// The same question asked of a whole mood. Split from the above so the current
+// combination -- which is a list of triggers and not a mood, having no name and
+// no row -- can ask it too, rather than this being written twice and drifting.
+int [effect] mdsEffects(mdsInfo m) {
+	return mdsEffectsOf(m.triggers);
 }
 
 // --- The spells you could add ----------------------------------------------
@@ -339,43 +522,4 @@ boolean [effect] mdsHas(mdsInfo m) {
 		if (t.eff != $effect[none]) out[t.eff] = true;
 	}
 	return out;
-}
-
-// --- Names -----------------------------------------------------------------
-
-// A mood name as KoLmafia will store it, which is not what you typed.
-//
-// Mood.getName strips every space and comma and lowercases the rest, and the
-// `mood` command lowercases its argument before that. So "My Mood" is the mood
-// "mymood", and a page that showed one and acted on the other would be two
-// different moods to the reader. Normalised here, once, so the page shows what
-// it is about to make.
-string mdsCanonical(string given) {
-	string lower = given.to_lower_case();
-	if (lower.length() == 0) return "";
-
-	buffer out;
-	for i from 0 to lower.length() - 1 {
-		string c = lower.char_at(i);
-		if (c == " " || c == "," || c == "\t") continue;
-		out.append(c);
-	}
-	return out.to_string();
-}
-
-// The names the `mood` command will not let you have, because it reads them as
-// its own subcommands. Worth refusing in the page with a reason rather than
-// letting KoLmafia quietly give you `default` instead.
-//
-// MoodCommand checks these before treating the argument as a name; `exec` and
-// `repeat` are prefix matches there, hence the starts_with.
-string mdsReserved(string name) {
-	if (name == "") return "a mood needs a name";
-	if (name == "clear" || name == "autofill" || name == "list" || name == "listall") {
-		return "\"" + name + "\" is one of the mood command's own words";
-	}
-	if (name.starts_with("exec") || name.starts_with("repeat")) {
-		return "\"" + name + "\" is one of the mood command's own words";
-	}
-	return "";
 }
