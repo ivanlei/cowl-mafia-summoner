@@ -207,7 +207,18 @@ void clpRowOut(buffer out, clpRow row, boolean tome, int left) {
 	// modifiers, the modifiers of any effect it grants, and last the prose the item
 	// says about itself -- which is where "Destroys opponent" and "Banish monster
 	// for 20 adv" end up, since no modifier carries either.
-	out.append("<td class='sms-name'>" + smsAttr(name));
+	// THE NAME GOES TO THE WIKI, and the icon beside it opens KoL's own description:
+	// two links on a row, each answering a different question. The wiki is where
+	// "where does this come from, what is it worth doing with" is written down, and
+	// the description is what the item says about itself. Same pair, and the same
+	// smsWikiSearch, that Summon my Summoner's rows carry.
+	//
+	// smsWikiSearch decodes the name's entities before encoding the URL, which is
+	// why it is right even for the names KoLmafia stores HTML-encoded -- none of
+	// these sixty is one, but the helper is the shared one for a reason.
+	out.append("<td class='sms-name'><a class='sms-wiki' target='_blank'"
+		+ " referrerpolicy='no-referrer' href='" + smsAttr(smsWikiSearch(name))
+		+ "'>" + smsAttr(name) + "</a>");
 	string boxes = smsBoxesFor(row.it);
 	if (boxes != "") {
 		out.append("<div class='clp-does'>" + boxes + "</div>");

@@ -176,6 +176,18 @@ check(js.indexOf("a.className = 'sms-desc'") < 0 && page.indexOf("class='sms-des
 	"the icon's description anchor is written by the page, since the page writes every row");
 check(js.indexOf('smsDescribe.wire(root)') >= 0, 'and the script wires the description box over it');
 
+// THE NAME IS A WIKI LINK, and the icon beside it is the description: two links on a row
+// answering two different questions. Pinned together, because losing one and keeping the other
+// is the failure that looks fine -- every row still has a blue link in it.
+check(/<td class='sms-name'><a class='sms-wiki'/.test(page),
+	'the name cell opens with the wiki anchor');
+check(page.indexOf('smsWikiSearch(name)') >= 0,
+	'and takes its href from the shared helper, which decodes the entities KoLmafia stores');
+check(!/wiki\.kingdomofloathing/.test(code('relay_Summon_Clip_Art.ash')),
+	'rather than spelling a wiki URL out here, where the plain-ampersand rule would be re-learnt');
+check(/class='sms-wiki' target='_blank'[\s\S]{0,40}referrerpolicy='no-referrer'/.test(page),
+	'the wiki link opens in its own tab and sends no referrer, as the other pages do');
+
 if (failed === 0) {
 	console.log('clp: all checks passed');
 } else {
