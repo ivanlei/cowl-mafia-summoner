@@ -324,6 +324,19 @@ check(
 	'and not only while one is, which left it reappearing'
 );
 
+// --- the picker says each spell once ------------------------------------------------------------
+
+// A skill whose effect shares its name rendered as "X -> X" for half the list. The arrow is kept
+// only where the names differ, so the test is that the page CHOOSES rather than always joining.
+check(
+	/skName == efName \? skName : skName \+ " &rarr; " \+ efName/.test(page),
+	'the picker drops the arrow where a skill and its effect share a name'
+);
+check(
+	/string skName = smsAttr\(smsPlain\(/.test(page) && /string efName = smsAttr\(smsPlain\(/.test(page),
+	'and escapes each name before joining, so the arrow entity survives'
+);
+
 // --- the page goes dead while it is working -------------------------------------------------
 
 // post() has always refused to send while a request is out, but it used to refuse silently.

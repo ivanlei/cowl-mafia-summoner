@@ -1481,11 +1481,26 @@ select.smscombo-source {
 	width: 1%;
 }
 
+/* THE PICKER TAKES THE WHOLE ROW. A <select> sizes itself to its longest option and
+ * stops there, which left it 653px wide inside a 962px row with the rest blank.
+ *
+ * This does NOT widen iPadOS's own picker. That popover is Safari's, drawn outside the
+ * page, and no width set here reaches it -- the only thing that does is appearance:
+ * base-select, which replaces the native picker wholesale. What this fixes is the closed
+ * control and every menu that is drawn from the element's own box.
+ *
+ * min-width: 0 because a flex item refuses to shrink below its content without it, and a
+ * 40-option select has a lot of content. */
 .mds-add {
+	align-items: center;
 	border-top: 1px solid var(--sms-edge);
+	display: flex;
+	gap: 6px;
 	margin-top: 6px;
 	padding-top: 6px;
 }
+
+.mds-pick { flex: 1 1 auto; min-width: 0; }
 
 .mds-add select, .mds-add button { font-size: 13px; }
 

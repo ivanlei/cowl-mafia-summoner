@@ -121,10 +121,23 @@ string mdsAddHtml(mdsInfo m, mdsSpell [int] spells) {
 
 	foreach i, sp in spells {
 		boolean here = has contains sp.eff;
+
+		// HALF OF THESE SAID THE SAME THING TWICE. Where a skill and the effect
+		// it leaves share a name -- 20 of the 40 offered here -- the arrow had
+		// nothing to point at, and "X &rarr; X" is noise in a list that is read
+		// through a picker narrow enough to wrap it. The arrow earns its place
+		// only where the names differ, which is exactly where it is telling you
+		// something you could not have guessed from the skill.
+		//
+		// Escaped first and joined after: smsAttr over the whole label would
+		// escape the arrow entity into visible text. skName, not skill: `skill`
+		// is an ASH type and the parser refuses it as a variable name.
+		string skName = smsAttr(smsPlain(sp.sk.to_string()));
+		string efName = smsAttr(smsPlain(sp.eff.to_string()));
+
 		out.append("<option value=\"" + smsAttr(sp.eff.to_string()) + "\"");
 		if (here) out.append(" disabled");
-		out.append(">" + smsAttr(smsPlain(sp.sk.to_string())) + " &rarr; "
-			+ smsAttr(smsPlain(sp.eff.to_string()))
+		out.append(">" + (skName == efName ? skName : skName + " &rarr; " + efName)
 			+ " (" + sp.mp + " MP, " + sp.turns + " turns)"
 			+ (here ? " &mdash; already here" : "") + "</option>");
 	}
