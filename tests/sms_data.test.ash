@@ -44,6 +44,18 @@ void main() {
 	check(smsJson("two\nlines") == "two\\nlines", "a newline is escaped rather than left raw");
 	check(smsJson("beanbat") == "beanbat", "ordinary text is untouched");
 
+	// NOT A STYLE POINT, and no longer hypothetical. Both JSON blocks are written
+	// inside a <script> element, where a literal "</" ends the element early and
+	// takes the rest of the page's data with it -- and easyfax writes a real HTML
+	// comment into every one of its 467 names, so the Fax page carries "<!--" in
+	// hundreds of the commands it embeds. Escaping every "<" by its number is still
+	// valid JSON, and JSON.parse hands the bot back exactly the bytes it needs.
+	check(smsJson("Adventurer echo<!-- monsterid: 1595 -->")
+			== "Adventurer echo\\u003c!-- monsterid: 1595 -->",
+		"a tag opener is escaped by number, got " + smsJson("a<b"));
+	check(!smsJson("</script>").contains_text("</"),
+		"so nothing embedded can end the script element early");
+
 	check(smsSlug("The Haunted Billiards Room") == "the-haunted-billiards-room",
 		"a zone name slugs, got " + smsSlug("The Haunted Billiards Room"));
 	check(smsSlug("LT&T Office") == "lt-t-office", "punctuation collapses, got " + smsSlug("LT&T Office"));
