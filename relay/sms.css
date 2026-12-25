@@ -111,6 +111,87 @@ input[type="search"]:focus,
 input[type="number"]:focus,
 input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 
+/* --- the picker, on a browser that will let us draw it -------------------------------------- */
+
+/* A <select>'s dropdown is not normally ours. The browser hands it to the platform, which draws
+   it with a widget of its own -- which is why no width set in this file ever reached it, and why
+   iPadOS puts a 40-option list in a popover narrow enough to wrap every line of it.
+
+   appearance: base-select opts out of that: the picker becomes ordinary elements in the page, and
+   everything below is CSS again. The browser keeps the parts it is good at -- keyboard
+   navigation, typeahead, focus, the accessibility tree -- which is the whole reason to reach for
+   this rather than build a listbox out of divs. This project already has one of those,
+   .smscombo-list, written before any of this existed, and the rules below are deliberately ITS
+   look: two dropdowns on one page should not disagree about what a list of choices is.
+
+   Inside @supports because it is not Baseline -- Chrome and Edge from 135, Safari from 27,
+   Firefox not yet. A browser without it never reads a line of this and keeps the native control
+   exactly as it stands, so nothing here can take anything away from anyone. */
+@supports (appearance: base-select) {
+	.sms-pick,
+	.sms-pick::picker(select) { appearance: base-select; }
+
+	/* The closed control is a field, so it takes the field's edge and padding: the same values
+	   input[type=text] is given above, which a select cannot have by inheriting.
+
+	   inline-flex, NOT flex. Busking writes its selects inside their own <label>, as "Gear
+	   <select>", and a block-level box there drops the control onto a line of its own and
+	   leaves the word stranded above it. */
+	.sms-pick {
+		align-items: center;
+		background: var(--sms-page);
+		border: 1px solid var(--sms-field-edge);
+		color: var(--sms-ink);
+		display: inline-flex;
+		font: inherit;
+		gap: 6px;
+		padding: 3px 6px;
+		text-align: left;
+	}
+	.sms-pick:focus { border-color: var(--sms-big); outline: none; }
+
+	/* base-select stops drawing the arrow, so it is drawn here, pushed to the far end: the label
+	   is read from the left and the arrow is furniture. */
+	.sms-pick::picker-icon { color: var(--sms-note); margin-left: auto; }
+
+	/* AT LEAST AS WIDE AS THE CONTROL, which is the point of the whole block: anchor-size is the
+	   control's own width, so a picker under a select that fills its row fills the row too. It
+	   may grow past that for a long option, and is stopped short of the viewport, because a list
+	   wider than the screen is a worse answer than a wrapped line. */
+	.sms-pick::picker(select) {
+		background: var(--sms-page);
+		border: 1px solid var(--sms-field-edge);
+		max-height: 16em;
+		max-width: min(96vw, 60em);
+		min-width: anchor-size(width);
+		overflow-y: auto;
+		padding: 0;
+	}
+
+	.sms-pick option {
+		align-items: baseline;
+		color: var(--sms-ink);
+		display: flex;
+		gap: 6px;
+		padding: 2px 4px;
+	}
+
+	/* Hover and keyboard share one highlight, for the reason .smscombo-item sets out: two
+	   different highlights for "the one you are pointing at" and "the one you are on" is two
+	   things to read in a list being scanned quickly. */
+	.sms-pick option:hover,
+	.sms-pick option:focus { background: var(--sms-hover); }
+
+	/* An effect already in the mood. The native control greys a disabled option by itself on some
+	   engines and this one never does, so it is said here -- the same colour, and the same
+	   sentence, as .mds-add option[disabled] below. */
+	.sms-pick option[disabled] { color: var(--sms-note); }
+
+	/* The tick beside the chosen row. It keeps its box on every option, chosen or not, so labels
+	   line up down the list instead of stepping in by a tick's width at one row. */
+	.sms-pick option::checkmark { color: var(--sms-ok); flex: 0 0 auto; }
+}
+
 /* What the find box alone wants: room for a phrase. */
 .sms-find input { min-width: 18em; }
 /* The Value column's two numbers and its tick, in the same row as the find box. A number field

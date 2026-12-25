@@ -116,7 +116,7 @@ string mdsAddHtml(mdsInfo m, mdsSpell [int] spells) {
 
 	buffer out;
 	out.append("<div class='mds-add'>");
-	out.append("<select class='mds-pick' data-mood=\"" + smsAttr(m.name) + "\">");
+	out.append("<select class='sms-pick mds-pick' data-mood=\"" + smsAttr(m.name) + "\">");
 	out.append("<option value=''>&mdash; a spell to keep up &mdash;</option>");
 
 	foreach i, sp in spells {

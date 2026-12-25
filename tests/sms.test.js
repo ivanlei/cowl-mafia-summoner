@@ -812,5 +812,61 @@ const MANUEL_KEYS = ['n', 'img', 'ph', 'el', 'atk', 'def', 'hp', 'init', 'ml', '
 	});
 }());
 
+// --- the picker, where the browser will let us draw it -----------------------------------------
+
+// A <select>'s dropdown is the platform's, not ours, which is why no width in sms.css ever
+// reached it. appearance: base-select opts out of that. These pin the three things that make the
+// opt-in safe rather than clever.
+(function () {
+	const css = read('relay/sms.css').replace(/\/\*[\s\S]*?\*\//g, '');
+
+	// The block, found by matching its braces rather than by a regex over the whole file: the
+	// rules inside it have braces of their own and a lazy match stops at the first one.
+	const at = css.indexOf('@supports (appearance: base-select)');
+	check(at >= 0, 'the stylesheet opts in to the customizable select');
+	let depth = 0, end = at;
+	for (let i = css.indexOf('{', at); i < css.length; i++) {
+		if (css[i] === '{') depth++;
+		else if (css[i] === '}' && --depth === 0) { end = i; break; }
+	}
+	const block = css.slice(at, end + 1);
+
+	// EVERY ::picker RULE IS INSIDE IT. One left outside would be read by a browser that cannot
+	// do any of this, which is the one way this change could take something away from someone.
+	const outside = css.slice(0, at) + css.slice(end + 1);
+	check(
+		!/::picker|::checkmark|base-select/.test(outside),
+		'and no rule for it sits outside that block, where an older browser would read it'
+	);
+
+	// inline-flex, NOT flex. Busking writes "Gear <select>" inside one <label>, and a
+	// block-level box there drops the control to its own line and strands the word above it.
+	// This was caught by measuring, not by reading, so it is pinned by name.
+	check(
+		/\.sms-pick \{[^}]*display: inline-flex;/.test(block),
+		'the control is inline-flex, so a select inside a <label> stays on the label\u2019s line'
+	);
+
+	// The width that was the whole point: the picker is at least as wide as the control.
+	check(
+		/min-width: anchor-size\(width\);/.test(block),
+		'and the picker is at least as wide as the control it hangs from'
+	);
+})();
+
+// Every <select> the project writes carries the class, or it silently keeps the native picker.
+(function () {
+	const files = fs.readdirSync(path.join(here, 'relay'))
+		.filter((f) => f.endsWith('.ash'))
+		.filter((f) => read('relay/' + f).indexOf('<select') >= 0);
+	check(files.length > 0, 'some page writes a <select>');
+	files.forEach((f) => {
+		const src = read('relay/' + f).replace(/\/\/.*$/gm, '');
+		(src.match(/<select[^>]*>/g) || []).forEach((tag) => {
+			check(tag.indexOf('sms-pick') >= 0, f + ' writes a <select> carrying sms-pick: ' + tag.slice(0, 60));
+		});
+	});
+})();
+
 console.log(failed === 0 ? 'all checks passed' : failed + ' check(s) FAILED');
 process.exit(failed === 0 ? 0 : 1);
