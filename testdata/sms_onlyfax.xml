@@ -2,7 +2,15 @@
 <!-- The other shape a bot writes: escaped once, the id in square brackets at
      the front of the command, and real categories. Hand-written, and with the
      operator's player id left out for the same reason as the other fixture.
-     Every id/name pair in here is a real monster. -->
+     Every id/name pair in here is a real monster.
+
+     The last row is the shape of the only rows in a real list where <name> and
+     <actual_name> say different things: the game's name for that fight is
+     "somebody else's butt" and the bot files it under whose butt it was, so
+     <name> and the command both carry a player's handle. THE HANDLE HERE IS MADE
+     UP and is nobody's -- do not put a real one in, which is the same rule as the
+     player id above. The command keeps it, because the bot answers to nothing
+     else; what a reader is shown must not. -->
 <faxbot>
 	<botdata>
 		<name>Otherfax</name>
@@ -31,6 +39,12 @@
 			<actual_name>lynyrd skinner</actual_name>
 			<command>[1526]lynyrd skinner</command>
 			<category>LT&amp;T Office</category>
+		</monsterdata>
+		<monsterdata>
+			<name>Examplename&amp;apos;s butt</name>
+			<actual_name>somebody else&amp;apos;s butt</actual_name>
+			<command>[1049]Examplename&amp;apos;s butt</command>
+			<category>Noteworthy</category>
 		</monsterdata>
 	</monsterlist>
 </faxbot>

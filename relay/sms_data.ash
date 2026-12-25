@@ -885,7 +885,7 @@ smsBot [int] smsBots() {
 	return smsParseBots(file_to_buffer("data/faxbots.txt").to_string());
 }
 
-// One bot's list, as monster id -> the bot's own category for it.
+// One bot's list, parsed once.
 //
 // Which string names a monster depends on the bot and neither form works for
 // both. onlyfax writes the id in the command, "[1650]ambulatory robo-minecart".
@@ -897,16 +897,48 @@ smsBot [int] smsBots() {
 //
 // An id is taken from the command first, then from the comment, and only then
 // is the plain name resolved. Every monster both bots carry resolves this way.
-string [int] smsBotList(string bot) {
-	string [int] found;
+//
+// <actual_name>, NOT <name>, AND THE DIFFERENCE IS SOMEBODY ELSE'S BUSINESS.
+// They are the same string in 293 of onlyfax's 295 rows and in all 467 of
+// easyfax's. In the two where they differ, <name> holds A PLAYER'S HANDLE and
+// <actual_name> holds the monster: the game calls that fight "somebody else's
+// butt" (1049) and the bot files it under whose butt it was.
+//
+// Which id is read does not change -- the command brackets 1049 either way, so
+// the catalogue below has always had those two rows right. What changes is the
+// name a reader is SHOWN, which until there was a page showing names nothing
+// used.
+//
+// The command keeps the handle, because the command is what the bot is sent and
+// it answers to nothing else: "[1049]<handle>'s butt" is the request. So the
+// handle rides in the wire format and never in what is drawn, which is why
+// `shown` and `command` are separate fields here rather than one string used for
+// both. Neither is stored by this repository: both lists are read out of the
+// player's own KoLmafia data directory at run time, and the operator's player id
+// in <botdata> is parsed by nothing here at all.
+//
+// Returned whole, with the id, the name, the command and the category, because
+// the two things that want this list want different parts of it: the catalogue
+// below needs id -> category, and the Fax page needs the command, which is the
+// string a bot is actually sent and is not always the name. One parser, so the
+// two cannot come to disagree about what a bot carries.
+record smsBotMonster {
+	int id;          // 0 when nothing in the entry names a monster KoLmafia knows
+	string shown;    // what a reader sees, with the bot's bookkeeping taken out
+	string command;  // what the bot is sent, comment and all, exactly as it needs it
+	string category; // the bot's own, "" where it files everything under None
+};
+
+smsBotMonster [int] smsBotRows(string bot) {
+	smsBotMonster [int] rows;
 	buffer xml = file_to_buffer("data/" + bot + ".xml");
-	if (xml.length() == 0) return found;
+	if (xml.length() == 0) return rows;
 
 	matcher m = create_matcher(
-		"<name>([^<]*)</name>\\s*<actual_name>[^<]*</actual_name>"
+		"<name>[^<]*</name>\\s*<actual_name>([^<]*)</actual_name>"
 		+ "\\s*<command>([^<]*)</command>\\s*<category>([^<]*)</category>", xml);
 	while (m.find()) {
-		string shown = smsPlain(group(m, 1));
+		string plain = smsPlain(group(m, 1));
 		string cmd = smsPlain(group(m, 2));
 		// The category is escaped like the rest of the file, so "LT&amp;T Office"
 		// would otherwise be shown and searched with its entity still in it.
@@ -917,18 +949,39 @@ string [int] smsBotList(string bot) {
 		if (bracket.find()) {
 			id = group(bracket, 1).to_int();
 		} else {
-			matcher hidden = create_matcher("monsterid:\\s*(\\d+)", shown);
-			if (hidden.find()) {
-				id = group(hidden, 1).to_int();
-			} else {
-				monster guess = shown.to_monster();
-				if (guess != $monster[none]) id = guess.id;
-			}
+			// Read before the comment is taken out, which is the only place it is.
+			matcher hidden = create_matcher("monsterid:\\s*(\\d+)", plain);
+			if (hidden.find()) id = group(hidden, 1).to_int();
 		}
-		if (id <= 0) continue;
+
+		// The comment is the bot's bookkeeping and no part of any name. It comes
+		// out of what is shown and stays in what is sent -- and it has to come out
+		// before this reaches a page, since the JSON is written into a <script>
+		// element and a comment opener inside one ends the script early.
+		string shown = create_matcher("<!--.*?-->", plain).replace_all("");
+		// ASH has no trim().
+		shown = create_matcher("^\\s+|\\s+$", shown).replace_all("");
+
+		if (id <= 0) {
+			monster guess = shown.to_monster();
+			if (guess != $monster[none]) id = guess.id;
+		}
+
 		// easyfax files its whole list under the literal category "None", which
 		// says nothing; it is dropped rather than shown as a category of its own.
-		found[id] = (cat == "None") ? "" : cat;
+		string kept = (cat == "None") ? "" : cat;
+		rows[count(rows)] = new smsBotMonster(id, shown, cmd, kept);
+	}
+	return rows;
+}
+
+// id -> category, for the catalogue. An entry nothing can be made of is dropped
+// rather than carried as id 0, which would collide with the next one.
+string [int] smsBotList(string bot) {
+	string [int] found;
+	foreach i, row in smsBotRows(bot) {
+		if (row.id <= 0) continue;
+		found[row.id] = row.category;
 	}
 	return found;
 }
