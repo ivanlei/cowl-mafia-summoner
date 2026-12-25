@@ -13,6 +13,7 @@
 // stylesheet with the sibling page. Nothing here reaches the game.
 
 import "relay/mt_data.ash";
+import "relay/sms_filters.ash";
 
 // --- the wiki ------------------------------------------------------------------------------------
 
@@ -371,54 +372,6 @@ void mtTakes(buffer out, int [string] doubted) {
 	out.append("</div></div>\n");
 }
 
-// --- the filters ---------------------------------------------------------------------------------
-
-// One group of ticks from a count per label, token derived from the label's slug -- exactly as
-// the row derives its own, which is what keeps the two halves spelling a place the same way.
-void mtFilterGroup(buffer out, string heading, string prefix, int [string] counts,
-	boolean [string] picked) {
-	if (count(counts) == 0) return;
-	out.append("<div class='sms-group'><div class='sms-group-head'>" + heading + "</div>\n");
-	out.append("<div class='sms-ticks'>\n");
-	foreach label, n in counts {
-		string token = prefix + "-" + smsSlug(label);
-		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='"
-			+ token + "'" + smsTicked(picked, token) + "> " + smsAttr(label)
-			+ " <span class='sms-count'>" + n + "</span></label>\n");
-	}
-	out.append("</div></div>\n");
-}
-
-// The same, for a group whose token is NOT the slug of its label. The flags are prose beside a
-// tick -- "lives nowhere" -- while the row carries fl-nozone, so deriving one from the other
-// would give fl-lives-nowhere and a tick that matched nothing at all. The sibling page learnt
-// that the hard way; see smsFilterGroupTokens.
-void mtFilterGroupTokens(buffer out, string heading, string prefix, int [string] counts,
-	string [string] labels, boolean [string] picked) {
-	if (count(counts) == 0) return;
-	out.append("<div class='sms-group'><div class='sms-group-head'>" + heading + "</div>\n");
-	out.append("<div class='sms-ticks'>\n");
-	foreach token, n in counts {
-		string label = labels contains token ? labels[token] : token;
-		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='"
-			+ prefix + "-" + token + "'" + smsTicked(picked, prefix + "-" + token) + "> "
-			+ smsAttr(label) + " <span class='sms-count'>" + n + "</span></label>\n");
-	}
-	out.append("</div></div>\n");
-}
-
-void mtPlaceCluster(buffer out, string prefix, string heading, int [string] counts,
-	boolean [string] picked) {
-	out.append("<div class='sms-places'><div class='sms-sub-head'>" + smsAttr(heading)
-		+ "</div>\n");
-	foreach label, n in counts {
-		string token = prefix + "-" + smsSlug(label);
-		out.append("<label class='sms-tick'><input type='checkbox' class='sms-f' value='"
-			+ token + "'" + smsTicked(picked, token) + "> " + smsAttr(label)
-			+ " <span class='sms-count'>" + n + "</span></label>\n");
-	}
-	out.append("</div>\n");
-}
 
 // The places: ONE group, sub-headed by the root of each place's chain. One group because a
 // monster lives in one or two of them and two groups would AND a tick from each; sub-headed
@@ -428,7 +381,7 @@ void mtFilterPlaces(buffer out, string heading, string prefix, int [string] coun
 	string [string] rootOf, boolean [string] picked) {
 	if (count(counts) == 0) return;
 	if (count(rootOf) == 0) {
-		mtFilterGroup(out, heading, prefix, counts, picked);
+		smsFilterGroup(out, heading, prefix, counts, false, picked);
 		return;
 	}
 
@@ -454,9 +407,9 @@ void mtFilterPlaces(buffer out, string heading, string prefix, int [string] coun
 	out.append("<div class='sms-ticks-cols'>\n");
 	foreach top in clustered {
 		if (top == loner) continue;
-		mtPlaceCluster(out, prefix, top, clustered[top], picked);
+		smsPlaceCluster(out, prefix, top, clustered[top], picked);
 	}
-	if (clustered contains loner) mtPlaceCluster(out, prefix, loner, clustered[loner], picked);
+	if (clustered contains loner) smsPlaceCluster(out, prefix, loner, clustered[loner], picked);
 	out.append("</div>\n");
 	out.append("</div></div>\n");
 }
@@ -556,7 +509,7 @@ void mtFilters(buffer out, mtTable t) {
 	}
 	out.append("</div></div>\n");
 
-	mtFilterGroupTokens(out, "Also", "fl", flags, flagText, picked);
+	smsFilterGroupTokens(out, "Also", "fl", flags, flagText, false, picked);
 
 	// A group of its own for one tick, on purpose: its own prefix is what makes it AND with
 	// everything else rather than OR inside Also. See the sibling page's Sales group.
