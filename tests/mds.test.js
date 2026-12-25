@@ -377,6 +377,16 @@ check(
 	);
 })();
 
+// The row is wider than the shared max-width, which exists to keep a list on screen and would
+// otherwise hand back exactly what filling the row won.
+(function () {
+	const css = read('relay/sms.css').replace(/\/\*[\s\S]*?\*\//g, '');
+	check(
+		/\.mds-add \.smscombo-box,\s*\.mds-add \.smscombo-list \{[^}]*max-width: none;/.test(css),
+		'the combo on a mood row is not held to the shared maximum width'
+	);
+})();
+
 // Its own wording. The shared default is "type to find an item", which this list has none of.
 check(
 	/data-sms-ask='type to find a spell'/.test(page),
