@@ -53,5 +53,13 @@ void main() {
 		set_property(SMS_PREF_SOURCE, f["source"] == "mafia" ? "mafia" : "irrat");
 	}
 
+	// Sweet Synthesis's two, each from its own field like every one above it.
+	if (f contains "synticks") {
+		set_property(SYN_PREF_TICKS, smsCleanTicks(f["synticks"]));
+	}
+	if (f contains "synsort") {
+		set_property(SYN_PREF_SORT, smsCleanSort(f["synsort"]));
+	}
+
 	write("{\"ok\":true}");
 }
