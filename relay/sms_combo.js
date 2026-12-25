@@ -92,7 +92,15 @@
 			// KoL's "--- select an item ---" is a placeholder rather than an
 			// item, and it is the value a select already has.
 			if (o.value === '0' || o.value === '') continue;
-			out.push({value: o.value, text: o.text, find: flatten(o.text)});
+			// A DISABLED OPTION IS CARRIED, NOT DROPPED. It is not a choice --
+			// choose() refuses it and the keys step over it -- but a list that
+			// leaves it out answers "musk" with nothing at all, and a box that
+			// finds nothing reads as a box that is broken. Shown and greyed, it
+			// answers the question the typing was really asking: it is there,
+			// and you already have it. The Moods page's "already here" is the
+			// first list to carry any.
+			out.push({value: o.value, text: o.text, find: flatten(o.text),
+				off: !!o.disabled});
 		}
 		return out;
 	}
@@ -167,9 +175,27 @@
 		// is the only thing that makes Enter a pick in a free box.
 		var moved = false;
 
+		// THE NEXT ROW THAT CAN BE TAKEN. A disabled row is drawn (see optionsOf)
+		// and has to be stepped over, or the keys stop on something Enter will
+		// not act on. Bounded by `drawn` for the reason the caller gives: wrapping
+		// against every match would pull in every chunk to reach the last row.
+		// Every row disabled leaves `active` where it was, which may be -1.
+		function stepTo(from, dir) {
+			var n = from;
+			for (var i = 0; i < drawn; i++) {
+				n = dir > 0
+					? (n + 1 < drawn ? n + 1 : 0)
+					: (n > 0 ? n - 1 : drawn - 1);
+				if (!shown[n] || !shown[n].off) return n;
+			}
+			return from;
+		}
+
 		function rowOf(n) {
 			var row = document.createElement('div');
-			row.className = 'smscombo-item' + (n === active ? ' smscombo-on' : '');
+			row.className = 'smscombo-item'
+				+ (shown[n].off ? ' smscombo-off' : '')
+				+ (n === active ? ' smscombo-on' : '');
 			row.textContent = shown[n].text;
 			row.addEventListener('mousedown', function (event) {
 				// mousedown rather than click: the box's own blur would
@@ -233,7 +259,12 @@
 			for (var i = 0; i < all.length; i++) {
 				if (window.smsMatches(all[i].find, words)) shown.push(all[i]);
 			}
-			active = shown.length ? 0 : -1;
+			// The first row Enter would take, which is the first one it CAN
+			// take: starting on a disabled row would arm Enter with nothing.
+			active = -1;
+			for (var k = 0; k < shown.length; k++) {
+				if (!shown[k].off) { active = k; break; }
+			}
 			draw();
 		}
 
@@ -254,7 +285,7 @@
 		}
 
 		function choose(n) {
-			if (n < 0 || n >= shown.length) return;
+			if (n < 0 || n >= shown.length || shown[n].off) return;
 			moved = false;
 			select.value = shown[n].value;
 			// So that anything of KoL's own listening to the select hears it.
@@ -318,9 +349,9 @@
 					// here to avoid.
 					if (event.key === 'ArrowDown') {
 						if (active + 1 >= drawn) grow();
-						active = active + 1 < drawn ? active + 1 : 0;
+						active = stepTo(active, 1);
 					} else {
-						active = active > 0 ? active - 1 : drawn - 1;
+						active = stepTo(active, -1);
 					}
 					paint();
 					var on = list.querySelector('.smscombo-on');

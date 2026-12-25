@@ -116,7 +116,9 @@ string mdsAddHtml(mdsInfo m, mdsSpell [int] spells) {
 
 	buffer out;
 	out.append("<div class='mds-add'>");
-	out.append("<select class='sms-pick mds-pick' data-mood=\"" + smsAttr(m.name) + "\">");
+	out.append("<select class='sms-pick mds-pick'"
+		+ " data-sms-ask='type to find a spell'"
+		+ " data-mood=\"" + smsAttr(m.name) + "\">");
 	out.append("<option value=''>&mdash; a spell to keep up &mdash;</option>");
 
 	foreach i, sp in spells {
@@ -424,7 +426,18 @@ void main() {
 
 	// sms.js first -- mds.js hands it the document to watch as it loads, and the
 	// question box mds.js asks with is defined there.
+	// BEFORE mds.js, AND IN THIS ORDER. sms_combo.js turns every select on the
+	// page into a box you can type at -- forty spells is a list you should not
+	// have to scroll to reach the one you meant -- and it wants sms_match.js's
+	// flattening before it.
+	//
+	// mds.js needs no part in it and reads the select exactly as it always did:
+	// the combo leaves the select in place, hidden, still holding the answer,
+	// and fires `change` on it when a row is picked. The listener mds.js has for
+	// `change` filters to .mds-tick, so it does not hear this one.
 	out.append(smsScriptTag("sms.js") + "\n");
+	out.append(smsScriptTag("sms_match.js") + "\n");
+	out.append(smsScriptTag("sms_combo.js") + "\n");
 	out.append(smsScriptTag("mds.js") + "\n");
 	out.append("</div>\n</body>\n</html>\n");
 	out.write();
