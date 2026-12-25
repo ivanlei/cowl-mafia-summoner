@@ -209,7 +209,19 @@ void clpRowOut(buffer out, clpRow row, boolean tome, int left) {
 	// for 20 adv" end up, since no modifier carries either.
 	out.append("<td class='sms-name'>" + smsAttr(name));
 	string boxes = smsBoxesFor(row.it);
-	if (boxes != "") out.append("<div class='clp-does'>" + boxes + "</div>");
+	if (boxes != "") {
+		out.append("<div class='clp-does'>" + boxes + "</div>");
+	} else {
+		// THREE OF THE SIXTY HAVE NOTHING TO SAY HERE, and the blank is accurate
+		// rather than broken: KoLmafia's items.txt carries no modifier, no granted
+		// effect and no enchantment text for the box of Familiar Jacks, borrowed
+		// time or the 4:20 bomb, so there is nothing of KoLmafia's to print. Said
+		// out loud because three empty cells among fifty-seven full ones read as a
+		// page that failed, and because the thing that does know is one click away
+		// on the icon beside it.
+		out.append("<div class='clp-does clp-silent'>KoLmafia records no enchantment"
+			+ " for this &mdash; the icon opens KoL&rsquo;s own description.</div>");
+	}
 	out.append("</td>");
 
 	out.append("<td class='clp-pic-cell'>" + clpPicStrip(row) + "</td>");

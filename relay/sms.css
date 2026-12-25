@@ -1913,19 +1913,28 @@ select.smscombo-source {
  * the picture strip, which nothing else on this project draws, and the four small things around it.
  */
 
-/* The three pictures, as KoL draws them. They are 30px in game and stay 30px here: scaled up they
- * go soft, and scaled down the donut and the cheese stop being tellable apart, which is the one
- * thing this column exists to do. */
+/* The three pictures, as KoL draws them. KoL serves them at 100x100, so every size here is a
+ * reduction and none of them goes soft. 40px rather than 30 because at 30 the snowflake and the
+ * cheese are a pair of grey smudges, and telling the ten apart at a glance is the one thing this
+ * column exists to do.
+ *
+ * IT DOES COST ROW HEIGHT, measured rather than waved away: the row is 45px at 30 and 53px at 40,
+ * since past about 37px the picture takes the height over from the name and the enchantment line
+ * under it. That is 170px added to a table already 3,300 long, for ten pictures a reader can
+ * actually tell apart, and it is the right way round. */
 .clp-pic-cell { white-space: nowrap; }
 .clp-pics { display: inline-flex; gap: 3px; align-items: center; }
 .clp-pic {
-	width: 30px;
-	height: 30px;
-	/* A faint edge, because several of the ten are pale line drawings on transparent and run into
-	 * the page without one -- the snowflake and the bulb especially, in light mode. */
+	width: 40px;
+	height: 40px;
+	/* A faint edge, because KoL serves these as black line art on an OPAQUE WHITE square -- checked
+	 * on the canvas rather than guessed from looking: not one transparent pixel in any of them. So
+	 * in light mode a picture is a white tile on a white page and needs the edge to be a picture at
+	 * all, and in dark mode the white tile sets itself off and the edge merely tidies it. Nothing
+	 * here paints a background for the same reason: there is no transparency for one to show
+	 * through. */
 	border: 1px solid var(--sms-edge);
 	border-radius: 2px;
-	background: var(--sms-page);
 }
 
 .clp-kind { color: var(--sms-note); white-space: nowrap; }
@@ -1956,3 +1965,7 @@ select.smscombo-source {
 	/* border-COLOR, so the KoL edge is kept and only its colour changes. */
 	border-color: var(--sms-bad);
 }
+
+/* The three rows KoLmafia has no enchantment for. Noted rather than left blank, in the colour of
+ * an aside, because three empty cells among fifty-seven full ones read as a page that failed. */
+.clp-silent { color: var(--sms-note); font-size: 11px; }
