@@ -257,37 +257,15 @@ string smsTh(string label, string key, boolean numeric) {
 
 // --- KoL's section box ----------------------------------------------------------------------
 
-// A blue bar with the section's name on it in white, the section's contents under it inside a
-// thin blue border. KoL divides every page of its own that way -- "Results:", "2002 Mr. Store"
-// -- and a page of ours that invents its own heading instead is a page that does not look like
-// the game it is part of.
+// THE BOXES THEMSELVES ARE sms_data.ash's, which this file imports. They were written here
+// first and a second page then wanted the same four tags; a copy each is two things to keep in
+// step with sms.css, and the copy that drifts is the one nobody is looking at. Their reasoning
+// -- the <details>, and what `heading` is for -- went with them.
 //
-// A <details> and its <summary>, not the game's two-row table: the bar then folds the section
-// away by itself, with no script, and still does with scripting off. Which way each box was left
-// is remembered in a preference of its own, written by the id below -- see sms_prefs.ash.
-//
-// `heading` makes the bar the page's own <h1>. A summary may hold one heading element, and the
-// box whose name IS the page's name should not have that name twice, once as a heading above it
-// and once on the bar.
-void smsBoxStart(buffer out, string id, string title, boolean open, boolean heading) {
-	out.append("<details id='" + id + "' class='sms-box'" + (open ? " open" : "") + ">\n");
-	out.append("<summary class='sms-box-bar'>"
-		+ (heading ? "<h1>" + title + "</h1>" : title) + "</summary>\n");
-	out.append("<div class='sms-box-body'>\n");
-}
-
-void smsBoxEnd(buffer out) {
-	out.append("</div></details>\n");
-}
-
-// A box's own open-or-shut, from its preference. Unset reads as OPEN for everything but the
+// Which way each box was left is remembered in a preference of its own, written by the id
+// passed to smsBoxStart -- see sms_prefs.ash. Unset reads as OPEN for everything but the
 // filters, which are the one section a reader has to ask for: a page that opens with its own
 // name and its own table folded away looks broken rather than tidy.
-boolean smsBoxOpen(string pref, boolean byDefault) {
-	string was = get_property(pref);
-	if (was == "") return byDefault;
-	return was == "true";
-}
 
 // --- the filters ---------------------------------------------------------------------------------
 

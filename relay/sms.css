@@ -67,9 +67,6 @@ body {
  * the same table geometry, maintained three times and drifting from the first time any was
  * touched. */
 #sms, #mt, #bsk { max-width: 1100px; margin: 0 auto; }
-/* The page's name is the bar of its first box, as an h1 so the page still has one heading --
- * see smsBoxStart. It takes the bar's own type rather than a heading's: a bar is a bar. */
-#sms h1, #mt h1, #bsk h1 { font: inherit; margin: 0; }
 .sms-note { color: var(--sms-note); margin: 0 0 8px; }
 .sms-found { color: var(--sms-ink); }
 
@@ -179,8 +176,17 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
  * KoLmafia preference rather than in this browser. */
 .sms-box { margin: 0 0 10px; }
 /* Every bar on the page is one height and one weight, including the one that is an h1: a
- * section's name is not more or less important for being the page's name too. */
-.sms-box > summary > h1 { display: inline; }
+ * section's name is not more or less important for being the page's name too. The page's name IS
+ * the bar of its first box -- an h1 so the page still has one heading -- and it takes the bar's
+ * own type rather than a heading's, because a bar is a bar.
+ *
+ * ON THE BOX, NOT ON THE PAGE. This was `#sms h1, #mt h1, #bsk h1`, a list of page ids that a
+ * fourth page had to know to join -- and the one that did not came out at 26px in a 13px bar,
+ * with the browser's own h1 margins making that bar half again as tall as every other. Nothing
+ * said so: the rule above it claimed one height and one weight, and read as though it delivered
+ * them. Every h1 any page here writes is this one, written by smsBoxStart, so the box is where
+ * the rule belongs and no page can be left out of it again. */
+.sms-box > summary > h1 { display: inline; font: inherit; margin: 0; }
 
 /* The bar.
  *
@@ -949,3 +955,272 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 	text-align: center;
 }
 .bsk-working-what { font-weight: bold; margin-bottom: 4px; }
+
+/* --- sms_combo.js's boxes ---------------------------------------------------
+ *
+ * A type-to-find box over a hidden <select>; see that file for why the select
+ * stays. In the page's own tokens, so a list here is the same surface and ink
+ * as every other list rather than a third opinion about what a dropdown is.
+ *
+ * MOST OF THE BOX IS NOT HERE. It is an input[type=text], so the one text-box
+ * rule above already gives it its font, padding, colour, background and edge.
+ * What is left is its width and the list that drops out of it. */
+.smscombo {
+	display: inline-block;
+	position: relative;
+}
+
+/* The select is still there and still what a form submits; it is only not
+ * drawn. `display: none` rather than a visual trick, so it cannot be tabbed
+ * into and there is no second control to disagree with the box. */
+select.smscombo-source {
+	display: none;
+}
+
+.smscombo-box {
+	width: 22em;
+}
+
+/* Over the page rather than in it: a list that pushed the rows below it down
+ * would move the button you were about to press. The edge is the box's, so the
+ * two line up. */
+.smscombo-list {
+	background: var(--sms-page);
+	border: 1px solid var(--sms-field-edge);
+	display: none;
+	left: 0;
+	max-height: 16em;
+	overflow-y: auto;
+	position: absolute;
+	top: 100%;
+	width: 22em;
+	z-index: 100;
+}
+
+.smscombo-item {
+	color: var(--sms-ink);
+	cursor: pointer;
+	padding: 2px 4px;
+	white-space: nowrap;
+}
+
+/* The one Enter would take. Hover and keyboard share it deliberately: two
+ * different highlights for "the one you are pointing at" and "the one you are
+ * on" is two things to read in a list you are scanning quickly. */
+.smscombo-item:hover,
+.smscombo-item.smscombo-on {
+	background: var(--sms-hover);
+}
+
+/* Where you are in the list, when there is more of it than is drawn. Quiet and
+ * not clickable: it is a note about the list, not an item in it. */
+.smscombo-more {
+	border-top: 1px solid var(--sms-field-edge);
+	color: var(--sms-note);
+	cursor: default;
+	font-size: 11px;
+	padding: 3px 4px;
+}
+
+/* --- The Maximizer page -----------------------------------------------------
+ *
+ * The controls inside its first section and the suggestions inside its second.
+ * The sections themselves, the buttons and the expression box are all above. */
+:root {
+	--mxr-status:      light-dark(#cfdeff, #1d2b4d);
+	--mxr-status-warn: light-dark(#ffe2e2, #3a2222);
+}
+
+.mxr-page {
+	margin: 0 auto;
+	max-width: 560px;
+}
+
+.mxr-expr {
+	display: flex;
+	gap: 4px;
+	margin-bottom: 6px;
+}
+
+/* THE BOX TAKES THE ROW, which the combo's own rules cannot know: 22em is
+ * right for a box floating in a sentence and wrong for the one control of a
+ * row with a button on the end of it. The list gets the same width so the two
+ * edges line up.
+ *
+ * min-width:0 on the wrapper because a flex item will not shrink below the
+ * width of what is inside it otherwise, and what is inside it is a text box
+ * with a width of its own. */
+.mxr-expr .smscombo {
+	display: block;
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.mxr-expr .smscombo-box,
+.mxr-expr .smscombo-list {
+	box-sizing: border-box;
+	width: 100%;
+}
+
+/* The window's two rows of equipment and price controls, as cells of one grid
+ * so the price field sits under "on hand" and the levels under the rest. */
+.mxr-grid {
+	align-items: center;
+	display: grid;
+	gap: 2px 8px;
+	grid-template-columns: auto auto auto auto;
+	justify-content: start;
+	margin-bottom: 4px;
+}
+
+.mxr-levels {
+	grid-column: span 2;
+}
+
+.mxr-levels .mxr-pick + .mxr-pick {
+	margin-left: 8px;
+}
+
+.mxr-label {
+	color: var(--sms-ink);
+	font-weight: bold;
+}
+
+.mxr-pick {
+	white-space: nowrap;
+}
+
+.mxr-price {
+	width: 80px;
+}
+
+.mxr-filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 8px;
+	margin-bottom: 8px;
+}
+
+/* All and None are smaller than the page's other buttons. They are a shortcut
+ * for the eight boxes beside them rather than an action, which is what the
+ * smaller size is saying; at the full size they pushed the eighth filter onto
+ * a line of its own. */
+.mxr-filters button.mxr-small {
+	font-size: 11px;
+	padding: 1px 6px;
+}
+
+.mxr-status {
+	background: var(--mxr-status);
+	border: 1px solid var(--sms-bar);
+	margin-bottom: 4px;
+	padding: 3px 6px;
+	/* A reason goes on a line under ours, and it is one line of its own however
+	 * long it is: the box is as wide as the page and a reason can be a
+	 * sentence. */
+	white-space: pre-line;
+}
+
+.mxr-status.mxr-warn {
+	background: var(--mxr-status-warn);
+	border-color: var(--sms-bad);
+}
+
+.mxr-rows {
+	border-collapse: collapse;
+	width: 100%;
+}
+
+.mxr-rows td {
+	border-bottom: 1px solid var(--sms-edge);
+	padding: 2px 3px;
+	vertical-align: middle;
+}
+
+.mxr-rows td.mxr-check,
+.mxr-rows td.mxr-icon {
+	width: 20px;
+}
+
+.mxr-rows td.mxr-score {
+	font-weight: bold;
+	text-align: right;
+	white-space: nowrap;
+}
+
+/* Rows the maximizer lists without anything to run -- gear you are already
+ * wearing, its notes about where it stopped -- greyed as the window greys
+ * them. */
+.mxr-rows tr.mxr-inert td {
+	color: var(--sms-note);
+}
+
+.mxr-after {
+	color: var(--sms-ink);
+}
+
+/* ONE ROW ABOVE THE LIST AND ONE BELOW, so the pair is near whichever end of it
+ * you are reading; see mxr.js. The row above wants a gap over the status line
+ * and the one below wants a gap under the last suggestion, which is the same
+ * margin either way. */
+.mxr-actions {
+	display: flex;
+	gap: 4px;
+	justify-content: flex-end;
+	margin: 6px 0;
+}
+
+/* WITH NOTHING BETWEEN THEM THERE IS ONLY ONE ROW. Before you have maximized
+ * anything the two rows sit against each other, which reads as the page having
+ * drawn its buttons twice rather than as a list with its buttons at both ends.
+ * mxr.js sets this on the lower row while the list is empty; the upper one
+ * stays, so the pair does not move when rows arrive. */
+.mxr-actions.mxr-spare {
+	display: none;
+}
+
+/* The group headings: one section per top-level toggle. See mxr.js for how a
+ * row is sorted into one, and mxr_relay.ash's mxrKind() for why it has to be
+ * worked out rather than asked for.
+ *
+ * A heading is a button because that is what it does -- it opens and shuts the
+ * rows under it -- and a button can be reached by the keyboard and says
+ * aria-expanded without any help. */
+.mxr-group td {
+	border-top: 1px solid var(--sms-edge);
+	padding: 4px 0 2px;
+}
+
+.mxr-group:first-child td {
+	border-top: 0;
+}
+
+/* DELIBERATELY NOT THE HOUSE BUTTON, which is why it carries no sms-btn and
+ * why the browser's own button is reset here instead. A heading that looks
+ * like Equip All reads as something to do rather than as a fold, and eight of
+ * them turn a list of suggestions into eight panels. */
+.mxr-rows button.mxr-groupname {
+	appearance: none;
+	-webkit-appearance: none;
+	background: none;
+	border: 0;
+	border-radius: 0;
+	color: var(--sms-ink);
+	cursor: pointer;
+	font: inherit;
+	font-weight: bold;
+	padding: 1px 2px;
+	text-align: left;
+}
+
+/* The caret is the state, so it keeps the ink; the count is a detail and steps
+ * back from it. */
+.mxr-caret {
+	display: inline-block;
+	width: 1em;
+}
+
+.mxr-count {
+	color: var(--sms-note);
+	font-weight: normal;
+}

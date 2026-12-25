@@ -295,26 +295,20 @@ string mtTh(string label, string key, boolean numeric, string why) {
 
 // --- KoL's section box -----------------------------------------------------------------------
 
-// The same box the sibling page uses -- a blue bar with the section's name on it in white, the
-// contents under it inside a thin blue border -- because that is how KoL divides a page of its
-// own, and because the two pages should look like two parts of one thing. A <details> and its
-// <summary>, so a bar folds its section away with no script at all.
+// THE SHAPE ITSELF IS sms_data.ash's, now that every page here draws these. This page held the
+// third copy of it -- the summoner page had one and the busking page had another -- and three
+// copies of four tags is three chances to answer "what is a section" differently. They had
+// already begun to: one wrote "</div></details>" where another wrote a newline between them.
+//
+// These keep the names this page's own code calls, so that moving the markup did not touch a
+// single call site here.
 void mtBoxStart(buffer out, string id, string title, boolean open, boolean heading) {
-	out.append("<details id='" + id + "' class='sms-box'" + (open ? " open" : "") + ">\n");
-	out.append("<summary class='sms-box-bar'>"
-		+ (heading ? "<h1>" + title + "</h1>" : title) + "</summary>\n");
-	out.append("<div class='sms-box-body'>\n");
+	smsBoxStart(out, id, title, open, heading);
 }
 
-void mtBoxEnd(buffer out) {
-	out.append("</div></details>\n");
-}
+void mtBoxEnd(buffer out) { smsBoxEnd(out); }
 
-boolean mtBoxOpen(string pref, boolean byDefault) {
-	string was = get_property(pref);
-	if (was == "") return byDefault;
-	return was == "true";
-}
+boolean mtBoxOpen(string pref, boolean byDefault) { return smsBoxOpen(pref, byDefault); }
 
 // --- what a cat can take, as six ticks ----------------------------------------------------------
 
