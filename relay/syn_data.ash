@@ -320,12 +320,11 @@ string synCandiesJson() {
 		out.append(",\"priceFrom\":"
 			+ smsJsonText(worth > 0 ? "irrat" : (asking.price > 0 ? "mall" : "")));
 		out.append(",\"age\":" + asking.age.to_int());
-		// How many actually changed hands in the last week, which is what tells a real price from
-		// one listing nobody took. 0 is an answer; a candy with no row at all is not the same
-		// thing, so the page is told which it is.
-		out.append(",\"sold\":" + (known ? feed[id].sold : 0));
-		out.append(",\"lastSold\":" + (known ? feed[id].lastSold : 0));
-		out.append(",\"inFeed\":" + (known ? "true" : "false"));
+		// NO SALES FIGURE HERE. Irrat's file also records how many changed hands in the last week
+		// and what the last one went for, and an earlier draft printed the weekly count under
+		// every price. It is a column about what spending a candy costs you, not about selling
+		// one, and a second small number under all 89 rows read as clutter rather than as an
+		// answer. The file is still what the PRICE comes from; only the figure came out.
 		out.append(",\"choc\":" + (r.choc ? "true" : "false"));
 		out.append(",\"black\":" + (r.black ? "true" : "false"));
 		out.append(",\"effect\":" + smsJsonText(e == $effect[none] ? "" : e.to_string()));

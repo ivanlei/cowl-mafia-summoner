@@ -108,9 +108,11 @@ void main() {
 		+ " whether each is simple or complex, and which of the tier's five by"
 		+ " the sum of their item numbers. <b>Held</b> is what a cast can"
 		+ " actually reach, which is your inventory plus wherever KoLmafia is"
-		+ " allowed to fetch from. The price is KoLmafia's recorded mall price"
-		+ " and how old that figure is; nothing here searches the mall, and"
-		+ " nothing here buys.</p>\n");
+		+ " allowed to fetch from. The price is what the item is worth where"
+		+ " Irrat's file has a row for it, and otherwise what KoLmafia last"
+		+ " recorded somebody asking -- which the row says, because the two are"
+		+ " not the same claim. Nothing here searches the mall, and nothing"
+		+ " here buys.</p>\n");
 
 	// Written here rather than by the script: both numbers are KoLmafia's and
 	// neither depends on a choice, so there is no reason for the reader to watch

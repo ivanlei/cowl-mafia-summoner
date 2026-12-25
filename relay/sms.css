@@ -1780,7 +1780,19 @@ select.smscombo-source {
 	text-align: right;
 	font-size: 12px;
 }
-.syn-tier-effects { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; }
+/* FIVE EQUAL COLUMNS, not five boxes as wide as their words. Every tier has exactly five effects
+ * and every tier's row is the same width, so one grid-template-columns gives all fifteen boxes
+ * the same size -- across the three rows as well as along each one. Laid out as a flex row they
+ * came out ragged ("Hot Res +9" beside "Max HP +300%"), which made a grid of equal choices look
+ * like a list of unequal ones. Stretching is the grid's own default, so the boxes are the same
+ * height too, however many lines of label a tier's longest one needs. */
+.syn-tier-effects {
+	display: grid;
+	grid-template-columns: repeat(5, 1fr);
+	gap: 6px;
+	flex: 1 1 auto;
+	min-width: 0;
+}
 
 /* KoL's own buttons are square boxes, and a <button> inherits no font-family -- so without these
  * it arrives in the system UI font, and on iOS in the system's SHAPE as well: a rounded tinted
@@ -1800,7 +1812,9 @@ select.smscombo-source {
 	flex-direction: column;
 	align-items: flex-start;
 	gap: 1px;
-	min-width: 7.5em;
+	/* The grid above decides the width; this is only so the text inside does not force a column
+	 * wider than its share. */
+	min-width: 0;
 	padding: 5px 8px;
 	text-align: left;
 	line-height: 1.25;

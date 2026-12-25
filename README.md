@@ -1291,9 +1291,8 @@ trip — the page carries its own facts in a JSON block and reads them once.
 
 The price is Irrat's estimate where his file has a row, otherwise KoLmafia's own
 recorded mall price, and the row says which: they answer different questions,
-and one is not a quote for the other. Under it, how many actually changed hands
-in the last week, because one listing nobody took is not a price. **Nothing here
-searches the mall, and nothing here buys.**
+and one is not a quote for the other. **Nothing here searches the mall, and
+nothing here buys.**
 
 ### Filters
 

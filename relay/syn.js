@@ -484,21 +484,10 @@ if (typeof document !== 'undefined' && document.getElementById('syn')) (function
 		/* UNDER THE NUMBER, WHAT IT IS WORTH TRUSTING. A price is one of two different claims
 		 * here: Irrat's file estimates what the item is WORTH, while KoLmafia's recorded figure is
 		 * what somebody was last seen asking for one. A row that showed only the number would let
-		 * a reader take the second for the first.
-		 *
-		 * So: the source where it is not the obvious one, how many actually changed hands in the
-		 * last week (one listing nobody took is not a price), and an age in days, so a figure
-		 * nobody has recorded this month says so rather than looking current. */
+		 * a reader take the second for the first -- so a recorded asking price says so, and an
+		 * age in days means a figure nobody has recorded this month cannot look current. */
 		var under = [];
-		if (entry.priceFrom === 'irrat') {
-			/* Sold is only meaningful for a row Irrat's file HAS -- a candy with no row at all
-			 * reads as 0 sold, which would libel a perfectly ordinary candy as unsellable. */
-			if (entry.inFeed) {
-				under.push(entry.sold ? entry.sold.toLocaleString() + '/wk' : 'none sold');
-			}
-		} else if (entry.priceFrom === 'mall') {
-			under.push('last asked');
-		}
+		if (entry.priceFrom === 'mall') under.push('last asked');
 		if (entry.age > 0) under.push(entry.age + (entry.age === 1 ? ' day' : ' days'));
 		if (under.length) td.appendChild(el('div', 'syn-age', under.join(' \u00b7 ')));
 		return td;
@@ -566,7 +555,16 @@ if (typeof document !== 'undefined' && document.getElementById('syn')) (function
 
 		if (side === 'a') {
 			tr.className += ' syn-pick';
-			tr.addEventListener('click', function () {
+			tr.addEventListener('click', function (ev) {
+				/* A LINK IN THE ROW DOES ITS OWN JOB AND LEAVES THE PICK ALONE. The icon opens
+				 * KoL's description and the name opens the wiki; before this, either one also
+				 * toggled the row underneath it, so looking a candy up threw away the choice you
+				 * had just made and emptied the other table.
+				 *
+				 * Read off the target rather than stopped at the anchor, because smsDescribe is
+				 * wired ONCE on the whole page and the click has to reach it -- stopPropagation
+				 * here would fix the pick by breaking the description box. */
+				if (ev.target && ev.target.closest && ev.target.closest('a')) return;
 				pickedA = (pickedA === entry) ? null : entry;
 				paint();
 			});

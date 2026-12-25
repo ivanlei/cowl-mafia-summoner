@@ -234,6 +234,24 @@ check(js.indexOf('cast(a, b, button)') >= 0, 'and the cast is what the yes runs'
 	check(css.indexOf('.syn-ask-go') >= 0, 'which the stylesheet paints');
 }
 
+// A LINK IN A ROW LEAVES THE PICK ALONE. The icon opens KoL's description and the name opens the
+// wiki; before this, either one also toggled the row underneath it, so looking a candy up threw
+// away the choice you had just made and emptied the other table.
+check(js.indexOf("ev.target.closest('a')") >= 0,
+	'a click that started on a link does not change which candy is picked');
+// AND IT MUST NOT DO THAT BY STOPPING THE EVENT: smsDescribe is wired once on the whole page, so
+// a stopPropagation on the icon would fix the pick by breaking the description box. The one in
+// the file belongs to the Synthesize button, where nothing is delegated below it.
+{
+	// Counted as a CALL, so the comment in rowFor explaining why it does not do this is not
+	// mistaken for a second one.
+	const stops = (js.match(/stopPropagation\(/g) || []).length;
+	check(stops === 1, 'exactly one click is stopped in the whole file, found ' + stops);
+	const where = js.slice(0, js.indexOf('stopPropagation('));
+	check(where.lastIndexOf('function actCell') > where.lastIndexOf('function rowFor'),
+		'and it is the act button, not the row -- a stopped click would never reach smsDescribe');
+}
+
 // THE TICKS ARE THE BOXES. The server writes them already ticked from the preference, so a second
 // copy of "what is on" in the script would be a second answer that has to be kept in step.
 check(js.indexOf("root.querySelectorAll('.sms-f')") >= 0, 'the script reads the ticks off the boxes');
@@ -265,14 +283,13 @@ check(data.indexOf('smsItemPrices()') >= 0, "the row reaches for Irrat's prices"
 check(/smsItemPrice \[int\] feed = smsItemPrices\(\);/.test(data),
 	'reading that file ONCE for the page, not once per candy');
 check(data.indexOf('priceFrom') >= 0, 'and the row says which source its price came from');
-check(js.indexOf("entry.priceFrom === 'irrat'") >= 0, 'which the cell reads');
+check(js.indexOf("entry.priceFrom === 'mall'") >= 0, 'which the cell reads');
 check(js.indexOf("under.push('last asked')") >= 0,
 	"so a recorded asking price is labelled as one rather than passing for a valuation");
-// SOLD IS ONLY MEANINGFUL FOR A ROW THE FILE HAS. A candy with no row reads as 0 sold, and
-// printing "none sold" for it would libel a perfectly ordinary candy as unsellable.
-check(js.indexOf('if (entry.inFeed)') >= 0,
-	'and how many sold is printed only where the file actually has a row');
-check(data.indexOf('inFeed') >= 0, 'which the data distinguishes from none sold');
+// AND NO SALES FIGURE. The column is about what spending a candy costs you, not about selling
+// one. The row should not be carrying a number it does not print, either -- this is 89 rows.
+check(js.indexOf('/wk') === -1, 'the price cell prints no weekly sales figure');
+check(data.indexOf('sold') === -1, 'and the data does not carry one to print');
 
 // The name is linked to the wiki the way every other table here links one.
 check(js.indexOf("a.className = 'sms-wiki'") >= 0, 'the name is a wiki link');
