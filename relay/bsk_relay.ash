@@ -67,9 +67,7 @@ string BSK_PREF_RESULTS = "relayBskResults";
 // the way it was designed, which is why the default is the caller's to give
 // rather than false.
 boolean bskBoxOpen(string pref, boolean byDefault) {
-	string was = get_property(pref);
-	if (was == "") return byDefault;
-	return was == "true";
+	return smsBoxOpen(pref, byDefault);
 }
 
 record bskSettings {
@@ -660,17 +658,17 @@ void bskFoot(buffer out) {
 }
 
 // A section of either page: KoL's blue bar with the name centred on it, and the
-// body folded away behind it.
+// body folded away behind it. A <details>, so folding needs no script at all --
+// which is what lets the whole of stage one of this page work with JavaScript
+// turned off.
 //
-// A <details>, so folding needs no script at all -- which is what lets the whole
-// of stage one of this page work with JavaScript turned off.
+// THE SHAPE ITSELF IS sms_data.ash's, now that a second page draws these too.
+// These keep the names this page's own code calls, so that moving the markup did
+// not touch a single call site here.
 void bskBoxStart(buffer out, string id, string title, boolean open, boolean heading) {
-	out.append("<details id='" + id + "' class='sms-box'" + (open ? " open" : "") + ">\n");
-	out.append("<summary class='sms-box-bar'>"
-		+ (heading ? "<h1>" + title + "</h1>" : title) + "</summary>\n");
-	out.append("<div class='sms-box-body'>\n");
+	smsBoxStart(out, id, title, open, heading);
 }
 
 void bskBoxEnd(buffer out) {
-	out.append("</div>\n</details>\n");
+	smsBoxEnd(out);
 }

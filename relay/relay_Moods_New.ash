@@ -274,7 +274,11 @@ void main() {
 	out.append(smsStyleLink("sms.css") + "\n");
 	out.append("</head>\n<body>\n<div id='mds' data-pwd='" + my_hash() + "'>\n");
 
-	out.append("<h1>Moods</h1>\n");
+	// The name as the page's own heading rather than a box bar's, which every
+	// other page here uses -- this one is a flat list with no boxes, so there is
+	// no first bar to carry it and nothing it would be saying twice. The class
+	// is what sms.css sizes; see .mds-title and the note there.
+	out.append("<h1 class='mds-title'>Moods</h1>\n");
 
 	out.append("<div class='mds-preamble'>");
 	out.append("A mood is what KoLmafia casts between adventures to keep your buffs up. ");
