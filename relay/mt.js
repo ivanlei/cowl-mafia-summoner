@@ -572,7 +572,7 @@ if (typeof document !== 'undefined' && document.getElementById('mt-body')) (func
 				+ '" alt="" loading="lazy" class="sms-img">'
 				+ (d.di ? '</a>' : '')
 				+ '</td>'
-				+ '<td><a class="sms-wiki" target="_blank" rel="noreferrer" href="'
+				+ '<td><a class="sms-wiki" target="_blank" referrerpolicy="no-referrer" href="'
 				+ esc(smsPure.wikiHref(d.n)) + '">' + esc(d.n) + '</a>'
 				+ (d.w === '' ? '' : ' <span class="sms-drop-words">' + esc(d.w) + '</span>')
 				+ (d.es ? ' <span class="sms-plus">&times;' + esc(d.es) + '</span>' : '')
