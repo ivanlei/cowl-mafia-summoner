@@ -339,12 +339,35 @@ check(/on\.join\(' '\)/.test(read('relay/sms.js')),
 // Every section is KoL's own box: a <details> whose <summary> is the blue bar. The bar carries
 // the NAME AND NOTHING ELSE, which is how the game writes one -- a count of what is ticked, or
 // a second line, is this page's invention in the one place it is meant to look like the game it
-// is part of. One writer builds all three, so the shape is pinned once, here.
-check(/out\.append\("<details id='" \+ id \+ "' class='sms-box'"/.test(page),
+// is part of. One writer builds every box on every page, so the shape is pinned once, here.
+//
+// THAT WRITER IS sms_data.ash's now. It was this page's, until a second page wanted the same
+// four tags and a copy each became two things to keep in step with sms.css. What is pinned did
+// not change with it: these two checks are the same assertions against the same source, read
+// out of the file that now holds it.
+const boxSrc = read('relay/sms_data.ash');
+check(/out\.append\("<details id='" \+ id \+ "' class='sms-box'"/.test(boxSrc),
 	'a box is a details, so its bar folds it with no script at all');
-const barSrc = page.match(/<summary class='sms-box-bar'>"\s*\+ \(heading \? "<h1>" \+ title \+ "<\/h1>" : title\)/);
+const barSrc = boxSrc.match(/<summary class='sms-box-bar'>"\s*\+ \(heading \? "<h1>" \+ title \+ "<\/h1>" : title\)/);
 check(barSrc !== null,
 	'and its bar holds the title, alone or as the page heading, and nothing besides');
+
+// THAT HEADING TAKES THE BAR'S TYPE, and the rule that makes it saying so ON THE BOX rather than
+// on a list of page ids. It was `#sms h1, #mt h1, #bsk h1` -- a list a fourth page had to know to
+// join, and the one that did not came out at 26px inside a 13px bar, with the browser's own h1
+// margins making that bar half again as tall as every other one on the page.
+//
+// Nothing reported it. The rule beside it claimed one height and one weight and read as though
+// it delivered them, so the stylesheet looked right and only the page looked wrong.
+// Without comments: the one above that rule quotes the old selector, and a sweep for it that
+// matched prose would fire on the note explaining why the prose is there.
+const cssText = read('relay/sms.css').replace(/\/\*[\s\S]*?\*\//g, '');
+check(/\.sms-box > summary > h1 \{[^}]*font: inherit;[^}]*\}/.test(cssText),
+	'the bar\u2019s h1 takes the bar\u2019s own type, not a heading\u2019s');
+check(/\.sms-box > summary > h1 \{[^}]*margin: 0;[^}]*\}/.test(cssText),
+	'and none of a heading\u2019s margins, which would make that one bar taller');
+check(!/#\w+ h1(,|\s*\{)/.test(cssText),
+	'and no page id carries that rule, so a new page cannot be left out of it');
 
 // The three sections themselves, by name. Title case, as the headers on these pages are.
 const boxes = (page.match(/smsBoxStart\(out, "([a-z-]+)", "([^"]+)"/g) || [])
