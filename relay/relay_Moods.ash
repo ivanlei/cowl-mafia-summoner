@@ -130,8 +130,9 @@ string mdsAddHtml(mdsInfo m, mdsSpell [int] spells) {
 		// something you could not have guessed from the skill.
 		//
 		// Escaped first and joined after: smsAttr over the whole label would
-		// escape the arrow entity into visible text. skName, not skill: `skill`
-		// is an ASH type and the parser refuses it as a variable name.
+		// escape the arrow entity into visible text.
+		// skName, not skill: `skill` is an ASH type and the parser refuses it
+		// as a variable name. efName follows it so the pair reads as a pair.
 		string skName = smsAttr(smsPlain(sp.sk.to_string()));
 		string efName = smsAttr(smsPlain(sp.eff.to_string()));
 
@@ -169,9 +170,12 @@ int mdsMpOf(mdsTrigger [int] triggers) {
 // it is one of several. The row does not work that out: the page does it once,
 // from currentMood, so every row agrees about it.
 //
-// `only` is whether it is the whole of the current mood, which is the one case
-// where the use button would do nothing.
-string mdsRowHtml(mdsInfo m, mdsSpell [int] spells, boolean ticked, boolean only) {
+// THERE IS ONE WAY TO CHANGE THE MOOD and it is the tick. A row used to carry a
+// "use" button beside it that sent this mood alone, which is the same `switch`
+// the tick sends -- one press rather than unticking the others -- but it was a
+// second route to one endpoint, and its one press silently threw away whatever
+// combination you had just built. The tick says what is current and sets it.
+string mdsRowHtml(mdsInfo m, mdsSpell [int] spells, boolean ticked) {
 	int [effect] effects = mdsEffects(m);
 
 	int mp = mdsMpOf(m.triggers);
@@ -181,31 +185,22 @@ string mdsRowHtml(mdsInfo m, mdsSpell [int] spells, boolean ticked, boolean only
 	if (m.current) r.append(" open");
 	r.append("><summary>");
 
-	// THE TICK: is this mood part of what KoLmafia is keeping up right now.
+	// THE TICK IS THE WHOLE CONTROL: is this mood part of what KoLmafia is
+	// keeping up right now. Tick to add it, untick to drop it, any number at
+	// once -- a combination is a real thing to ask for, not a convenience this
+	// page invented; see mdsCompound in mds_relay.ash.
 	//
-	// Several ticked at once is a real thing to ask for, not a convenience this
-	// page invented -- see mdsCompound in mds_relay.ash. An unreadable mood gets
-	// no box, because a combination is built out of names and that is the one
-	// thing it has not got.
+	// An unreadable mood gets no box, because a combination is built out of
+	// names and that is the one thing it has not got. The marker goes WHERE THE
+	// BOX WOULD BE rather than in a column of its own: a blank there reads as
+	// "not ticked", which is a different and wrong thing to say.
 	r.append("<span class='mds-tickcell'>");
 	if (m.readable) {
 		r.append("<input type='checkbox' class='mds-tick' data-mood=\""
 			+ smsAttr(m.name) + "\"" + (ticked ? " checked" : "")
 			+ " aria-label=\"keep " + smsAttr(m.name) + " up\">");
-	}
-	r.append("</span>");
-
-	// First after the tick: the one thing here you can press without unfolding
-	// anything. "use" means ONLY this one, which is the common case and worth a
-	// single press; the tick beside it is for building a combination.
-	r.append("<span class='sms-fold-act'>");
-	if (only) {
-		r.append("<span class='mds-now'>current</span>");
-	} else if (!m.readable) {
-		r.append("<span class='mds-dim'>&mdash;</span>");
 	} else {
-		r.append("<button type='button' class='sms-btn mds-switch' data-mood=\""
-			+ smsAttr(m.name) + "\">use</button>");
+		r.append("<span class='mds-dim'>&mdash;</span>");
 	}
 	r.append("</span>");
 
@@ -397,9 +392,7 @@ void main() {
 		// get_moods() is mafia's composite and nothing else, current or not.
 		if (m.name == "") continue;
 
-		boolean isTicked = ticked contains m.name;
-		boolean isOnly = isTicked && count(parents) == 1;
-		out.append(mdsRowHtml(m, spells, isTicked, isOnly) + "\n");
+		out.append(mdsRowHtml(m, spells, ticked contains m.name) + "\n");
 	}
 
 	// SAID ONCE, AT THE FOOT, rather than as a disabled button on every row.

@@ -1399,7 +1399,6 @@ select.smscombo-source {
 	min-width: 110px;
 }
 
-.mds-now { color: var(--sms-ok); font-weight: bold; }
 
 .mds-mp {
 	color: var(--sms-note);

@@ -209,8 +209,8 @@ void main() {
 		// CREATING IS NOT CHOOSING. `mood <name>` is the only way to make a
 		// mood and it switches to it as a side effect, which would quietly
 		// change what KoLmafia casts between your adventures because you typed
-		// a name into a box. So it is put back, and the row's own "use" button
-		// is how you choose one on purpose.
+		// a name into a box. So it is put back, and the row's own tick is how
+		// you choose one on purpose.
 		// By moods and not by string: the Swing window rewrites the
 		// preference's punctuation on its own, so a combination put back
 		// correctly can still fail a character-for-character comparison a
@@ -229,7 +229,7 @@ void main() {
 		// hidden, because a mood that vanishes at next login with no
 		// explanation is worse than a sentence.
 		answer(true, "", "Made " + wanted + ". Your mood is still " + was
-			+ " -- press use on the new row to switch. It is not written to"
+			+ " -- tick the new row to keep it up. It is not written to"
 			+ " KoLmafia's file until it has a trigger.");
 		return;
 	}
