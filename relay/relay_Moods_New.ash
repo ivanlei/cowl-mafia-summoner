@@ -274,11 +274,26 @@ void main() {
 	out.append(smsStyleLink("sms.css") + "\n");
 	out.append("</head>\n<body>\n<div id='mds' data-pwd='" + my_hash() + "'>\n");
 
-	// The name as the page's own heading rather than a box bar's, which every
-	// other page here uses -- this one is a flat list with no boxes, so there is
-	// no first bar to carry it and nothing it would be saying twice. The class
-	// is what sms.css sizes; see .mds-title and the note there.
-	out.append("<h1 class='mds-title'>Moods</h1>\n");
+	// KoL'S OWN BOXES, the same ones the other four pages here divide themselves
+	// with: a blue bar carrying the section's name, and the contents under it
+	// inside the game's own thin border. See smsBoxStart in sms_data.ash for
+	// why a box is a <details> and what `heading` is for. This page drew a
+	// heading of its own above a flat list instead, which is a page that does
+	// not look like the game it is part of.
+	//
+	// WHAT IS CURRENT, THEN WHAT THERE IS. The first box answers "what is
+	// KoLmafia keeping up right now" -- the sentence naming the moods in play
+	// and the line totalling what they come to between adventures. The second
+	// is every mood there is, and the control that adds one.
+	//
+	// BOTH ARE OPEN AND NEITHER REMEMBERS, which is the one way this page's
+	// boxes differ from the other four's. Those read a preference written as
+	// you fold them; this page keeps no preferences, and the alarm below is
+	// why that is not merely one fewer thing to write: a first box that
+	// remembered being shut would hide the only thing on this page that must
+	// not be missed. If these ever learn to remember, the alarm leaves the box
+	// before they do.
+	smsBoxStart(out, "mds-head", "Moods", true, true);
 
 	out.append("<div class='mds-preamble'>");
 	out.append("A mood is what KoLmafia casts between adventures to keep your buffs up. ");
@@ -331,6 +346,10 @@ void main() {
 			+ smsAttr(get_property("currentMood")) + "</b> when it was <b>" + smsAttr(was)
 			+ "</b>. Put it back before you adventure.</div>\n");
 	}
+
+	smsBoxEnd(out);
+
+	smsBoxStart(out, "mds-list", "Your Moods", true, false);
 
 	out.append("<div class='mds-controls'>");
 	out.append("<label>New mood <input type='text' class='mds-new' size='16'"
@@ -392,6 +411,8 @@ void main() {
 	out.append("<p>Deleting a mood is KoLmafia's own window's job: it has no command for it, ");
 	out.append("so no page can offer one.</p>\n");
 	out.append("</div>\n");
+
+	smsBoxEnd(out);
 
 	// sms.js first -- mds.js hands it the document to watch as it loads, and the
 	// question box mds.js asks with is defined there.

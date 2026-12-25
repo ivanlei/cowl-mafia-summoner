@@ -158,6 +158,24 @@ check(doer.indexOf('inherited contains line') > 0,
 check(doer.indexOf('contains_text(",")') > 0,
 	'an effect whose name holds a comma is refused, since the command splits on commas');
 
+// --- the page is divided the way every page here is ---------------------------------------------
+
+// KoL's own blue-barred box, and the page's name on the first bar. This page drew its name as an
+// <h1> of its own above a flat list, which is the one thing these pages are not allowed to do:
+// the bar IS how the game separates one part of a page from the next, and a page that invents a
+// heading instead does not look like the game it is part of.
+//
+// THE FIRST BOX ASKS FOR THE HEADING AND THE SECOND DOES NOT. A <summary> may hold one heading
+// element, and a page whose every bar is an h1 is a page with no heading at all.
+check(/smsBoxStart\(out, "mds-head", "Moods", true, true\)/.test(page),
+	'the page\u2019s name is the bar of its first box, as that box\u2019s heading');
+check((page.match(/smsBoxStart\(out, "mds-[a-z-]+", "[^"]+", true, true\)/g) || []).length === 1,
+	'and it is the only bar that asks to be one');
+check(page.indexOf('<h1') < 0,
+	'so the page writes no heading of its own beside that bar');
+check((page.match(/smsBoxStart\(/g) || []).length === (page.match(/smsBoxEnd\(/g) || []).length,
+	'every box the page opens is closed');
+
 // --- every class the page writes is one the stylesheet draws ----------------------------------------
 
 // The same failure the sms-fold family has: a class renamed on one side still parses, passes
@@ -177,11 +195,22 @@ check(doer.indexOf('contains_text(",")') > 0,
 	});
 	check(drawn.size > 0 && written.size > 0, 'the page writes mds- classes and the stylesheet draws them');
 
+	// A BOX'S ID IS NOT A CLASS. smsBoxStart takes the id of the <details> it writes, and the
+	// ids on this page are spelled the way every page here spells one -- mds-head, mds-list --
+	// so a sweep of string literals cannot tell them from class names by looking at them. They
+	// are read off the calls that write them rather than listed here, so that a third box is
+	// not also a test to edit; and they are still required to BE box ids, which is what the
+	// match asserts, rather than quietly excused by name.
+	const boxIds = new Set((page.match(/smsBoxStart\(out, "mds-[a-z-]+"/g) || [])
+		.map((call) => call.match(/"(mds-[a-z-]+)"/)[1]));
+	check(boxIds.size === 2, 'the page divides itself into two of the project\u2019s boxes');
+
 	// A class earns its place by being DRAWN or by being a HOOK the script goes looking for.
 	// One that is neither is dead markup, and this found three of them the first time it ran:
 	// a row class left over from before the fold shape was shared, a state nothing styled, and
 	// a body class whose padding had moved to the page's own rule.
 	[...written].forEach(function (c) {
+		if (boxIds.has(c)) return;
 		const hook = js.indexOf("'." + c + "'") > 0 || js.indexOf("closest('." + c + "')") > 0
 			|| js.indexOf('.' + c + '[') > 0;
 		check(drawn.has(c) || hook,

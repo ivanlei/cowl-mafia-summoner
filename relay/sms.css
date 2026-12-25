@@ -184,11 +184,10 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
  * fourth page had to know to join -- and the one that did not came out at 26px in a 13px bar,
  * with the browser's own h1 margins making that bar half again as tall as every other. Nothing
  * said so: the rule above it claimed one height and one weight, and read as though it delivered
- * them. An h1 smsBoxStart writes is this one wherever it appears, so the box is where the rule
- * belongs and no page's bar can be left out of it again. The Moods page is the one that writes
- * an h1 of its own rather than a bar's -- a page heading over a preamble, not a section's name --
- * and because it is outside a box, no rule here reaches it: it states its own size outright.
- * See `#mds h1`. */
+ * them. Every h1 any page here writes is this one, written by smsBoxStart, so the box is where
+ * the rule belongs and no page can be left out of it again. The Moods page was briefly the
+ * exception -- a heading of its own above a flat list -- and is not one any more: it divides
+ * itself into the same boxes as everything else, and its name is the first bar. */
 .sms-box > summary > h1 { display: inline; font: inherit; margin: 0; }
 
 /* The bar.
@@ -1288,12 +1287,16 @@ select.smscombo-source {
  * does not: a name, a current marker, an MP figure, the list of triggers a row unfolds
  * into, the add control, and the line that answers the buttons. */
 
-/* ITS OWN HEADING RATHER THAN A BOX BAR'S, so it says its size outright -- this page has no
- * boxes to put a name in the bar of. On the element, not on `#mds h1`: a page id typing every
- * h1 under it is the habit `.sms-box > summary > h1` was written to end, and it would catch a
- * bar heading too if this page ever grew a box, which is the 19px-in-a-13px-bar fault again
- * from the other direction. */
-.mds-title { font-size: 19px; margin: 0 0 2px; }
+/* NO HEADING RULE OF THIS PAGE'S OWN. The page's name is the bar of its first box, typed by
+ * `.sms-box > summary > h1` with every other page's -- see the note there. What was here was
+ * `#mds h1`, from when this page drew its name above a flat list.
+ *
+ * THE LAST THING IN A BOX BODY DOES NOT PUSH THE BODY OPEN. Everything on this page carries a
+ * bottom margin to separate it from what follows, and whichever of them lands at the foot of a
+ * box has nothing following it: the margin then adds to the body's own padding and the box
+ * reads as loose at the bottom and tight at the top. Which element that is varies -- the
+ * summary line, the alarm, the last mood -- so it is asked of the body rather than listed. */
+#mds .sms-box-body > :last-child { margin-bottom: 0; }
 
 .mds-preamble { color: var(--sms-ink); margin-bottom: 8px; }
 
@@ -1357,12 +1360,11 @@ select.smscombo-source {
 .mds-nowlead { flex: 1 1 auto; min-width: 0; }
 .mds-nowmp { flex: 0 0 auto; white-space: nowrap; }
 
-.mds-controls {
-	background: var(--sms-panel);
-	border: 1px solid var(--sms-edge);
-	margin-bottom: 10px;
-	padding: 6px 8px;
-}
+/* NOT A PANEL OF ITS OWN. This was a grey card with its own border, from when the page had no
+ * boxes and a control strip had to say where it began and ended. Inside a box it is a second
+ * bordered thing immediately under the blue bar -- two boxes drawn where the reader is being
+ * told there is one -- and no other page's controls wear one. The box is the border now. */
+.mds-controls { margin-bottom: 10px; }
 
 /* A control and its own label are one thing and do not come apart at a line end. */
 .mds-controls label { margin-right: 6px; white-space: nowrap; }
