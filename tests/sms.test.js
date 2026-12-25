@@ -692,8 +692,18 @@ check(sms.whereItLives(Object.assign({}, BEEP, { z: [] }), 'nowhere at all')
 const shared = read('relay/sms.js');
 // The game opens its descriptions in a bare 400x200 browser window. A popup blocker eats one
 // with no sign that anything was asked for, and on some setups it comes up behind the window
-// you are reading -- so the page draws the box itself and no window.open is left in either file.
-check(shared.indexOf('window.open(') < 0, 'sms.js hands no description to a browser window');
+// you are reading -- so the page draws the box itself rather than popping one out.
+//
+// THIS USED TO BAN window.open OUTRIGHT, which was the right guard for as long as the file had
+// nothing it should legitimately open. The wiki is that thing: an article on somebody else's
+// site belongs in a window, exactly as much as a description does not. So the rule is now the
+// one it always meant -- the file opens THE wiki window and nothing else -- which still fails
+// the moment a description, a picture or a panel is handed to a window of its own, since none
+// of those would be asking for a window called kolwiki.
+const opens = shared.match(/window\.open\([^)]*\)/g) || [];
+check(opens.length === 1, 'sms.js opens exactly one kind of window, got ' + opens.length);
+check((opens[0] || '').indexOf('SMS_WIKI_WINDOW') > 0,
+	'and it is the named wiki window, not a description popped out');
 check(read('relay/mt.js').indexOf('window.open(') < 0, 'and neither does mt.js');
 // KoL's own page, as KoL serves it: nothing here retells what an item does, so nothing here can
 // fall behind what it actually does.
@@ -905,6 +915,59 @@ const MANUEL_KEYS = ['n', 'img', 'ph', 'el', 'atk', 'def', 'hp', 'init', 'ml', '
 	check(/min-width: 100%;/.test(list), 'the list is never narrower than the box it hangs from');
 	check(/width: max-content;/.test(list), 'and never narrower than its widest row');
 	check(/max-width: min\(/.test(list), 'and never wide enough to leave the screen');
+})();
+
+// --- the wiki opens in one window, reused -----------------------------------------------------
+
+// A page listing hundreds of monsters is a page where target="_blank" leaves a tab per monster
+// you were curious about. The links go through a NAMED window instead, so the second one
+// navigates the first. Three things have to hold together for that, and the second is the one
+// that is easy to undo by accident in markup somewhere else entirely.
+(function () {
+	const js = read('relay/sms.js');
+
+	// 1. There is a name, and it is a name rather than one of the keywords, since _blank is
+	//    defined to make a fresh context every time and would quietly restore the old behaviour.
+	const name = (js.match(/window\.SMS_WIKI_WINDOW = '([^']*)'/) || [])[1];
+	check(!!name && name.charAt(0) !== '_', 'the wiki window has a name of its own, got ' + name);
+
+	// 2. The opener clears `opener` on the window it opened, which is what stops the wiki reaching
+	//    back. rel="noopener" would do it too and is what you would reach for first -- but noopener
+	//    forces a fresh browsing context, so it cancels the reuse this whole section is for. That
+	//    is why no .sms-wiki link may carry it, or noreferrer, which implies it.
+	check(/opened\.opener = null/.test(js), 'and the window we opened cannot reach back through opener');
+	check(/if \(!opened\) return false/.test(js),
+		'and a blocked popup says so, so the caller can let the href be followed');
+
+	// 3. Every link that is meant to land in it. A site that keeps rel="noreferrer" still looks
+	//    right and still protects the Referer, and silently opens its own tab forever.
+	const sites = [];
+	['relay/bsk_relay.ash', 'relay/relay_Summon_my_Summoner.ash', 'relay/relay_Moods.ash',
+		'relay/sms.js', 'relay/mt.js'].forEach(function (file) {
+		const text = read(file);
+		const re = /<a class=['"]sms-wiki['"]/g;
+		let m;
+		while ((m = re.exec(text)) !== null) sites.push({ file: file, tag: text.substr(m.index, 320) });
+	});
+	check(sites.length >= 6, 'every wiki link site is accounted for, got ' + sites.length);
+	sites.forEach(function (site) {
+		check(site.tag.indexOf('referrerpolicy') > 0,
+			site.file + ': its wiki link keeps the Referer off by the attribute');
+		check(!/rel=['"](noreferrer|noopener)/.test(site.tag),
+			site.file + ': and not by a rel that would cancel the reuse');
+	});
+
+	// A MODIFIED CLICK IS THE READER'S. The handler is delegated over every page, so it sits in
+	// front of cmd-click, ctrl-click, shift-click and the middle button; somebody who asks for a
+	// new tab wants one, and swallowing that would take away the thing this is imitating.
+	const handler = (js.match(/document\.addEventListener\('click', function \(event\) \{[\s\S]{0,700}?\n\t\}\);/g) || [])
+		.filter(function (h) { return h.indexOf('sms-wiki') > 0; })[0] || '';
+	check(handler !== '', 'the delegated wiki handler is found');
+	['metaKey', 'ctrlKey', 'shiftKey', 'altKey', 'button'].forEach(function (key) {
+		check(handler.indexOf(key) > 0, 'and it lets a click through when ' + key + ' says so');
+	});
+	check(handler.indexOf('defaultPrevented') > 0,
+		'and leaves alone a click a page has already handled');
 })();
 
 console.log(failed === 0 ? 'all checks passed' : failed + ' check(s) FAILED');

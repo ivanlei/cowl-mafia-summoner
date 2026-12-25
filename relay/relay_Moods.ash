@@ -53,8 +53,9 @@ string mdsTriggerHtml(mdsInfo m, mdsTrigger t) {
 	out.append("<td class='mds-what'>");
 
 	if (t.eff != $effect[none]) {
-		out.append("<b><a href=\"" + smsAttr(smsWikiSearch(t.eff.to_string()))
-			+ "\" target='_blank'>" + smsAttr(smsPlain(t.eff.to_string())) + "</a></b>");
+		out.append("<b><a class='sms-wiki' href=\"" + smsAttr(smsWikiSearch(t.eff.to_string()))
+			+ "\" target='_blank' referrerpolicy='no-referrer'>"
+			+ smsAttr(smsPlain(t.eff.to_string())) + "</a></b>");
 		if (have_effect(t.eff) > 0) out.append(" <span class='mds-dim'>(active)</span>");
 	} else {
 		out.append("<b>" + smsAttr(t.name == "" ? "always" : t.name) + "</b>");
