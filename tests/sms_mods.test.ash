@@ -199,8 +199,8 @@ void main() {
 
 	// --- a consumable's quality -----------------------------------------------------------
 	//
-	// One real candy per tier, found by asking KoLmafia which candies carry a quality at all:
-	// of 249, exactly 26 do -- 16 good, 6 EPIC, 2 awesome, 1 crappy, 1 decent.
+	// One real candy per tier, found by asking KoLmafia which candies carry a quality at all: of
+	// the 261 spaded candies, exactly 26 do -- 16 good, 6 EPIC, 2 awesome, 1 crappy, 1 decent.
 
 	check(smsQualityClass($item[white chocolate chips]) == "sms-q-crappy", "crappy is crappy");
 	check(smsQualityClass($item[candy cane]) == "sms-q-good", "good is good");
@@ -225,7 +225,7 @@ void main() {
 			&& smsQualityRank($item[radio button candy]) == 5,
 		"the ranks run worst to best, so a column sorting on them reads that way");
 	check(smsQualityRank($item[tiny plastic sword]) == 0,
-		"and no quality is 0, which keeps the 223 candies that have none together at one end");
+		"and no quality is 0, which keeps the 235 candies that have none together at one end");
 	// The ranks above EPIC order themselves off the count of words, which is what lets a fifth
 	// helping of the adjective arrive without this being edited.
 	check(smsQualityRank($item[leftover pasty]) == 6

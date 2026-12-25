@@ -920,8 +920,8 @@ string smsConsBoxes(item it) {
 // instead, over 88 candies, three passes in one session: 111 ms, then 46, then
 // 28. KoLmafia does its own caching underneath -- the cost falls by a factor of
 // four on its own -- so a page load pays something between 30 ms and, once
-// after a restart, 110. The whole spaded candy catalogue, 249 items, is 97 ms
-// warm.
+// after a restart, 110. A 249-candy pass -- which is what candy_for_tier(2)
+// answers with no flags, and so 12 short of every spaded candy -- is 97 ms warm.
 //
 // A stamped static would take the warm case to nothing and buy back about
 // 30 ms, and it would bring with it the bug the stamp exists to prevent.
@@ -955,11 +955,17 @@ string smsBoxesFor(item it) {
 //
 // WORTH KNOWING BEFORE YOU LOOK FOR IT: most candy has no quality at all.
 // Quality belongs to food, booze and spleen items, and most candy is a potion.
-// Counted through KoLmafia itself over the 249 candies candy_for_tier() knows:
-// 223 carry no quality, 16 are good, 6 EPIC, 2 awesome, 1 crappy and 1 decent.
-// So this answers "" for nine rows in ten, correctly. That is not a reason to
-// leave it out -- the 26 that do carry one are exactly the candies where
-// spending it costs you a meal as well as a spleen.
+// Counted through KoLmafia itself over every spaded candy -- candy_for_tier(2,
+// 6), which is 261 of them: 235 carry no quality, 16 are good, 6 EPIC, 2
+// awesome, 1 crappy and 1 decent. So this answers "" for nine rows in ten,
+// correctly. That is not a reason to leave it out -- the 26 that do carry one
+// are exactly the candies where spending it costs you a meal as well as a
+// spleen.
+//
+// THE FLAGS ARGUMENT IS NOT OPTIONAL IN PRACTICE. candy_for_tier(2) with no
+// flags answers 249 rather than 261, because its default quietly drops the 12
+// chocolates -- and an earlier draft of this comment counted that subset and
+// called it every candy. If a count here ever has to be taken again, pass the 6.
 //
 // THREE TIERS NO CANDY HAS, checked rather than assumed, so the next reader
 // knows they were seen: KoLmafia also reports "???" (9 items), "drippy" (5) and
