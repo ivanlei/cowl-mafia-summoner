@@ -248,8 +248,12 @@ string smsModText(string evm, int most) {
 			break;
 		}
 		if (shown > 0) out.append(", ");
-		out.append(smsModShort(m.name));
-		if (!m.flag && m.value != "") out.append(" " + m.value);
+		// DECODED BUT NOT ESCAPED: this is text, and its callers put it into a
+		// title or an option where they escape it themselves. The decode belongs
+		// here all the same -- the search matches against this string, and a
+		// reader typing the real character would never match the entity.
+		out.append(smsPlain(smsModShort(m.name)));
+		if (!m.flag && m.value != "") out.append(" " + smsPlain(m.value));
 		shown = shown + 1;
 	}
 	return out.to_string();
@@ -489,10 +493,15 @@ string smsModBox(string label, string value, string elem, boolean flag) {
 
 	buffer b;
 	b.append("<span class=\"" + cls + "\">");
-	b.append("<span class=\"sms-m-l\">" + smsAttr(label) + "</span>");
+	// smsName, NOT smsAttr. A modifier's value is often a NAME -- the effect an
+	// item grants, the skill it gives, a familiar's effect -- and KoLmafia stores
+	// a good few of those with their entities in. Escaped without decoding, the
+	// row said "L'instinct F&eacute;lin" in as many words. The label goes the same
+	// way for the same reason and because one rule here is easier to keep than two.
+	b.append("<span class=\"sms-m-l\">" + smsName(label) + "</span>");
 	if (!flag && value != "") {
 		string vcls = smsModIsNumber(value) ? "sms-m-v sms-m-num" : "sms-m-v";
-		b.append("<span class=\"" + vcls + "\">" + smsAttr(value) + "</span>");
+		b.append("<span class=\"" + vcls + "\">" + smsName(value) + "</span>");
 	}
 	b.append("</span>");
 	return b.to_string();
@@ -929,15 +938,88 @@ string smsConsBoxes(item it) {
 // same item is worth +208 Moxie at level 52 and +4 at level 1. A cache that
 // holds yesterday's numbers until the character happens to level up looks
 // exactly like the change not working, and that is a poor trade for 30 ms.
+// An Evaluated Modifiers string with the named modifiers taken out, put back
+// together exactly as KoLmafia wrote it: smsSplitMods keeps each piece's own
+// quotes and the leading space KoLmafia's ", " separator leaves, so joining on a
+// bare comma reproduces the original. Dropping the first piece leaves the next
+// one holding a leading space, which smsReadMod trims anyway.
+//
+// Here rather than in smsModIsNoise, which drops a name EVERYWHERE: "Effect" and
+// "Effect Duration" are noise only on the item that grants the effect, because
+// that is the one place something else is about to say them properly.
+string smsEvmWithout(string evm, boolean [string] drop) {
+	buffer out;
+	boolean first = true;
+	foreach i, raw in smsSplitMods(evm) {
+		if (drop contains smsReadMod(raw).name) continue;
+		if (!first) out.append(",");
+		out.append(raw);
+		first = false;
+	}
+	return out.to_string();
+}
+
+// THE EFFECT AN ITEM GRANTS, named rather than boxed.
+//
+// KoLmafia hands "Effect" and "Effect Duration" over as two ordinary modifiers,
+// and a box each is what they had been getting: "Effect Sugar Rush, Duration 100"
+// sitting in the same grey run as "Lvl 2" and "Food 1", reading as two more
+// numbers among the stats. It is the one item on that row that is a THING -- it
+// has a wiki page, it has a length, and the boxes after it are ITS modifiers
+// rather than the item's.
+//
+// So it takes the shape Beret Busking already gives an effect: the name, linked,
+// then its turns in parentheses through smsTurns, then what it does. One shape
+// for an effect wherever an effect is drawn.
+//
+// smsPlain for the name, because KoLmafia stores a good few of them HTML-encoded
+// in statuseffects.txt ("L'instinct F&eacute;lin") and a box's value is escaped
+// rather than decoded, so the entity had been showing literally on the page. The
+// raw name still goes to the caller's lookups; only what a reader sees is decoded.
+string smsEffectGiven(string name, int turns) {
+	if (name == "") return "";
+	string plain = smsPlain(name);
+
+	buffer b;
+	b.append("<span class=\"sms-m-eff\">");
+	// NOT BOLD, which is where this parts company with Beret Busking. There the
+	// effect IS the row and bold is right; here the row is an item, whose name is
+	// already a bold wiki link one line up, and a second bold blue name directly
+	// under it reads as a second item rather than as what the first one gives you.
+	// The link colour alone is enough to mark it as a name among the numbers.
+	b.append("<a class=\"sms-wiki\" target=\"_blank\" referrerpolicy=\"no-referrer\""
+		+ " href=\"" + smsAttr(smsWikiSearch(plain)) + "\">" + smsAttr(plain) + "</a>");
+	if (turns > 0) {
+		b.append(" <span class=\"sms-turns\">" + smsTurns(turns) + "</span>");
+	}
+	b.append("</span>");
+	return b.to_string();
+}
+
 string smsBoxesFor(item it) {
 	if (it == $item[none]) return "";
 
+	string gives = string_modifier(it, "Effect");
+
 	buffer b;
 	b.append(smsConsBoxes(it));
-	b.append(smsModBoxesBare(string_modifier("Item:" + it, "Evaluated Modifiers")));
 
-	string gives = string_modifier(it, "Effect");
+	// The item's own modifiers, minus the pair smsEffectGiven is about to say
+	// properly -- and minus them only when there IS an effect to name.
+	//
+	// AN "Effect Duration" WITH NO "Effect" IS NOT A GAP IN THE DATA. Nine items
+	// in KoLmafia carry one, and they are the items that do not grant an effect at
+	// all: the thyme jelly donut and Temps Tempranillo extend one of your current
+	// effects, randomly chosen, by five turns, and the Vintner wine and chaos
+	// popcorn give something KoLmafia cannot name in advance. So the lone box
+	// stays, saying the number KoLmafia actually recorded, rather than being
+	// dressed up as a grant that is not happening.
+	string own = string_modifier("Item:" + it, "Evaluated Modifiers");
+	if (gives != "") own = smsEvmWithout(own, $strings[Effect, Effect Duration]);
+	b.append(smsModBoxesBare(own));
+
 	if (gives != "") {
+		b.append(smsEffectGiven(gives, numeric_modifier(it, "Effect Duration").to_int()));
 		b.append(smsModBoxesBare(string_modifier("Effect:" + gives, "Evaluated Modifiers")));
 	}
 

@@ -197,6 +197,98 @@ void main() {
 	check(count(smsBoxesFor($item[candy cane]).split_string("sms-mods-run")) - 1 == 1,
 		"and an item with only one piece to show is still one run");
 
+	// --- the effect an item grants is named, not boxed --------------------------------------
+	//
+	// KoLmafia hands "Effect" and "Effect Duration" over as two ordinary modifiers, and two
+	// grey boxes is what they used to get: "Effect Sugar Rush, Duration 100" reading as two
+	// more numbers among the stats. Pinned from both ends, because the half that is easy to
+	// lose is the removal: an effect drawn properly AND still boxed is a row saying it twice.
+
+	check(stick.contains_text("sms-m-eff"),
+		"an item that grants an effect names it rather than boxing it");
+	check(!stick.contains_text(">Effect<") && !stick.contains_text(">Duration<"),
+		"and the pair KoLmafia states it as does not also stay behind as boxes");
+	check(stick.contains_text("sms-turns"),
+		"the duration rides smsTurns, the one shape a turn count takes anywhere here");
+	check(stick.contains_text("class=\"sms-wiki\""),
+		"and the effect's name is a link to it, as an effect's name is on every other page");
+
+	// NOT BOLD, unlike Beret Busking's: there the effect IS the row, here the row is an item
+	// whose own name is already a bold link one line above it.
+	check(!stick.contains_text("<b><a class=\"sms-wiki\""),
+		"the effect's name does not compete with the item's own");
+
+	// AN "Effect Duration" WITH NO "Effect" STAYS A BOX. Nine items in KoLmafia carry one, and
+	// they are the ones that grant nothing: the thyme jelly donut extends an effect you already
+	// have. Dropping the pair unconditionally would silently eat the only number those rows say.
+	string donut = smsBoxesFor($item[thyme jelly donut]);
+	check(donut.contains_text(">Duration<"),
+		"an item with a duration and no effect to name keeps the number KoLmafia recorded");
+	check(!donut.contains_text("sms-m-eff"),
+		"and names no effect, because KoLmafia does not know which one it will be");
+
+	// --- a name KoLmafia stores HTML-encoded ------------------------------------------------
+	//
+	// 371 of KoLmafia's items, effects, monsters, skills, zones, familiars and outfits are
+	// written with their entities in, and a modifier's VALUE is often one of those names --
+	// the effect an item grants, the skill it gives. Escaped without being decoded first, the
+	// page said "L'instinct F&eacute;lin" in as many words, which is what this is about.
+	//
+	// DECODED THEN ESCAPED, AND THE ORDER IS THE WHOLE POINT. Escape-then-decode turns the
+	// ampersand into &amp; and then back into &, which is where it started; decode-then-escape
+	// gets the character and still protects the attribute it lands in. The apostrophe case
+	// proves both passes ran, in that order: it has to come out as the escape, not as a bare
+	// quote that would end the attribute, and not as the &apos; KoLmafia wrote.
+
+	check(smsName("Jalape&ntilde;o Saucesphere") == "Jalape\u00f1o Saucesphere",
+		"a name arrives decoded and leaves as the character");
+	check(smsName("Camel&apos;s Toe") == "Camel&#39;s Toe",
+		"and an apostrophe is decoded and then escaped, in that order");
+	check(smsName("Newbiesport&trade; tent") == "Newbiesport\u2122 tent",
+		"the trademark KoLmafia puts on 182 of its rows is a character too");
+	check(smsName("plain old name") == "plain old name", "a name with nothing in it is untouched");
+
+	// THE BOX PATH, which is the reader the bug was actually seen on.
+	string boxed = smsModBoxesBare("Skill: \"L&apos;instinct F&eacute;lin\"");
+	check(boxed.contains_text("F\u00e9lin"), "a modifier whose value is a name shows the name");
+	check(!boxed.contains_text("eacute"), "and not the entity KoLmafia stored it as");
+	check(boxed.contains_text("L&#39;instinct"), "with the apostrophe escaped, not left to end an attribute");
+
+	// AND THE TEXT PATH, which is what a title and the search are built from: a reader typing
+	// the real character would never match a haystack still holding the entity.
+	string texted = smsModText("Skill: \"L&apos;instinct F&eacute;lin\"", 0);
+	check(texted.contains_text("F\u00e9lin") && !texted.contains_text("eacute"),
+		"the plain-text form is decoded too, since the search matches against it");
+	check(texted.contains_text("L'instinct"),
+		"and is NOT escaped, because its callers escape it themselves");
+
+	// --- taking named modifiers back out of an evaluated string ----------------------------
+
+	string evm = "Muscle: +5, Effect: \"Sugar Rush\", Effect Duration: 100, Moxie: +3";
+	check(smsEvmWithout(evm, $strings[Effect, Effect Duration])
+			== "Muscle: +5, Moxie: +3",
+		"dropping modifiers puts the rest back exactly as KoLmafia wrote it");
+	check(smsEvmWithout(evm, $strings[Muscle]) == " Effect: \"Sugar Rush\", Effect Duration: 100, Moxie: +3",
+		"and dropping the first leaves a leading space, which smsReadMod trims");
+	// AN EMPTY `boolean [string]`, not `$strings[]`: the empty plural constant does not mean
+	// "none of them". It is the same trap as `$items[]`, which enumerates every item in the
+	// game, and here it does not even compile -- "Can't enumerate all strings".
+	boolean [string] nothing;
+	check(smsEvmWithout(evm, nothing) == evm, "dropping nothing changes nothing");
+	check(smsEvmWithout("", $strings[Effect]) == "", "and nothing at all stays nothing");
+
+	// A QUOTED VALUE CAN HOLD A COMMA -- smsSplitMods exists for exactly that.
+	//
+	// THE CASE HAD TO BE CHOSEN WITH CARE. Simply holding commas does not test anything here:
+	// joining on a comma is the exact inverse of splitting on one, so a naive split that tears
+	// a quoted value into three pieces puts all three back and the output is identical. It is
+	// only when a DROPPED NAME also appears inside the quotes that the two part company -- the
+	// naive split reads " Muscle: +5" as a modifier of its own and eats it out of the middle
+	// of somebody else's value. Injected, that is exactly what this catches.
+	check(smsEvmWithout("Familiar Effect: \"atk, Muscle: +5, cap 25\", Moxie: +3", $strings[Muscle])
+			== "Familiar Effect: \"atk, Muscle: +5, cap 25\", Moxie: +3",
+		"a name inside a quoted value is part of that value, not a modifier to drop");
+
 	// --- a consumable's quality -----------------------------------------------------------
 	//
 	// One real candy per tier, found by asking KoLmafia which candies carry a quality at all: of

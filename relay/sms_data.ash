@@ -44,6 +44,11 @@ string SMS_PREF_SOURCE = "smsPriceSource";
 string SYN_PREF_TICKS = "synFilterTicks";
 string SYN_PREF_SORT = "synSort";
 
+// Summon Clip Art's two, for the same reason again: a tick here names one of the ten pictures or a
+// kind of item, which means nothing on either page above.
+string CLP_PREF_TICKS = "clpFilterTicks";
+string CLP_PREF_SORT = "clpSort";
+
 // The ticked filters as the preference holds them: the tokens, separated by single spaces, which
 // is the shape a row's own data-f already carries. Parsed here rather than where it is used, so
 // the page that reads the preference and the endpoint that writes it cannot come to disagree
@@ -298,6 +303,33 @@ string smsAttr(string raw) {
 		.replace_string(">", "&gt;")
 		.replace_string("\"", "&quot;")
 		.replace_string("'", "&#39;");
+}
+
+// A NAME FROM KoLMAFIA, READY TO PUT ON A PAGE. Decoded, then escaped.
+//
+// This is the repository's way and it is worth having in one place, because the
+// obvious alternative is a trap in both directions. A KoL name arrives from
+// KoLmafia carrying its own entities -- the Jalapeno Saucesphere comes out with
+// an &ntilde; in it, and 371 of KoLmafia's items, effects, monsters, skills,
+// zones, familiars and outfits are written the same way -- so a reader that only
+// escapes turns the ampersand into "Jalape&ntilde;o" on screen, and a reader that
+// only decodes has an apostrophe ending the next attribute it is written into.
+//
+// smsPlain() decodes to the real character and smsAttr() escapes the five that
+// markup cannot hold, which works in an attribute whichever quote it used and
+// needs the page to declare a charset, which every page here does.
+//
+// WHAT THIS IS NOT FOR: a value going back to KoLmafia. A form field, an option's
+// value, a data- attribute an endpoint reads -- those carry KoLmafia's own
+// spelling, because that is what KoLmafia will be asked to look up. Moods has
+// both on one line and is the example: the option displays the decoded name and
+// carries the encoded one.
+//
+// It also does not make markup out of a name that IS markup. A few of KoLmafia's
+// items are ("ectoplasm <i>au jus</i>"), and this shows the tags rather than
+// rendering them; Sweet Synthesis, where those land, says so and uses innerHTML.
+string smsName(string raw) {
+	return smsAttr(smsPlain(raw));
 }
 
 // What a drop's flag means, in words rather than in KoLmafia's letter.

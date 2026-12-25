@@ -90,7 +90,12 @@ void main() {
 	// Checked by name, because the whole point of the page is which effect a
 	// pair reaches: a request that has drifted from what the button said is a
 	// wasted spleen rather than a surprise worth having.
-	if (want != "" && want != got.to_string()) {
+	// Decoded on both sides, the same as the clip art endpoint: the page sends the
+	// name it was given and KoLmafia answers in its own spelling, and whether those
+	// two agree character for character depends on whether the effect happens to be
+	// one of the ones KoLmafia keeps HTML-encoded. The drift this guards against is
+	// a DIFFERENT effect, which no amount of decoding makes look the same.
+	if (want != "" && smsPlain(want) != smsPlain(got.to_string())) {
 		answer(false, "Those two make " + got + " now, not " + want
 			+ ". Reload the page.", "");
 		return;

@@ -217,7 +217,7 @@ check(!casts(page), 'nor does the page');
 check(doer.indexOf('my_spleen_use()') >= 0, 'the cast re-asks the spleen');
 check(doer.indexOf('synHeld(a)') >= 0 && doer.indexOf('synHeld(b)') >= 0,
 	'and both counts');
-check(doer.indexOf('want != got.to_string()') >= 0,
+check(/smsPlain\(want\) != smsPlain\(got\.to_string\(\)\)/.test(doer),
 	'and refuses a pair that no longer makes what the button said');
 check(doer.indexOf('(a == b) ? 2 : 1') >= 0,
 	'with the same candy twice needing two pieces');
@@ -296,6 +296,12 @@ check(js.indexOf("a.className = 'sms-wiki'") >= 0, 'the name is a wiki link');
 check(js.indexOf("a.setAttribute('referrerpolicy', 'no-referrer')") >= 0,
 	'which tells the wiki nothing about where it came from');
 check(js.indexOf("a.className = 'sms-desc'") >= 0, "and the icon opens KoL's own description");
+
+// THE SHARED RUN STYLE, the same as every other page's. Left to inherit, this run came out
+// 16px and the effect an item grants was drawn at exactly the size and colour of the candy
+// name above it -- two names, one hierarchy, no way to tell which was which.
+check(read('relay/syn.js').indexOf("el('div', 'sms-mods syn-mods')") >= 0,
+	"a candy's modifiers ride the shared .sms-mods run");
 
 if (failed === 0) {
 	console.log('syn: all checks passed');

@@ -925,7 +925,6 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 
 /* How many turns of it this busk hands you. Quiet, because it is the same number on most
  * rows and the name is what is being read. */
-.bsk-turns { color: var(--sms-note); }
 
 /* Already active: still shown, because a busk that re-ups it is still a busk, but it is
  * not what you are shopping for. */
@@ -939,7 +938,11 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 	box-shadow: inset 3px 0 0 var(--bsk-star-edge);
 }
 
-.sms-mods { font-size: 12px; line-height: 1.35; }
+/* WEIGHT RESET ON PURPOSE. A run often sits inside something bold -- .sms-name is bold, and an
+ * item row puts its modifiers straight under the name in that same cell -- and a run that
+ * inherits the heading's weight stops being a run and becomes more heading. What is bold inside
+ * a run is .sms-m-num and nothing else, which is the whole point of marking the numbers. */
+.sms-mods { font-size: 12px; line-height: 1.35; font-weight: normal; }
 
 /* --- A modifier as a box ----------------------------------------------------------- */
 
@@ -956,6 +959,19 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
  * two busks is scanning. A value that is prose -- the name of a skill an effect grants --
  * would read as shouting, so smsModIsNumber decides this and not the markup. */
 .sms-m-num { font-weight: bold; }
+
+/* THE EFFECT AN ITEM GRANTS, which is not a modifier even though KoLmafia hands it over as two
+ * of them. It gets the name-then-turns shape instead of two grey boxes, so it reads as the one
+ * thing on the row that HAS a wiki page and a length, and so the boxes after it are visibly its
+ * own rather than the item's. It still takes the run's comma, because inside the run it is one
+ * more item in a list. No nowrap: an effect name is words and may wrap, while "(100)" holds
+ * together on its own. */
+.sms-m-eff:not(:last-child)::after { content: ","; }
+.sms-m + .sms-m-eff, .sms-m-eff + .sms-m { margin-left: 4px; }
+
+/* A turn count, wherever one is drawn. .bsk-turns is the name Beret Busking gave this before
+ * there was a shared one; both ride the same rule rather than two that can drift apart. */
+.sms-turns, .bsk-turns { color: var(--sms-note); }
 
 /* AN EFFECT'S PROSE, where a modifier cannot say what it does -- "Regenerate 10-20 HP per
  * Adventure", a familiar that occasionally pays attention. Written by smsProseBox as a flag
@@ -1906,3 +1922,66 @@ select.smscombo-source {
 	/* border-COLOR, so the KoL edge is kept and only its colour changes. */
 	border-color: var(--sms-bad);
 }
+
+/* --- Summon Clip Art ---------------------------------------------------------------------------
+ *
+ * The page is one table of sixty rows, so almost all of it is .sms-table's already. What is here is
+ * the picture strip, which nothing else on this project draws, and the four small things around it.
+ */
+
+/* The three pictures, as KoL draws them. KoL serves them at 100x100, so every size here is a
+ * reduction and none of them goes soft. 40px rather than 30 because at 30 the snowflake and the
+ * cheese are a pair of grey smudges, and telling the ten apart at a glance is the one thing this
+ * column exists to do.
+ *
+ * IT DOES COST ROW HEIGHT, measured rather than waved away: the row is 45px at 30 and 53px at 40,
+ * since past about 37px the picture takes the height over from the name and the enchantment line
+ * under it. That is 170px added to a table already 3,300 long, for ten pictures a reader can
+ * actually tell apart, and it is the right way round. */
+.clp-pic-cell { white-space: nowrap; }
+.clp-pics { display: inline-flex; gap: 3px; align-items: center; }
+.clp-pic {
+	width: 40px;
+	height: 40px;
+	/* A faint edge, because KoL serves these as black line art on an OPAQUE WHITE square -- checked
+	 * on the canvas rather than guessed from looking: not one transparent pixel in any of them. So
+	 * in light mode a picture is a white tile on a white page and needs the edge to be a picture at
+	 * all, and in dark mode the white tile sets itself off and the edge merely tidies it. Nothing
+	 * here paints a background for the same reason: there is no transparency for one to show
+	 * through. */
+	border: 1px solid var(--sms-edge);
+	border-radius: 2px;
+}
+
+.clp-kind { color: var(--sms-note); white-space: nowrap; }
+.clp-from { color: var(--sms-note); font-size: 11px; }
+.clp-act { white-space: nowrap; }
+.clp-go { padding: 4px 10px; }
+
+/* What the item does, under its name. Same treatment the sibling page gives its own: a prose value
+ * is the one thing in the run that cannot be broken, and left nowrap it sets the table's minimum
+ * width on its own. Only the prose VALUE is let go -- smsModBox marks a numeric one .sms-m-num, so
+ * :not() picks out exactly the long ones and "Mus" stays with its "+5%". */
+.clp-does { margin-top: 3px; }
+.clp-does .sms-m-v:not(.sms-m-num) { white-space: normal; }
+
+.clp-left { margin-top: 6px; }
+.clp-warn { margin-top: 6px; color: var(--sms-bad); }
+.clp-tally { margin: 6px 0; color: var(--sms-note); }
+.clp-said { margin: 6px 0; }
+.clp-good { color: var(--sms-ok); }
+.clp-bad { color: var(--sms-bad); }
+
+/* The word that acts, in the box that asks before a summon -- the page's own, the way every page
+ * here paints its own. One of the day's three, gone until rollover, so it is the colour of a thing
+ * you cannot undo. */
+.clp-ask-go {
+	color: var(--sms-bad);
+	-webkit-text-fill-color: var(--sms-bad);
+	/* border-COLOR, so the KoL edge is kept and only its colour changes. */
+	border-color: var(--sms-bad);
+}
+
+/* The three rows KoLmafia has no enchantment for. Noted rather than left blank, in the colour of
+ * an aside, because three empty cells among fifty-seven full ones read as a page that failed. */
+.clp-silent { color: var(--sms-note); font-size: 11px; }

@@ -61,5 +61,13 @@ void main() {
 		set_property(SYN_PREF_SORT, smsCleanSort(f["synsort"]));
 	}
 
+	// Summon Clip Art's two, each from its own field like every one above it.
+	if (f contains "clpticks") {
+		set_property(CLP_PREF_TICKS, smsCleanTicks(f["clpticks"]));
+	}
+	if (f contains "clpsort") {
+		set_property(CLP_PREF_SORT, smsCleanSort(f["clpsort"]));
+	}
+
 	write("{\"ok\":true}");
 }
