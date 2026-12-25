@@ -360,6 +360,29 @@ check(
 	'and escapes each name before joining, so the arrow entity survives'
 );
 
+// --- the spell picker is a box you can type at -------------------------------------------------
+
+// Forty spells is a list you should not have to scroll. sms_combo.js converts every select on a
+// page that loads it, so the page opts in by LOADING IT, in an order that matters: sms_combo.js
+// wants sms_match.js's flattening, and both want to be in place before mds.js runs.
+(function () {
+	const order = [...page.matchAll(/smsScriptTag\("([a-z_]+\.js)"\)/g)].map((m) => m[1]);
+	check(
+		order.indexOf('sms_match.js') >= 0 && order.indexOf('sms_combo.js') > order.indexOf('sms_match.js'),
+		'the page loads sms_match.js before sms_combo.js (loads: ' + order.join(', ') + ')'
+	);
+	check(
+		order.indexOf('mds.js') > order.indexOf('sms_combo.js'),
+		'and both before mds.js'
+	);
+})();
+
+// Its own wording. The shared default is "type to find an item", which this list has none of.
+check(
+	/data-sms-ask='type to find a spell'/.test(page),
+	'and the box says what this list holds'
+);
+
 // --- the page goes dead while it is working -------------------------------------------------
 
 // post() has always refused to send while a request is out, but it used to refuse silently.

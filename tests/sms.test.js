@@ -868,5 +868,35 @@ const MANUEL_KEYS = ['n', 'img', 'ph', 'el', 'atk', 'def', 'hp', 'init', 'ml', '
 	});
 })();
 
+// --- a combo row that cannot be taken ----------------------------------------------------------
+
+// sms_combo.js draws a disabled option rather than leaving it out, because a box that answers a
+// real name with an empty list reads as a broken box. Drawn means it has to be refused everywhere
+// a row can be taken, and stepped over by the keys -- three places, so three checks.
+(function () {
+	const combo = read('relay/sms_combo.js');
+
+	check(/off: !!o\.disabled/.test(combo), 'the combo carries each option\u2019s disabled state');
+	check(
+		/if \(n < 0 \|\| n >= shown\.length \|\| shown\[n\]\.off\) return;/.test(combo),
+		'and choose() refuses a row that carries it, however the row was reached'
+	);
+	check(
+		/function stepTo\(from, dir\)/.test(combo) && /if \(!shown\[n\] \|\| !shown\[n\]\.off\) return n;/.test(combo),
+		'and the arrow keys step over one rather than stopping on it'
+	);
+	// Enter acts on `active`, so a list whose every match is disabled must arm it with nothing.
+	check(
+		/active = -1;[\s\S]{0,200}?if \(!shown\[k\]\.off\) \{ active = k; break; \}/.test(combo),
+		'and the first row Enter would take is the first one it can take'
+	);
+
+	const css = read('relay/sms.css').replace(/\/\*[\s\S]*?\*\//g, '');
+	check(
+		/\.smscombo-item\.smscombo-off,\s*\.smscombo-item\.smscombo-off:hover \{[^}]*background: transparent;/.test(css),
+		'and it takes no highlight under the pointer, since a highlight is an offer'
+	);
+})();
+
 console.log(failed === 0 ? 'all checks passed' : failed + ' check(s) FAILED');
 process.exit(failed === 0 ? 0 : 1);

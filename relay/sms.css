@@ -1148,6 +1148,17 @@ select.smscombo-source {
 	background: var(--sms-hover);
 }
 
+/* A ROW THAT CANNOT BE TAKEN, which the list draws rather than hides: see
+   optionsOf in sms_combo.js for why leaving it out is worse than greying it.
+   No hover and no pointer either -- a highlight under the cursor is an offer,
+   and this row is the opposite of one. */
+.smscombo-item.smscombo-off,
+.smscombo-item.smscombo-off:hover {
+	background: transparent;
+	color: var(--sms-note);
+	cursor: default;
+}
+
 /* Where you are in the list, when there is more of it than is drawn. Quiet and
  * not clickable: it is a note about the list, not an item in it. */
 .smscombo-more {
@@ -1581,6 +1592,14 @@ select.smscombo-source {
 }
 
 .mds-pick { flex: 1 1 auto; min-width: 0; }
+
+/* And the combo that replaces it takes the same room. .smscombo-box and
+   .smscombo-list are 22em by default, which is right over KoL's own narrow
+   forms and wrong here: this row is the width the options were measured
+   against, and a 22em box would hand back what filling the row just won. */
+.mds-add .smscombo { flex: 1 1 auto; min-width: 0; }
+.mds-add .smscombo-box,
+.mds-add .smscombo-list { width: 100%; }
 
 .mds-add select, .mds-add button { font-size: 13px; }
 
