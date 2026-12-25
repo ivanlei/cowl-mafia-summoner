@@ -1004,6 +1004,25 @@ adventures. The page takes the original first, puts it back last, and **checks
 that it did**. If it could not, that is the loudest thing on the page, because
 the wrong mood quietly selected is acted on between every adventure from there.
 
+### Two boxes
+
+The page is divided the way the other four here are and the way KoL divides a
+page of its own — a blue bar with the section's name on it in white, the
+contents under it inside the game's thin border. See *The three boxes* above
+for why that shape and not a heading of our own; the first bar is this page's
+`<h1>`, so the name is said once.
+
+The first box is **what is current**: the sentence naming the moods in play,
+and, when several are, the line totalling what they come to between adventures.
+The second is **Your Moods** — every mood there is, and the field that makes a
+new one.
+
+Neither remembers being folded, which is the one way these boxes differ from
+every other page's. That is not a saving on the endpoint below: the alarm lives
+in the first box, and a box that opened shut because you left it shut would hide
+the only thing on this page that must not be missed. If they ever learn to
+remember, the alarm leaves the box first.
+
 ### Three things that are not obvious
 
 **A trigger line is cut, not split.** `mood_list()` formats one as
@@ -1104,9 +1123,11 @@ as what to do about it. Of the effects whose default action is a skill cast —
 the only ones this page offers — exactly one has a comma. It is refused with a
 sentence rather than written wrongly.
 
-The page keeps **no preferences of its own**. There is nothing on it whose state
-is worth remembering between visits: the current mood is KoLmafia's own setting,
-and which row you left open is answered by which mood is current.
+The page keeps **no preferences of its own**, and so has no `mds_prefs.ash` to
+go with the three endpoints the other pages write their folds through. There is
+nothing on it whose state is worth remembering between visits: the current mood
+is KoLmafia's own setting, which row you left open is answered by which mood is
+current, and the two boxes stay open for the reason given above.
 
 ## Checking it
 
