@@ -85,7 +85,7 @@ void bskControls(buffer out, bskSettings s, string [int] modifiers, string picke
 	out.append("<div class='bsk-row bsk-state'>" + state + "</div>\n");
 
 	out.append("<div class='bsk-row'>");
-	out.append("<label>Gear <select name='scope'>");
+	out.append("<label>Gear <select class='sms-pick' name='scope'>");
 	out.append("<option value='0'" + bskSelected(0, s.gear.scope) + ">on hand</option>");
 	out.append("<option value='1'" + bskSelected(1, s.gear.scope) + ">+ creatable</option>");
 	out.append("<option value='2'" + bskSelected(2, s.gear.scope)
@@ -97,7 +97,7 @@ void bskControls(buffer out, bskSettings s, string [int] modifiers, string picke
 	// coming from the maximizer's own field or from autoBuyPriceLimit, and which
 	// it is changes what the page contains.
 	out.append("<div class='bsk-row'>");
-	out.append("<label>Prices <select name='priceLevel'>");
+	out.append("<label>Prices <select class='sms-pick' name='priceLevel'>");
 	out.append("<option value='0'" + bskSelected(0, s.gear.priceLevel) + ">don't check</option>");
 	out.append("<option value='1'" + bskSelected(1, s.gear.priceLevel) + ">buyable only</option>");
 	out.append("</select></label>");
@@ -136,7 +136,7 @@ void bskControls(buffer out, bskSettings s, string [int] modifiers, string picke
 	// the list is a few dozen rather than the whole catalogue and nothing in it
 	// returns an empty answer.
 	out.append("<div class='bsk-row'>");
-	out.append("<label>Best for <select name='mod'>");
+	out.append("<label>Best for <select class='sms-pick' name='mod'>");
 	out.append("<option value=''>&mdash; most effects &mdash;</option>");
 	if (hammerOffered) {
 		out.append("<option value='" + BSK_HAMMER + "'"
@@ -418,7 +418,7 @@ void bskOutfitPicker(buffer out, string label, string field, bskPiece [int] item
 	foreach i, p in items sorted[count(sorted)] = p;
 	sort sorted by -value.power;
 
-	out.append("<div class='bsk-row'><label>" + label + " <select name='" + field + "'>");
+	out.append("<div class='bsk-row'><label>" + label + " <select class='sms-pick' name='" + field + "'>");
 
 	foreach i, p in sorted {
 		int id = p.it.to_int();
