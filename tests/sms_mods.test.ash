@@ -148,7 +148,7 @@ void main() {
 	check(smsNoteText("<b>Muscle</b>and Moxie") == "Muscle and Moxie",
 		"a tag between two words becomes the space it was standing in for");
 	check(smsNoteText("") == "", "and nothing stays nothing");
-	check(!smsProseBox("Regenerate 10-20 HP per Adventure", "").contains_text("bsk-m-v"),
+	check(!smsProseBox("Regenerate 10-20 HP per Adventure", "").contains_text("sms-m-v"),
 		"a prose box has no value slot, having no number to put in one");
 	check(smsProseBox("", "") == "", "and empty prose is no box at all");
 

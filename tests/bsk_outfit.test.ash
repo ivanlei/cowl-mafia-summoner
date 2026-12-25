@@ -489,16 +489,16 @@ void checkModElement() {
 // KoL put there, and the legendary weapons keep a whole styled span in theirs.
 void checkModBox() {
 	string box = smsModBox("Meat", "+200", "meat", false);
-	check(box.contains_text("bsk-m-meat"), "the family is a class on the box");
-	check(box.contains_text("bsk-m-num"), "and a numeric value is marked bold");
+	check(box.contains_text("sms-m-meat"), "the family is a class on the box");
+	check(box.contains_text("sms-m-num"), "and a numeric value is marked bold");
 	check(box.contains_text("+200"), "and the value is in it, got " + box);
 
 	string named = smsModBox("Grants", "Seal Clubber", "", false);
-	check(!named.contains_text("bsk-m-num"), "a name is not marked bold");
+	check(!named.contains_text("sms-m-num"), "a name is not marked bold");
 
 	string flag = smsModBox("Rollover", "", "", true);
-	check(flag.contains_text("bsk-m-flag"), "a flag says so");
-	check(!flag.contains_text("bsk-m-v"), "and carries no value");
+	check(flag.contains_text("sms-m-flag"), "a flag says so");
+	check(!flag.contains_text("sms-m-v"), "and carries no value");
 
 	check(smsModBox("a<b>", "c&d", "", false).contains_text("&lt;b&gt;"),
 		"markup in a name is escaped rather than drawn");
@@ -576,7 +576,7 @@ void checkModPercent() {
 	string named = smsModBoxes("Skill: \"Blend\"");
 	check(named.contains_text("Blend"), "a quoted value is kept, got " + named);
 	check(!named.contains_text("&quot;"), "with its quotes off");
-	check(!named.contains_text("bsk-m-num"), "and is not bold, being prose");
+	check(!named.contains_text("sms-m-num"), "and is not bold, being prose");
 }
 
 // THE COMMA BELONGS TO THE BOX BEFORE IT, so the last box of a run carries none.
@@ -592,10 +592,10 @@ void checkLeadOneRun() {
 		return;
 	}
 	int runs = 0;
-	int at = lead.index_of("bsk-mods-run");
+	int at = lead.index_of("sms-mods-run");
 	while (at >= 0) {
 		runs = runs + 1;
-		at = lead.index_of("bsk-mods-run", at + 1);
+		at = lead.index_of("sms-mods-run", at + 1);
 	}
 	check(runs == 1, "every effect's boxes are siblings in one run, got " + runs);
 }

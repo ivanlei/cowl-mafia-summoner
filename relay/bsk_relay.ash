@@ -541,7 +541,7 @@ string bskEffectLead(int [effect] effects) {
 		out.append(smsModBoxesBare(string_modifier("Effect:" + e, "Evaluated Modifiers")));
 	}
 	if (out.to_string() == "") return "";
-	return "<span class=\"bsk-mods-run\">" + out.to_string() + "</span>";
+	return "<span class=\"sms-mods-run\">" + out.to_string() + "</span>";
 }
 
 // One effect as a ROW: its icon, its name, how many turns of it this busk hands
@@ -596,7 +596,7 @@ string bskEffectHtml(effect e, int turns, boolean [string] notable, boolean fres
 	out.append(" <span class='bsk-turns'>" + smsTurns(turns) + "</span>");
 	if (have) out.append(" <span class='bsk-dim'>(active)</span>");
 	string boxes = smsEffectBoxes(e);
-	if (boxes != "") out.append("<div class='bsk-mods'>" + boxes + "</div>");
+	if (boxes != "") out.append("<div class='sms-mods'>" + boxes + "</div>");
 	out.append("</span></div>");
 	return out.to_string();
 }

@@ -483,15 +483,15 @@ boolean smsModIsPercent(string name, boolean flag) {
 // weapons keep a whole styled <span> in theirs -- so neither goes into the page
 // as it arrives.
 string smsModBox(string label, string value, string elem, boolean flag) {
-	string cls = "bsk-m";
-	if (elem != "") cls = cls + " bsk-m-" + elem;
-	if (flag) cls = cls + " bsk-m-flag";
+	string cls = "sms-m";
+	if (elem != "") cls = cls + " sms-m-" + elem;
+	if (flag) cls = cls + " sms-m-flag";
 
 	buffer b;
 	b.append("<span class=\"" + cls + "\">");
-	b.append("<span class=\"bsk-m-l\">" + smsAttr(label) + "</span>");
+	b.append("<span class=\"sms-m-l\">" + smsAttr(label) + "</span>");
 	if (!flag && value != "") {
-		string vcls = smsModIsNumber(value) ? "bsk-m-v bsk-m-num" : "bsk-m-v";
+		string vcls = smsModIsNumber(value) ? "sms-m-v sms-m-num" : "sms-m-v";
 		b.append("<span class=\"" + vcls + "\">" + smsAttr(value) + "</span>");
 	}
 	b.append("</span>");
@@ -614,7 +614,7 @@ string smsModBoxesBare(string evm) {
 string smsModBoxes(string evm) {
 	string boxes = smsModBoxesBare(evm);
 	if (boxes == "") return "";
-	return "<span class=\"bsk-mods-run\">" + boxes + "</span>";
+	return "<span class=\"sms-mods-run\">" + boxes + "</span>";
 }
 
 string smsEffectBoxes(effect e) {
@@ -805,9 +805,9 @@ string smsNoteText(string note) {
 // flag box, since there is no number to put in a value slot.
 string smsProseBox(string text, string elem) {
 	if (text == "") return "";
-	string cls = "bsk-m bsk-m-flag bsk-m-prose";
-	if (elem != "") cls = cls + " bsk-m-" + elem;
-	return "<span class=\"" + cls + "\"><span class=\"bsk-m-l\">"
+	string cls = "sms-m sms-m-flag sms-m-prose";
+	if (elem != "") cls = cls + " sms-m-" + elem;
+	return "<span class=\"" + cls + "\"><span class=\"sms-m-l\">"
 		+ smsAttr(smsPlain(text)) + "</span></span>";
 }
 
@@ -840,7 +840,7 @@ string smsEffectsBoxes(int [effect] effects) {
 
 	string boxes = smsModBoxesBare(smsSumMods(evms));
 	if (boxes == "" && notes.to_string() == "") return "";
-	return "<span class=\"bsk-mods-run\">" + notes.to_string() + boxes + "</span>";
+	return "<span class=\"sms-mods-run\">" + notes.to_string() + boxes + "</span>";
 }
 
 // The same boxes, running on from what precedes them instead of taking a line.
@@ -856,6 +856,6 @@ string smsEffectsBoxes(int [effect] effects) {
 // same boxes that have to be kept agreeing.
 string smsInline(string boxes) {
 	if (boxes == "") return "";
-	return boxes.replace_string("class=\"bsk-mods-run\"",
-		"class=\"bsk-mods-run bsk-mods-inline\"");
+	return boxes.replace_string("class=\"sms-mods-run\"",
+		"class=\"sms-mods-run sms-mods-inline\"");
 }
