@@ -66,7 +66,7 @@ body {
  * the Summon my Summoner page -- the alternative was a file per page holding the same tokens and
  * the same table geometry, maintained three times and drifting from the first time any was
  * touched. */
-#sms, #mt, #bsk, #mds { max-width: 1100px; margin: 0 auto; }
+#sms, #mt, #bsk, #mds, #fax { max-width: 1100px; margin: 0 auto; }
 .sms-note { color: var(--sms-note); margin: 0 0 8px; }
 .sms-found { color: var(--sms-ink); }
 
@@ -1631,3 +1631,81 @@ select.smscombo-source {
  * trailing one under the last. */
 .mds-foot p { margin: 0 0 6px; }
 .mds-foot p:last-child { margin-bottom: 0; }
+
+
+/* --- The Fax page -----------------------------------------------------------------------
+ *
+ * A LIST RATHER THAN A TABLE. A monster's name is the only thing on it worth scanning, and
+ * the bots that will send it are a short fixed set, so columns would be mostly whitespace.
+ *
+ * WHAT THIS SECTION DOES NOT OWN, which is most of what the page used to carry its own file
+ * for. The two sections are smsBoxStart's, every control on it is an .sms-btn, the question
+ * it asks before spending anything is smsAsk's and the category is picked from an
+ * .smscombo box -- so the heading, the box borders, the buttons' font and padding, and the
+ * whole of the question's own styling are the widgets' and are said once, above. What is
+ * left here is this page's own: where its parts sit, and what its messages mean. */
+
+/* What the clan's machine can do right now, which is what decides whether any of the list
+ * below is worth clicking. No border and no padding of its own: it is the whole of the "Fax
+ * Machine" section, and a bordered box inside a bordered box is the page drawn twice. */
+.fax-status { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.fax-state  { flex: 1 1 auto; }
+.fax-acts   { align-items: center; display: flex; flex: 0 0 auto; gap: 8px; }
+
+/* SMALLER THAN THE HOUSE BUTTON, and said with the element in the selector, because the
+ * house rule is `.sms-btn` on the element itself -- so a bare class at the same weight
+ * would depend on which came last in the file. A row button at the full size is a row and a
+ * half tall, four hundred times down the page.
+ *
+ * Nothing is said about [disabled]: the house button greys one with a colour that was
+ * measured, where an opacity would fade the text against its own background. */
+#fax .fax-asks button.sms-btn,
+#fax .fax-acts button.sms-btn { font-size: 11px; padding: 2px 8px; }
+
+/* The word that spends, painted as the loss it is -- one fax a day, and taking what is in
+ * the machine empties it for the whole clan. Same treatment as the busking page's, because
+ * it is the same kind of button and a reader should not have to learn it twice. */
+.fax-ask-go {
+	color: var(--sms-bad);
+	-webkit-text-fill-color: var(--sms-bad);
+	/* border-COLOR, so the KoL edge is kept and only its colour changes. */
+	border-color: var(--sms-bad);
+}
+
+/* The answer, beside the button that was pressed. */
+.fax-msg  { font-size: 11px; }
+.fax-good { color: var(--sms-ok); }
+.fax-bad  { color: var(--sms-bad); }
+
+.fax-controls { display: flex; gap: 8px; margin: 0 0 6px; }
+
+/* The same box the category is picked from, so the pair reads as one control: this is the
+ * one place a page of ours types into something that is not a combo, and it should not look
+ * like a different kind of field for that reason alone. */
+.fax-search {
+	background: var(--sms-page);
+	border: 1px solid var(--sms-field-edge);
+	color: var(--sms-ink);
+	flex: 1 1 auto;
+	font: inherit;
+	padding: 2px 4px;
+}
+
+.fax-list { border-top: 1px solid var(--sms-edge); }
+
+.fax-row {
+	align-items: center;
+	border-bottom: 1px solid var(--sms-edge);
+	display: flex;
+	gap: 8px;
+	padding: 3px 2px;
+}
+.fax-row:hover { background: var(--sms-hover); }
+
+/* The name takes the row, since it is the thing being looked for. Bold, and left to
+ * .sms-wiki above for its colour, so a monster here reads as every other wiki link does. */
+.fax-name { flex: 1 1 auto; font-weight: bold; }
+
+.fax-cat  { color: var(--sms-note); flex: 0 0 auto; font-size: 10px; }
+.fax-asks { align-items: center; display: flex; flex: 0 0 auto; gap: 4px; }
+.fax-none { color: var(--sms-note); padding: 6px 2px; }

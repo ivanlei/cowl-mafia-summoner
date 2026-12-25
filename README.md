@@ -31,8 +31,9 @@ command for installing a script project, which a terminal has no idea about:
 git checkout https://github.com/ivanlei/cowl-mafia-summoner
 ```
 
-It arrives in the relay menu as **Summon my Summoner** and **Meowster
-Thief** — mafia makes one entry per `relay_*.ash`, naming it after the file.
+It arrives in the relay menu as **Summon my Summoner**, **Meowster Thief**,
+**Beret Busking**, **Maximizer**, **Moods** and **Fax** — mafia makes one entry
+per `relay_*.ash`, naming it after the file.
 There is no build step and no CDN — but one other project comes along with
 it. `dependencies.txt` at the root names `libraryaddict/KolItemPrices`, which
 mafia reads on checkout and again whenever that file changes in an update, so
@@ -1129,6 +1130,114 @@ nothing on it whose state is worth remembering between visits: the current mood
 is KoLmafia's own setting, which row you left open is answered by which mood is
 current, and the two boxes stay open for the reason given above.
 
+## Fax
+
+KoLmafia has a whole window for the fax bots in its Swing client and nothing at
+all in the relay browser. So getting a fax while you are playing means either
+leaving the game to drive the desktop client, or remembering how a monster's
+name is spelled at the CLI. `relay/relay_Fax.ash` is that window, drawn where
+you play, and arrives in the relay menu as **Fax**.
+
+### It reads what KoLmafia already downloaded
+
+Nothing is fetched from the bots. KoLmafia keeps the bot list in
+`data/faxbots.txt` and downloads each bot's monster list to `data/<bot>.xml`
+when it configures them, so the page reads those two files — through the same
+`smsBots()` and `smsBotRows()` that the monster catalogue is built from, rather
+than a second reader of its own.
+
+Today that is **easyfax** (467 monsters) and **onlyfax** (295), merging to
+**622** distinct monsters, most of which both bots will send.
+
+`faxbots.txt` is read as text rather than with `file_to_map`: its first line is
+a version number rather than a row, which `file_to_map` returns `true` and zero
+entries for — a file that looks empty rather than one that failed.
+
+### The two spellings of a monster
+
+Which string identifies a monster depends on the bot, and neither one works for
+both:
+
+| bot | writes | how its rows resolve |
+|---|---|---|
+| onlyfax | `[1650]ambulatory robo-minecart` | **295 of 295** from the bracketed id |
+| easyfax | `Adventurer echo<!-- monsterid: 1595 -->` | **454** from the hidden id, **11** by plain name, 2 by neither |
+
+easyfax hides the id in an HTML comment inside the name, which the bot needs and
+KoLmafia cannot read. So the comment comes out of what is shown and stays in what
+is sent, and the id is taken from it directly. The two rows that answer to
+neither are still listed, and say so: the page offers the exact string to ask the
+bot by hand rather than quietly being two monsters short of the list.
+
+**easyfax's XML is double-escaped.** The comment arrives as `&amp;lt;!--`, so one
+`entity_decode` leaves `&lt;!--` and anything looking for `<!--` finds nothing.
+`smsPlain()` decodes until it settles, which is why the comment is readable at
+all.
+
+**Every `<` in the JSON is written as `\u003c`.** The data is embedded in a
+`<script>` element, and a comment opener or a `</` left raw in one ends the
+script early. `JSON.parse` turns them back, so the command a bot receives is
+unchanged.
+
+### `<actual_name>`, not `<name>`
+
+A bot's list carries both, and they are the same string in all 467 of easyfax's
+rows and in 293 of onlyfax's 295. In the other two, `<name>` holds **a player's
+handle** and `<actual_name>` holds the monster: the game calls that fight
+`somebody else's butt` and the bot files it under whose butt it was.
+
+Which id is read does not change — the command brackets it either way — so the
+catalogue was never wrong. What changes is the name a reader is shown, and this
+is the page that shows names. The command keeps the handle, because
+`[1049]<handle>'s butt` is what the bot answers to and nothing else will do, so
+the handle rides in the wire format and never in what is drawn. That is why
+`shown` and `command` are separate fields in `smsBotRows()` rather than one
+string used for both, and `tests/sms_data.test.ash` pins them apart.
+
+Neither list is stored here: both are read out of your own KoLmafia data
+directory at run time, and the operator's player id in `<botdata>` is parsed by
+nothing in this repository at all.
+
+### It asks twice before spending anything
+
+Every action on the page costs something that cannot be had back the same day: a
+request uses the clan machine's one fax, sending puts your photocopy in and takes
+it out of your inventory, and receiving takes whatever is in the machine. So each
+one goes through `smsAsk` — the same question Beret Busking asks before spending
+one of its five — with the word on the button naming the act rather than saying
+OK, painted as the loss it is.
+
+That question used to be `window.confirm()`, and the reason it is not is worth
+keeping. This page runs in an iframe inside the Scripts pane, inside the
+frameset, inside a home-screen web app, and whether a modal dialog is allowed
+from there is the browser's to decide. A refused one returns `false` without a
+word, and `false` is indistinguishable from "no" — so the button does nothing,
+every time, with nothing said anywhere, which is exactly what a dead button looks
+like. Everything else on the path was measured working before that changed.
+
+The header says whether today's fax is already spent and whether you are carrying
+a photocopy, which is what decides whether any of the list below is worth
+clicking at all.
+
+### It looks like the rest of them
+
+Two `sms-box` sections — KoL's blue bar with the section's name on it — **Fax
+Machine** over the status line and its two buttons, and **Monsters** over the
+search, the category and the list. No `<h1>` of its own: the first bar is the
+page's name, and a heading above a bar is the page named twice.
+
+The category is picked from an `sms_combo.js` box rather than a native dropdown,
+with `data-sms-ask` set to "every category", since the shared placeholder is
+"type to find an item" and these are not items. The search field borrows the
+combo's box so the pair reads as one control.
+
+**`window.smsCombo()` is called after the select is in the document**, which is
+not a tidiness point: `combo()` does `select.parentNode.insertBefore()`, so on a
+detached select it throws, and since the call sits at the top level of the page's
+IIFE the throw took `drawStatus()` and `draw()` with it — the page came up as two
+empty boxes with nothing in the console. `tests/fax.test.js` pins the ordering
+for that reason.
+
 ## Checking it
 
 ```
@@ -1278,6 +1387,20 @@ the write happens **before** the clear and not after, because a backup taken
 afterwards is a backup of the damage. And a class the page writes is either drawn
 by the stylesheet or looked for by the script: a class that is neither is dead
 markup, which is what that check found three of on its first run.
+
+Fax has one:
+
+```
+node tests/fax.test.js
+```
+
+It pins the ordering that once broke the page — `window.smsCombo()` called only
+after the select is in the document, because `combo()` reaches for
+`select.parentNode` and the throw takes the rest of the file's top level with it
+— and the three things that would drift back now the page wears the shared
+widgets: that both kinds of act reach `act()` only through `smsAsk`, that the
+word on the button is never "OK", and that the page draws `shown` while sending
+`command`, which is what keeps another player's handle off a public page.
 
 ## Licence
 
