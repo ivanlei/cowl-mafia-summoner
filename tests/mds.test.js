@@ -64,9 +64,10 @@ check(/form_field\("pwd"\) != my_hash\(\)/.test(doer), 'and the endpoint refuses
 // "reate" and "witch" for as long as it existed and passing, because four wrong names still
 // count four. A check that cannot print what it saw cannot be wrong out loud.
 //
-// The DISTINCT verbs, not the number of places they are sent from. `switch` has two callers --
-// the use button, which sends one mood, and a tick, which sends the whole combination -- and
-// counting call sites would have made adding the second one look like a new verb.
+// The DISTINCT verbs, not the number of places they are sent from. `switch` had two callers
+// while the use button existed -- it sent one mood where a tick sends the whole combination --
+// and counting call sites would have made the second look like a new verb. The button is gone
+// and the verb is not, which is the case this spelling was always meant to survive.
 const sent = [...new Set((js.match(/what: '([a-z]+)'/g) || []).map((s) => s.slice(7, -1)))].sort();
 check(
 	sent.join(',') === 'add,create,remove,switch',
@@ -322,6 +323,41 @@ check(
 check(
 	!/m\.name == "" && compound/.test(page),
 	'and not only while one is, which left it reappearing'
+);
+
+// --- one way to change the mood ---------------------------------------------------------------
+
+// THE TICK IS THE ONLY CONTROL. A "use" button used to sit beside it sending this mood alone,
+// which is the same `switch` verb -- so nothing here can catch its return by watching the
+// endpoint. These watch the markup and the handler instead, which is where it lived.
+//
+// Fault-injected: putting either string back fails the matching check.
+check(!/mds-switch/.test(page), 'no row carries a use button');
+check(!/mds-switch/.test(js), 'and the script has no handler listening for one');
+check(
+	!/>use</.test(page),
+	'and no button on the page is labelled "use", whatever class it carries'
+);
+
+// The marker for a mood that cannot be ticked goes IN the tick cell. In a column of its own it
+// was a second thing to align; blank in the tick cell it would read as "not ticked", which is a
+// different claim from "cannot be".
+check(
+	/mds-tickcell[\s\S]{0,400}?m\.readable[\s\S]{0,400}?else[\s\S]{0,200}?mds-dim/.test(page),
+	'an unreadable mood shows its marker where its tick would be'
+);
+
+// --- the picker says each spell once ------------------------------------------------------------
+
+// A skill whose effect shares its name rendered as "X -> X" for half the list. The arrow is kept
+// only where the names differ, so the test is that the page CHOOSES rather than always joining.
+check(
+	/skName == efName \? skName : skName \+ " &rarr; " \+ efName/.test(page),
+	'the picker drops the arrow where a skill and its effect share a name'
+);
+check(
+	/string skName = smsAttr\(smsPlain\(/.test(page) && /string efName = smsAttr\(smsPlain\(/.test(page),
+	'and escapes each name before joining, so the arrow entity survives'
 );
 
 // --- the page goes dead while it is working -------------------------------------------------

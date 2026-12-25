@@ -142,14 +142,6 @@
 			return;
 		}
 
-		var sw = target.closest('.mds-switch');
-		if (sw) {
-			post({ what: 'switch', mood: sw.getAttribute('data-mood') }, function (answer) {
-				reloadSaying(answer.note);
-			});
-			return;
-		}
-
 		var create = target.closest('.mds-create');
 		if (create) {
 			var box = page.querySelector('.mds-new');
