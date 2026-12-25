@@ -1118,18 +1118,29 @@ select.smscombo-source {
 }
 
 /* Over the page rather than in it: a list that pushed the rows below it down
- * would move the button you were about to press. The edge is the box's, so the
- * two line up. */
+ * would move the button you were about to press.
+ *
+ * AT LEAST AS WIDE AS THE BOX, AND AS WIDE AS THE LIST NEEDS. Both were a flat
+ * 22em so the two edges would line up, which is right over KoL's own item names
+ * and wrong over the Beret Busking page's: four of its 113 hats ran past it, and
+ * a row cut off mid-name is a row you can only read by dragging a scrollbar
+ * sideways. min-width keeps the edges lined up at the short end, max-content
+ * takes what the longest row wants, and max-width stops a long name pushing the
+ * list off the screen.
+ *
+ * The box keeps its 22em: it is a thing you type into, not a thing you read. */
 .smscombo-list {
 	background: var(--sms-page);
 	border: 1px solid var(--sms-field-edge);
 	display: none;
 	left: 0;
 	max-height: 16em;
+	max-width: min(90vw, 44em);
+	min-width: 100%;
 	overflow-y: auto;
 	position: absolute;
 	top: 100%;
-	width: 22em;
+	width: max-content;
 	z-index: 100;
 }
 
@@ -1599,7 +1610,7 @@ select.smscombo-source {
    against, and a 22em box would hand back what filling the row just won. */
 .mds-add .smscombo { flex: 1 1 auto; min-width: 0; }
 .mds-add .smscombo-box,
-.mds-add .smscombo-list { width: 100%; }
+.mds-add .smscombo-list { max-width: none; width: 100%; }
 
 .mds-add select, .mds-add button { font-size: 13px; }
 

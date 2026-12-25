@@ -896,6 +896,15 @@ const MANUEL_KEYS = ['n', 'img', 'ph', 'el', 'atk', 'def', 'hp', 'init', 'ml', '
 		/\.smscombo-item\.smscombo-off,\s*\.smscombo-item\.smscombo-off:hover \{[^}]*background: transparent;/.test(css),
 		'and it takes no highlight under the pointer, since a highlight is an offer'
 	);
+
+	// THE LIST IS AS WIDE AS ITS WIDEST ROW, not a flat 22em. At 22em four of the Beret
+	// Busking page's 113 hats were cut off mid-name, and the Maximizer's list sat 286px under
+	// a 454px box. All three parts are needed: min-width lines the short end up with the box,
+	// max-content takes what the longest row wants, max-width stops it leaving the screen.
+	const list = (css.match(/\.smscombo-list \{([^}]*)\}/) || [, ''])[1];
+	check(/min-width: 100%;/.test(list), 'the list is never narrower than the box it hangs from');
+	check(/width: max-content;/.test(list), 'and never narrower than its widest row');
+	check(/max-width: min\(/.test(list), 'and never wide enough to leave the screen');
 })();
 
 console.log(failed === 0 ? 'all checks passed' : failed + ' check(s) FAILED');

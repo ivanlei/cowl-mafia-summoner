@@ -85,7 +85,12 @@ void bskControls(buffer out, bskSettings s, string [int] modifiers, string picke
 	out.append("<div class='bsk-row bsk-state'>" + state + "</div>\n");
 
 	out.append("<div class='bsk-row'>");
-	out.append("<label>Gear <select class='sms-pick' name='scope'>");
+	// THREE OPTIONS IS A DROPDOWN, not a list you have to type at, and the same
+	// for the two below it. sms_combo.js converts every select on a page that
+	// loads it unless the page says otherwise, and this is the page saying so --
+	// the case its own comment names.
+	out.append("<label>Gear <select class='sms-pick' data-sms-combo='off'"
+		+ " name='scope'>");
 	out.append("<option value='0'" + bskSelected(0, s.gear.scope) + ">on hand</option>");
 	out.append("<option value='1'" + bskSelected(1, s.gear.scope) + ">+ creatable</option>");
 	out.append("<option value='2'" + bskSelected(2, s.gear.scope)
@@ -97,7 +102,8 @@ void bskControls(buffer out, bskSettings s, string [int] modifiers, string picke
 	// coming from the maximizer's own field or from autoBuyPriceLimit, and which
 	// it is changes what the page contains.
 	out.append("<div class='bsk-row'>");
-	out.append("<label>Prices <select class='sms-pick' name='priceLevel'>");
+	out.append("<label>Prices <select class='sms-pick' data-sms-combo='off'"
+		+ " name='priceLevel'>");
 	out.append("<option value='0'" + bskSelected(0, s.gear.priceLevel) + ">don't check</option>");
 	out.append("<option value='1'" + bskSelected(1, s.gear.priceLevel) + ">buyable only</option>");
 	out.append("</select></label>");
@@ -136,7 +142,8 @@ void bskControls(buffer out, bskSettings s, string [int] modifiers, string picke
 	// the list is a few dozen rather than the whole catalogue and nothing in it
 	// returns an empty answer.
 	out.append("<div class='bsk-row'>");
-	out.append("<label>Best for <select class='sms-pick' name='mod'>");
+	out.append("<label>Best for <select class='sms-pick'"
+		+ " data-sms-ask='type to find a modifier' name='mod'>");
 	out.append("<option value=''>&mdash; most effects &mdash;</option>");
 	if (hammerOffered) {
 		out.append("<option value='" + BSK_HAMMER + "'"
@@ -412,13 +419,16 @@ void bskResults(buffer out, int cast, bskPiece [int] hats, bskPiece [int] pants,
 // FIRST rather than alphabetically, because power is the only thing about an
 // option that changes the answer, and a picker you scan down is a picker whose
 // order means something.
-void bskOutfitPicker(buffer out, string label, string field, bskPiece [int] items,
-		int chosen) {
+// `ask` is what the empty box says, and it is the caller's rather than built
+// from `label`, because "type to find a pants" is not a sentence.
+void bskOutfitPicker(buffer out, string label, string field, string ask,
+		bskPiece [int] items, int chosen) {
 	bskPiece [int] sorted;
 	foreach i, p in items sorted[count(sorted)] = p;
 	sort sorted by -value.power;
 
-	out.append("<div class='bsk-row'><label>" + label + " <select class='sms-pick' name='" + field + "'>");
+	out.append("<div class='bsk-row'><label>" + label + " <select class='sms-pick'"
+		+ " data-sms-ask=\"" + smsAttr(ask) + "\" name='" + field + "'>");
 
 	foreach i, p in sorted {
 		int id = p.it.to_int();
@@ -496,9 +506,12 @@ void bskOutfitSection(buffer out, bskSettings s, int cast, boolean [string] nota
 	out.append("<input type='hidden' name='mod' value='" + smsAttr(picked) + "'>\n");
 	out.append("<input type='hidden' name='find' value='" + smsAttr(find) + "'>\n");
 
-	bskOutfitPicker(out, "Hat", "ohat", bskSlotItems($slot[hat], s), hat.it.to_int());
-	bskOutfitPicker(out, "Shirt", "oshirt", bskSlotItems($slot[shirt], s), shirt.it.to_int());
-	bskOutfitPicker(out, "Pants", "opants", bskSlotItems($slot[pants], s), pants.it.to_int());
+	bskOutfitPicker(out, "Hat", "ohat", "type to find a hat",
+		bskSlotItems($slot[hat], s), hat.it.to_int());
+	bskOutfitPicker(out, "Shirt", "oshirt", "type to find a shirt",
+		bskSlotItems($slot[shirt], s), shirt.it.to_int());
+	bskOutfitPicker(out, "Pants", "opants", "type to find pants",
+		bskSlotItems($slot[pants], s), pants.it.to_int());
 
 	out.append("<div class='bsk-row'><button type='submit' class='sms-btn'>Show</button>");
 	// The sum, said where the pickers are, so the three choices and what they came
