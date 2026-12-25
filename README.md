@@ -1308,6 +1308,77 @@ Ticking a property also sorts by it, which is almost always what you wanted it
 for. Unticking does not take the sort back.
 
 
+## Summon Clip Art
+
+Casting the Tome of Clip Art puts ten little pictures in front of you and says
+*"Touch three pictures"*. That is the whole of the help you get: nothing on that
+screen says what any three of them make. The sixty answers exist and KoLmafia
+holds them — `concoctions.txt` has every triple — but the one place the question
+gets asked is the one place they are not. KoLmafia's own answer is a line in the
+Item Manager's creatable list, which is a name: not what the thing does, not
+whether you already have one, and not how many summons are left.
+
+`relay/relay_Summon_Clip_Art.ash` is all sixty on one page, and arrives in the
+relay menu as **Summon Clip Art**.
+
+It never summons by itself. Nothing on the page spends a Tome summon until you
+have read a box naming the item and said yes.
+
+### The ten pictures
+
+Numbered as KoLmafia numbers them, which is also the order the game shows them:
+
+| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|----|
+| donut | bomb | kitten | wine | cheese | bulb | snowflake | skull | clock | hammer |
+
+Three of them, repeats allowed, and **order does not matter** — donut, bomb, bomb
+makes exactly what bomb, donut, bomb makes. Of the 220 ways to pick three, sixty
+make something.
+
+### What a row tells you
+
+Its three pictures, as KoL's own images; what the item **does**, which is the
+column the page exists for — a halo's enchantment, a food's adventures and
+fullness, and the prose for the ones no modifier covers ("Destroys opponent",
+"Banish monster for 20 adv"); how many you already have within reach; and what
+one is worth, from Irrat's file where it has a row and otherwise from what
+KoLmafia last recorded somebody asking, which the row says, because the two are
+not the same claim.
+
+The icon opens KoL's own description. Nothing searches the mall and nothing buys.
+
+### Three a day, and whose three
+
+In a run, those three are **one allowance shared across all six Tomes** —
+Snowcones, Stickers, Sugar Sheets, Clip Art, Rad Libs and Smithsness — so a
+Snowcone summoned this morning is a clip art summon gone. Out of a run each Tome
+has three of its own. The page does not work that rule out: it asks KoLmafia,
+whose `dailylimit` already knows which of the two you are in, and says which in
+words under the count.
+
+### Filters
+
+Three groups: **Made from**, which is the one worth having, since "what can I
+make out of the clock" is the question the pictures invite; **Type**; and whether
+you already have one. Within a group the ticks are *or*, across groups *and*. The
+Find box matches the name, the pictures and the type, every word of the query
+having to land somewhere.
+
+### The triples are written down, and that is safe
+
+KoLmafia will not hand them over — `craft_type()` answers only the method's name,
+the concoction's param is not bound to ASH, and `file_to_array("concoctions.txt")`
+answers with nothing at all. So `relay/clp_data.ash` carries all sixty, taken
+from KoLmafia's own file and cross-checked against the wiki's table, which agrees
+on every row.
+
+**They are never sent anywhere.** A summon is `create(1, it)`, and KoLmafia looks
+the triple up in its own data and posts `clip1`/`clip2`/`clip3` itself. So the
+worst a wrong row here can do is draw the wrong little picture beside the right
+item — the opposite of the Sweet Synthesis table above, where a wrong row costs a
+spleen and two candies to discover.
+
 ## Checking it
 
 ```
@@ -1468,6 +1539,30 @@ a row at the wrong tier each fail rather than costing you a spleen to find. It
 also checks, over KoLmafia's whole candy table rather than over what you happen
 to hold, that every candy lands in a category the filter panel actually offers:
 a candy in none would be a row you could not reach with every box ticked.
+
+Summon Clip Art has both halves as well:
+
+```
+call scripts/clp_rows.test.ash
+```
+
+```
+node tests/clp.test.js
+```
+
+The ASH half is about the **set** rather than about the pictures, because the
+pictures cannot be checked from inside KoLmafia at all. It scans the whole item
+table — twelve thousand of them — for KoLmafia's own clip art craft type and
+compares both ways, so an item KoL adds upstream fails here rather than quietly
+being a row nobody has. It also asserts that the scan walked a large table before
+concluding anything from what it found, since a scan that silently walked nothing
+would agree with any table at all.
+
+The JS half pins the sort token against the shape `sms_prefs.ash` will actually
+store, read out of the ASH rather than copied. That one is not hypothetical: the
+first draft wrote `name asc` with a space against a checker that wants
+`name:asc`, which would have made the page forget its sort every time with
+nothing anywhere to explain it.
 
 It reads KoLmafia's own tables and writes nothing, so it is safe inside the
 KoLmafia playing the day.
