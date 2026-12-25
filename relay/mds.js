@@ -129,7 +129,7 @@
 				'KoLmafia has no way to delete one trigger, so this clears the mood and puts'
 					+ ' the others back. The list as it is now is saved to'
 					+ ' data/mds_moods_backup.txt first.'
-			], 'Remove', 'mds-ask-go', function () {
+			], 'Remove', 'sms-ask-go', function () {
 				post({
 					what: 'remove',
 					mood: rmMood,

@@ -87,8 +87,8 @@ clickHandlers.forEach(function (body, i) {
 // Never "OK": the word on the button is the act, so a reader answering it knows what they said
 // yes to without reading back up.
 check(!/'OK'/.test(jsCode) && !/"OK"/.test(jsCode), 'and the word that acts is never "OK"');
-check(/'fax-ask-go'/.test(jsCode), 'the word that spends is painted as the loss it is');
-check(/\.fax-ask-go \{[^}]*--sms-bad/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')),
+check(/'sms-ask-go'/.test(jsCode), 'the word that spends is painted as the loss it is');
+check(/\.sms-ask-go \{[^}]*--sms-bad/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')),
 	'and the stylesheet paints it');
 
 // --- what it must never carry onto a public page ------------------------------------------------

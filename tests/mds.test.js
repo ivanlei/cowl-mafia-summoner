@@ -108,8 +108,8 @@ const code = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/
 check(js.indexOf('window.smsAsk.show(') > 0, 'the remove button asks through the shared box');
 check(code(js).indexOf('window.confirm') < 0, 'and not through a browser dialog, which is dead here');
 check(/window\.smsAsk = \{/.test(smsjs), 'and that box is there to ask with');
-check(js.indexOf("'Remove', 'mds-ask-go'") > 0, 'the word that acts says the act, and is painted as a loss');
-check(css.indexOf('.mds-ask-go {') > 0, 'which the stylesheet paints');
+check(js.indexOf("'Remove', 'sms-ask-go'") > 0, 'the word that acts says the act, and is painted as a loss');
+check(css.indexOf('.sms-ask-go {') > 0, 'which the stylesheet paints, once, for every page that asks');
 
 // The other three verbs do NOT ask. Switching, adding and creating are all reversible from this
 // same page, and a question on each would train the reader to dismiss the one that matters.

@@ -109,7 +109,7 @@
 					triple[0] === 'send'
 						? 'Your photocopy goes into the machine and out of your inventory.'
 						: 'Whatever is in the machine becomes yours, and the machine is empty.'],
-					triple[2], 'fax-ask-go', function () { act({ act: triple[0] }, acts); });
+					triple[2], 'sms-ask-go', function () { act({ act: triple[0] }, acts); });
 			});
 			acts.appendChild(b);
 		});
@@ -185,7 +185,7 @@
 					 * part that is not on the row: that this is the day's only fax. */
 					window.smsAsk.show(b, ["Spend today's fax on " + m.name + '?',
 						'The clan machine sends one a day, and this is it.'],
-						'Ask ' + bot, 'fax-ask-go', function () {
+						'Ask ' + bot, 'sms-ask-go', function () {
 							act({ act: 'request', bot: bot, command: m.bots[bot], name: m.name }, asks);
 						});
 				});

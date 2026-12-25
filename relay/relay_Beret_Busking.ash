@@ -295,7 +295,7 @@ string bskRowHtml(int power, int cast, int [effect] effects, bskPiece hat, bskPi
 	// The two numbers, together and last, so they sit against the right edge
 	// whatever the lead before them did with the space.
 	r.append("<span class='sms-fold-nums'>");
-	r.append("<span class='bsk-pow'>P " + power + "</span>");
+	r.append("<span class='sms-numcol'>P " + power + "</span>");
 	r.append("<span class='bsk-meat'>" + bskMeat(power, cast) + " meat</span>");
 	r.append("</span>");
 	r.append("</summary>\n");

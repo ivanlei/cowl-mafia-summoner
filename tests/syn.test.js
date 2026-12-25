@@ -230,8 +230,8 @@ check(js.indexOf('cast(a, b, button)') >= 0, 'and the cast is what the yes runs'
 	// The acting word says what it does rather than "OK", and it is the page's own class.
 	const ask = js.match(/smsAsk\.show\([\s\S]*?\], '([^']+)', '([^']+)'/);
 	check(!!ask && ask[1] === 'Synthesize', 'the button says Synthesize, not OK');
-	check(!!ask && ask[2] === 'syn-ask-go', 'in the page\u2019s own acting colour');
-	check(css.indexOf('.syn-ask-go') >= 0, 'which the stylesheet paints');
+	check(!!ask && ask[2] === 'sms-ask-go', 'in the colour a word that spends something is given');
+	check(css.indexOf('.sms-ask-go') >= 0, 'which the stylesheet paints, once, for every page that asks');
 }
 
 // A LINK IN A ROW LEAVES THE PICK ALONE. The icon opens KoL's description and the name opens the
