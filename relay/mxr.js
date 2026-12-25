@@ -1,5 +1,5 @@
 // The browser half of the Maximizer page: the Modifier Maximizer's window,
-// drawn from the settings relay_Maximizer_New.ash wrote into the page.
+// drawn from the settings relay_Maximizer.ash wrote into the page.
 //
 // Laid out the way the window lays itself out, in the page's two sections:
 // Modifier Maximizer holds the expression, the equipment scope and price
@@ -8,7 +8,7 @@
 // anything the page maximizes again, as the window does, because what was
 // suggested has changed.
 //
-// THE SECTIONS ARE relay_Maximizer_New.ash's, not this file's. It writes the two
+// THE SECTIONS ARE relay_Maximizer.ash's, not this file's. It writes the two
 // the page itself bars with an empty div inside each, and this fills them -- so
 // the widget's markup has one copy in the repository and the page's contents
 // still come from here, as they always have.

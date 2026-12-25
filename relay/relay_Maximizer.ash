@@ -1,4 +1,4 @@
-// relay_Maximizer_New.ash -- the Modifier Maximizer, on a page of its own.
+// relay_Maximizer.ash -- the Modifier Maximizer, on a page of its own.
 //
 // KoLmafia's maximizer has a window in the Swing client and a CLI command, and
 // nothing in the relay browser. This is the window, drawn where you are
@@ -6,10 +6,10 @@
 // filters, the list of suggestions and its two buttons.
 //
 // KoLmafia lists any relay/relay_<Name>.ash in the relay browser's top menu
-// with the underscores read as spaces, so THE FILENAME IS THE PAGE'S NAME. This
-// one is "_New" while a page of the same name is still installed from
-// elsewhere; both repositories install into one relay folder, so two files
-// cannot share a name. It takes its real name once the other is retired.
+// with the underscores read as spaces, so THE FILENAME IS THE PAGE'S NAME. It
+// was "_New" while a page of this name was still installed from elsewhere --
+// every project installs into one relay folder, so two files cannot share a
+// name -- and took this one when that page was retired.
 //
 // The page is drawn by mxr.js from the settings written into it here; mxr_run
 // .ash and mxr_exec.ash do the work when you click, and mxr_prefs.ash
