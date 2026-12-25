@@ -491,7 +491,7 @@ var smsPure = (function () {
 		var numbered = e.atk < 99999 && e.hp < 99999;
 		out.push('<div class="sms-manuel-text">');
 		out.push('<h2 id="sms-modal-name"><a class="sms-wiki" target="_blank"'
-			+ ' rel="noreferrer" href="' + esc(e.wiki || wikiHref(e.n)) + '">'
+			+ ' referrerpolicy="no-referrer" href="' + esc(e.wiki || wikiHref(e.n)) + '">'
 			+ esc(e.n) + '</a></h2>');
 		/* The facts are label-and-value lines, the way the fight page writes them: every one of
 		 * them answers a question the reader arrived with, and a question deserves the same
@@ -580,6 +580,52 @@ var smsPure = (function () {
 }());
 
 if (typeof module !== 'undefined' && module.exports) module.exports = smsPure;
+
+/* --- the wiki, in one window ------------------------------------------------------------------
+ *
+ * wikiHref() above says what a link POINTS AT -- MediaWiki's "go" behaviour, where an exact title
+ * opens the article and anything else falls back to the search results. This is where it OPENS.
+ *
+ * ONE WINDOW, REUSED, AND THE NAME IS WHAT REUSES IT. target="_blank" stacks up a tab per thing
+ * looked at, which on a page listing 585 monsters is a tab for every one you were curious about
+ * and a cleanup job afterwards. A named window navigates in place instead.
+ *
+ * NOT rel="noopener" -- and not rel="noreferrer", which implies it. noopener is defined to force a
+ * fresh browsing context, so setting it is exactly the reuse being asked for, cancelled. Clearing
+ * `opener` on the window we just opened does that half of the job, since the wiki then cannot reach
+ * back through it, and leaves the name working. The Referer stays off by referrerpolicy, an
+ * attribute on the link that governs the header and nothing else.
+ *
+ * A MODIFIED CLICK IS THE READER'S, not ours. This is delegated over every .sms-wiki on every page,
+ * so it is in the way of cmd-click, ctrl-click, shift-click and the middle button -- and somebody
+ * who asks for a new tab wants a new tab. Those fall through to the href untouched, which is also
+ * why the href is always a real one rather than a "#" with a handler behind it.
+ */
+(function () {
+	'use strict';
+	if (typeof document === 'undefined') return;
+
+	window.SMS_WIKI_WINDOW = 'kolwiki';
+
+	/* false when the popup was blocked, so a caller with an href of its own can let the browser
+	 * follow it instead of swallowing the click and showing nothing. */
+	window.smsOpenWiki = function (url) {
+		var opened = window.open(url, window.SMS_WIKI_WINDOW);
+		if (!opened) return false;
+		try { opened.opener = null; } catch (ignore) {}
+		try { opened.focus(); } catch (ignore) {}
+		return true;
+	};
+
+	document.addEventListener('click', function (event) {
+		if (event.defaultPrevented) return;
+		if (event.button !== 0) return;
+		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+		var a = event.target && event.target.closest ? event.target.closest('a.sms-wiki') : null;
+		if (!a || !a.href) return;
+		if (window.smsOpenWiki(a.href)) event.preventDefault();
+	});
+}());
 
 /* --- an item's description, for both pages' panels ---------------------------------------------
  *
