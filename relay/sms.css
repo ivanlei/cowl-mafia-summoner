@@ -1906,3 +1906,53 @@ select.smscombo-source {
 	/* border-COLOR, so the KoL edge is kept and only its colour changes. */
 	border-color: var(--sms-bad);
 }
+
+/* --- Summon Clip Art ---------------------------------------------------------------------------
+ *
+ * The page is one table of sixty rows, so almost all of it is .sms-table's already. What is here is
+ * the picture strip, which nothing else on this project draws, and the four small things around it.
+ */
+
+/* The three pictures, as KoL draws them. They are 30px in game and stay 30px here: scaled up they
+ * go soft, and scaled down the donut and the cheese stop being tellable apart, which is the one
+ * thing this column exists to do. */
+.clp-pic-cell { white-space: nowrap; }
+.clp-pics { display: inline-flex; gap: 3px; align-items: center; }
+.clp-pic {
+	width: 30px;
+	height: 30px;
+	/* A faint edge, because several of the ten are pale line drawings on transparent and run into
+	 * the page without one -- the snowflake and the bulb especially, in light mode. */
+	border: 1px solid var(--sms-edge);
+	border-radius: 2px;
+	background: var(--sms-page);
+}
+
+.clp-kind { color: var(--sms-note); white-space: nowrap; }
+.clp-from { color: var(--sms-note); font-size: 11px; }
+.clp-act { white-space: nowrap; }
+.clp-go { padding: 4px 10px; }
+
+/* What the item does, under its name. Same treatment the sibling page gives its own: a prose value
+ * is the one thing in the run that cannot be broken, and left nowrap it sets the table's minimum
+ * width on its own. Only the prose VALUE is let go -- smsModBox marks a numeric one .sms-m-num, so
+ * :not() picks out exactly the long ones and "Mus" stays with its "+5%". */
+.clp-does { margin-top: 3px; }
+.clp-does .sms-m-v:not(.sms-m-num) { white-space: normal; }
+
+.clp-left { margin-top: 6px; }
+.clp-warn { margin-top: 6px; color: var(--sms-bad); }
+.clp-tally { margin: 6px 0; color: var(--sms-note); }
+.clp-said { margin: 6px 0; }
+.clp-good { color: var(--sms-ok); }
+.clp-bad { color: var(--sms-bad); }
+
+/* The word that acts, in the box that asks before a summon -- the page's own, the way every page
+ * here paints its own. One of the day's three, gone until rollover, so it is the colour of a thing
+ * you cannot undo. */
+.clp-ask-go {
+	color: var(--sms-bad);
+	-webkit-text-fill-color: var(--sms-bad);
+	/* border-COLOR, so the KoL edge is kept and only its colour changes. */
+	border-color: var(--sms-bad);
+}

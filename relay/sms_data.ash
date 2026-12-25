@@ -44,6 +44,11 @@ string SMS_PREF_SOURCE = "smsPriceSource";
 string SYN_PREF_TICKS = "synFilterTicks";
 string SYN_PREF_SORT = "synSort";
 
+// Summon Clip Art's two, for the same reason again: a tick here names one of the ten pictures or a
+// kind of item, which means nothing on either page above.
+string CLP_PREF_TICKS = "clpFilterTicks";
+string CLP_PREF_SORT = "clpSort";
+
 // The ticked filters as the preference holds them: the tokens, separated by single spaces, which
 // is the shape a row's own data-f already carries. Parsed here rather than where it is used, so
 // the page that reads the preference and the endpoint that writes it cannot come to disagree
