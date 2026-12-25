@@ -23,7 +23,7 @@
 // KoLmafia and there is nothing to ship to the browser to search. JavaScript
 // here is for the four buttons and the line that answers them, not for drawing.
 import "relay/mds_relay.ash";
-import "relay/bsk_mods.ash";
+import "relay/sms_mods.ash";
 
 // --- One trigger ------------------------------------------------------------
 
@@ -82,7 +82,7 @@ string mdsTriggerHtml(mdsInfo m, mdsTrigger t) {
 			+ "</code></span>");
 	}
 
-	string boxes = bskEffectBoxes(t.eff);
+	string boxes = smsEffectBoxes(t.eff);
 	if (boxes != "") out.append("<div class='mds-mods'>" + boxes + "</div>");
 
 	out.append("</td>");
@@ -218,12 +218,12 @@ string mdsRowHtml(mdsInfo m, mdsSpell [int] spells, boolean ticked) {
 	//
 	// A mood keeping three +item buffs up was three separate +item boxes to add
 	// together in your head before you could compare it with another mood.
-	// bskSumMods puts them together, and what may be added and what may not is
+	// smsSumMods puts them together, and what may be added and what may not is
 	// its business rather than this page's. The per-trigger rows below are
 	// untouched: there the question is what each effect does, and a sum would
 	// be the wrong answer to it.
 	r.append("<span class='sms-fold-lead'>"
-		+ bskInline(bskEffectsBoxes(effects)) + "</span>");
+		+ smsInline(smsEffectsBoxes(effects)) + "</span>");
 
 	r.append("<span class='sms-fold-nums'>");
 	r.append("<span class='mds-mp'>" + (mp > 0 ? mp + " MP" : "") + "</span>");
@@ -342,7 +342,7 @@ void main() {
 		out.append("<span class='mds-nowunit'>trigger"
 			+ (count(nowTriggers) == 1 ? "" : "s") + "</span>");
 		out.append("<span class='mds-nowlead'>"
-			+ bskInline(bskEffectsBoxes(nowEffects)) + "</span>");
+			+ smsInline(smsEffectsBoxes(nowEffects)) + "</span>");
 		out.append("<span class='mds-nowmp'>" + (nowMp > 0 ? nowMp + " MP" : "") + "</span>");
 		out.append("</div>\n");
 	}

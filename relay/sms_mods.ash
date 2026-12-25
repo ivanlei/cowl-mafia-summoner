@@ -1,4 +1,4 @@
-// bsk_mods.ash -- what an effect does, as a line of text, and which modifier a
+// sms_mods.ash -- what an effect does, as a line of text, and which modifier a
 // search is really about.
 //
 // Beret Busking hands you up to ten effects at once and asks you to choose
@@ -32,7 +32,7 @@ import "relay/sms_data.ash";
 // writes "Lasts Until Rollover" with no colon and "Meat Drop: +200" with one,
 // and a reader that treated the first as a name with an empty value would print
 // "Rollover " with a trailing space and would sort it as a zero.
-record bskMod {
+record smsMod {
 	string name;
 	string value;
 	boolean flag;
@@ -45,7 +45,7 @@ record bskMod {
 //
 // ONLY "Softcore Only" EXISTS: BooleanModifier has no "Hardcore Only" and
 // nothing in modifiers.txt writes one, so a case for it would be dead code.
-boolean bskModIsNoise(string name) {
+boolean smsModIsNoise(string name) {
 	switch (name) {
 	case "Last Available":
 	case "Wiki Name":
@@ -66,7 +66,7 @@ boolean bskModIsNoise(string name) {
 // without the first test every string-valued modifier would read as a zero and
 // vanish. A value with a slash in it -- "HP / MP Regen Min: 3/5" -- is two
 // numbers and is not zero either.
-boolean bskModIsZero(bskMod m) {
+boolean smsModIsZero(smsMod m) {
 	if (m.flag) return false;
 	string v = m.value;
 	if (v.starts_with("\"")) return false;
@@ -77,7 +77,7 @@ boolean bskModIsZero(bskMod m) {
 // values -- `Familiar Effect: "atk, MP regen, cap 25"` is one modifier, not
 // three -- so this walks the string and only splits outside the quotes.
 // split_string(evm, ", ") gets that wrong on every effect that carries one.
-string [int] bskSplitMods(string evm) {
+string [int] smsSplitMods(string evm) {
 	string [int] out;
 	if (evm == "") return out;
 
@@ -108,8 +108,8 @@ string [int] bskSplitMods(string evm) {
 // Trimmed by hand rather than with a regex: the leading space is the one
 // KoLmafia's ", " separator leaves behind, and it is on every modifier but the
 // first.
-bskMod bskReadMod(string text) {
-	bskMod m;
+smsMod smsReadMod(string text) {
+	smsMod m;
 	string t = text;
 	while (t.starts_with(" ")) t = t.substring(1, t.length());
 	while (t.ends_with(" ")) t = t.substring(0, t.length() - 1);
@@ -136,7 +136,7 @@ bskMod bskReadMod(string text) {
 //
 // Anything not named here keeps KoLmafia's own name, which is the right default
 // -- a modifier nobody has had to shorten yet is one nobody has found too long.
-string bskModShort(string name) {
+string smsModShort(string name) {
 	switch (name) {
 	case "Monster Level": return "ML";
 	case "Conditional Skill (Equipped)": return "Grants";
@@ -230,12 +230,12 @@ string bskModShort(string name) {
 //
 // `most` caps how many are named, since an option that runs off the end of the
 // list it sits in helps nobody; 0 means all of them.
-string bskModText(string evm, int most) {
-	bskMod [int] mods;
+string smsModText(string evm, int most) {
+	smsMod [int] mods;
 	int n = 0;
-	foreach i, raw in bskSplitMods(evm) {
-		bskMod m = bskReadMod(raw);
-		if (m.name == "" || bskModIsNoise(m.name) || bskModIsZero(m)) continue;
+	foreach i, raw in smsSplitMods(evm) {
+		smsMod m = smsReadMod(raw);
+		if (m.name == "" || smsModIsNoise(m.name) || smsModIsZero(m)) continue;
 		mods[n] = m;
 		n = n + 1;
 	}
@@ -248,16 +248,16 @@ string bskModText(string evm, int most) {
 			break;
 		}
 		if (shown > 0) out.append(", ");
-		out.append(bskModShort(m.name));
+		out.append(smsModShort(m.name));
 		if (!m.flag && m.value != "") out.append(" " + m.value);
 		shown = shown + 1;
 	}
 	return out.to_string();
 }
 
-string bskEffectModText(effect e, int most) {
+string smsEffectModText(effect e, int most) {
 	if (e == $effect[none]) return "";
-	return bskModText(string_modifier("Effect:" + e, "Evaluated Modifiers"), most);
+	return smsModText(string_modifier("Effect:" + e, "Evaluated Modifiers"), most);
 }
 
 // An effect as one line of plain text: its name, then what it actually does.
@@ -268,8 +268,8 @@ string bskEffectModText(effect e, int most) {
 //
 // Four modifiers at most. An effect that does nine things makes an option wider
 // than the list it sits in, and the first few are what you are choosing on.
-string bskEffectLabel(effect e) {
-	string mods = bskEffectModText(e, 4);
+string smsEffectLabel(effect e) {
+	string mods = smsEffectModText(e, 4);
 	return e.to_string() + (mods == "" ? "" : "  -  " + mods);
 }
 
@@ -284,7 +284,7 @@ string bskEffectLabel(effect e) {
 // Exact wins; then the shortest name that starts with what you typed, which
 // takes "Meat Drop" over "Meat Bonus" and leaves "Meat Drop Penalty" alone;
 // then the shortest that merely contains it.
-modifier bskModifierFor(string wanted) {
+modifier smsModifierFor(string wanted) {
 	if (wanted == "") return $modifier[none];
 	string want = wanted.to_lower_case();
 
@@ -318,7 +318,7 @@ modifier bskModifierFor(string wanted) {
 // those is a sort on zeroes, which is useless but harmless -- and the picker
 // only ever offers modifiers the effects carry a value for, so it cannot
 // happen from there.
-float bskNumeric(effect e, modifier m) {
+float smsNumeric(effect e, modifier m) {
 	return numeric_modifier(e, m.to_string());
 }
 
@@ -327,22 +327,22 @@ float bskNumeric(effect e, modifier m) {
 // Read out of each effect's own Evaluated Modifiers rather than by asking
 // numeric_modifier about each of KoLmafia's 280 modifiers in turn. That scan is
 // both slow and fatal: most of those modifiers are not numeric, and handing one
-// of them over aborts the script -- which is the crash bskNumeric exists to
+// of them over aborts the script -- which is the crash smsNumeric exists to
 // avoid. Anything carrying a value here is numeric by construction, so the
 // picker can only ever offer something sortable.
 //
 // Names come back in alphabetical order, ASH walking a string-keyed map in key
 // order.
-string [int] bskCarriedModifiers(boolean [effect] effects) {
+string [int] smsCarriedModifiers(boolean [effect] effects) {
 	boolean [string] carried;
 
 	foreach e in effects {
-		foreach i, raw in bskSplitMods(string_modifier("Effect:" + e, "Evaluated Modifiers")) {
-			bskMod m = bskReadMod(raw);
+		foreach i, raw in smsSplitMods(string_modifier("Effect:" + e, "Evaluated Modifiers")) {
+			smsMod m = smsReadMod(raw);
 			// A flag has no number to sort on, and the noise ones are not shown
 			// anywhere else either.
 			if (m.name == "" || m.flag || m.value == "") continue;
-			if (bskModIsNoise(m.name)) continue;
+			if (smsModIsNoise(m.name)) continue;
 			carried[m.name] = true;
 		}
 	}
@@ -357,10 +357,10 @@ string [int] bskCarriedModifiers(boolean [effect] effects) {
 // SUMMED rather than taken at its best, because a busk giving +50% twice is
 // worth more than one giving +50% once -- which is the whole question when you
 // are picking a busk to do the Nuns with.
-float bskMagnitude(int [effect] effects, modifier m) {
+float smsMagnitude(int [effect] effects, modifier m) {
 	if (m == $modifier[none]) return 0.0;
 	float total = 0.0;
-	foreach e in effects total = total + bskNumeric(e, m);
+	foreach e in effects total = total + smsNumeric(e, m);
 	return total;
 }
 
@@ -380,7 +380,7 @@ float bskMagnitude(int [effect] effects, modifier m) {
 //
 // The five elements are matched by prefix, which catches Hot Damage, Hot
 // Resistance and Hot Spell Damage without naming all fifteen.
-string bskModElement(string name) {
+string smsModElement(string name) {
 	foreach el in $strings[hot, cold, spooky, stench, sleaze] {
 		if (name.to_lower_case().starts_with(el)) return el;
 	}
@@ -458,7 +458,7 @@ string bskModElement(string name) {
 // leading sign is half of what the number is telling you. A name is not -- an
 // effect that grants a skill carries its name here, and that is prose, which
 // would read as shouting in bold.
-boolean bskModIsNumber(string value) {
+boolean smsModIsNumber(string value) {
 	matcher m = create_matcher("^[+-]?[0-9][0-9,]*(\\.[0-9]+)?(-[0-9][0-9,]*)?%?$", value);
 	return m.find();
 }
@@ -472,7 +472,7 @@ boolean bskModIsNumber(string value) {
 // points of Mysticality reads as the same kind of number when it is not.
 //
 // A flag is not a number, so it is never a percentage.
-boolean bskModIsPercent(string name, boolean flag) {
+boolean smsModIsPercent(string name, boolean flag) {
 	if (flag) return false;
 	if (name.ends_with(" Percent")) return true;
 	return name.ends_with(" Drop");
@@ -482,16 +482,16 @@ boolean bskModIsPercent(string name, boolean flag) {
 // number, but KoLmafia hands back whatever KoL put there -- the legendary
 // weapons keep a whole styled <span> in theirs -- so neither goes into the page
 // as it arrives.
-string bskModBox(string label, string value, string elem, boolean flag) {
-	string cls = "bsk-m";
-	if (elem != "") cls = cls + " bsk-m-" + elem;
-	if (flag) cls = cls + " bsk-m-flag";
+string smsModBox(string label, string value, string elem, boolean flag) {
+	string cls = "sms-m";
+	if (elem != "") cls = cls + " sms-m-" + elem;
+	if (flag) cls = cls + " sms-m-flag";
 
 	buffer b;
 	b.append("<span class=\"" + cls + "\">");
-	b.append("<span class=\"bsk-m-l\">" + smsAttr(label) + "</span>");
+	b.append("<span class=\"sms-m-l\">" + smsAttr(label) + "</span>");
 	if (!flag && value != "") {
-		string vcls = bskModIsNumber(value) ? "bsk-m-v bsk-m-num" : "bsk-m-v";
+		string vcls = smsModIsNumber(value) ? "sms-m-v sms-m-num" : "sms-m-v";
 		b.append("<span class=\"" + vcls + "\">" + smsAttr(value) + "</span>");
 	}
 	b.append("</span>");
@@ -499,7 +499,7 @@ string bskModBox(string label, string value, string elem, boolean flag) {
 }
 
 // Where a name sits in a list of modifiers, or -1.
-int bskIndexOfMod(bskMod [int] mods, string name) {
+int smsIndexOfMod(smsMod [int] mods, string name) {
 	foreach i, m in mods {
 		if (m.name == name) return i;
 	}
@@ -512,10 +512,10 @@ int bskIndexOfMod(bskMod [int] mods, string name) {
 // `boolean [string]` because that is what a $strings[...] plural constant IS --
 // a set keyed by the name, not a list. Declared as `string [int]` it compiles
 // and then fails to resolve the call, naming a signature nobody wrote.
-int bskFirstOf(bskMod [int] mods, boolean [string] names) {
+int smsFirstOf(smsMod [int] mods, boolean [string] names) {
 	int at = -1;
 	foreach name in names {
-		int here = bskIndexOfMod(mods, name);
+		int here = smsIndexOfMod(mods, name);
 		if (here >= 0 && (at < 0 || here < at)) at = here;
 	}
 	return at;
@@ -541,8 +541,8 @@ int bskFirstOf(bskMod [int] mods, boolean [string] names) {
 // FOLDED ON THE NAME KoLMAFIA GAVE, not on the shortened one: "Muscle Percent"
 // and "Muscle" shorten to the same label and are not the same modifier, so a
 // fold keyed on the label would match one against the other.
-string bskModBoxesBare(string evm) {
-	bskMod [int] mods;
+string smsModBoxesBare(string evm) {
+	smsMod [int] mods;
 	// What each one will be drawn as, worked out once: the shortened label, the
 	// value with its quotes off and its percent sign on, and the family.
 	string [int] label;
@@ -550,12 +550,12 @@ string bskModBoxesBare(string evm) {
 	string [int] elem;
 
 	int n = 0;
-	foreach i, raw in bskSplitMods(evm) {
-		bskMod m = bskReadMod(raw);
-		if (m.name == "" || bskModIsNoise(m.name) || bskModIsZero(m)) continue;
+	foreach i, raw in smsSplitMods(evm) {
+		smsMod m = smsReadMod(raw);
+		if (m.name == "" || smsModIsNoise(m.name) || smsModIsZero(m)) continue;
 
 		string name = m.name;
-		boolean percent = bskModIsPercent(name, m.flag);
+		boolean percent = smsModIsPercent(name, m.flag);
 		if (name.ends_with(" Percent")) name = name.substring(0, name.length() - 8);
 
 		// A QUOTED VALUE IS A NAME, NOT A NUMBER: the skill an item grants, or an
@@ -566,9 +566,9 @@ string bskModBoxesBare(string evm) {
 		}
 
 		mods[n] = m;
-		label[n] = bskModShort(name);
+		label[n] = smsModShort(name);
 		value[n] = v + (percent ? "%" : "");
-		elem[n] = bskModElement(name);
+		elem[n] = smsModElement(name);
 		n = n + 1;
 	}
 	if (count(mods) == 0) return "";
@@ -580,17 +580,17 @@ string bskModBoxesBare(string evm) {
 	void foldSame(boolean [string] names, string said, string family) {
 		string shared = "";
 		foreach name in names {
-			int at = bskIndexOfMod(mods, name);
+			int at = smsIndexOfMod(mods, name);
 			if (at < 0) return;
 			if (shared == "") shared = value[at];
 			else if (value[at] != shared) return;
 		}
-		int first = bskFirstOf(mods, names);
+		int first = smsFirstOf(mods, names);
 		if (first < 0) return;
 		foreach name in names {
-			folded[bskIndexOfMod(mods, name)] = true;
+			folded[smsIndexOfMod(mods, name)] = true;
 		}
-		foldbox[first] = bskModBox(said, shared, family, false);
+		foldbox[first] = smsModBox(said, shared, family, false);
 	}
 
 	foldSame($strings[Muscle, Mysticality, Moxie], "All Attr", "stat");
@@ -605,25 +605,25 @@ string bskModBoxesBare(string evm) {
 			continue;
 		}
 		if (folded contains i) continue;
-		out.append(bskModBox(label[i], value[i], elem[i], m.flag));
+		out.append(smsModBox(label[i], value[i], elem[i], m.flag));
 	}
 	return out.to_string();
 }
 
 // One effect's modifiers, as a run of their own.
-string bskModBoxes(string evm) {
-	string boxes = bskModBoxesBare(evm);
+string smsModBoxes(string evm) {
+	string boxes = smsModBoxesBare(evm);
 	if (boxes == "") return "";
-	return "<span class=\"bsk-mods-run\">" + boxes + "</span>";
+	return "<span class=\"sms-mods-run\">" + boxes + "</span>";
 }
 
-string bskEffectBoxes(effect e) {
+string smsEffectBoxes(effect e) {
 	if (e == $effect[none]) return "";
-	return bskModBoxes(string_modifier("Effect:" + e, "Evaluated Modifiers"));
+	return smsModBoxes(string_modifier("Effect:" + e, "Evaluated Modifiers"));
 }
 
 // A turn count, in the one shape every row here uses.
-string bskTurns(int turns) {
+string smsTurns(int turns) {
 	return "(" + turns + ")";
 }
 
@@ -637,7 +637,7 @@ string bskTurns(int turns) {
 // above had to change to serve a second page.
 
 // Whether a value is a number this can add, rather than a name or a word.
-boolean bskModValueAdds(string value) {
+boolean smsModValueAdds(string value) {
 	matcher m = create_matcher("^[+-]?[0-9]+(\\.[0-9]+)?$", value);
 	return m.find();
 }
@@ -666,7 +666,7 @@ boolean bskModValueAdds(string value) {
 //   Familiar Action Bonus  caps at 100, being a percentage chance.
 //
 // Anything not named here adds, which is the ordinary case.
-float bskCombineMod(string name, float running, float next) {
+float smsCombineMod(string name, float running, float next) {
 	switch (name) {
 	case "Mana Cost":
 		return (running + next) < -3.0 ? -3.0 : running + next;
@@ -686,7 +686,7 @@ float bskCombineMod(string name, float running, float next) {
 // A summed value as text. Whole numbers lose the ".0" ASH would otherwise
 // write, and a sum keeps its leading "+" only if the parts carried one --
 // "+20" and "20" mean the same number but not the same thing to a reader.
-string bskModValueText(float sum, boolean signed) {
+string smsModValueText(float sum, boolean signed) {
 	int whole = sum.to_int();
 	string body = (sum == whole.to_float()) ? whole.to_string() : sum.to_string();
 	return (signed && sum > 0.0) ? "+" + body : body;
@@ -694,7 +694,7 @@ string bskModValueText(float sum, boolean signed) {
 
 // Several evaluated-modifier strings as one, in first-seen order.
 //
-// Nothing is filtered here: noise and zeroes are dropped by bskModBoxesBare
+// Nothing is filtered here: noise and zeroes are dropped by smsModBoxesBare
 // when the result is drawn, the same as for a single effect. Summing first and
 // filtering later is deliberate -- two effects whose values cancel to zero
 // should disappear, and they only can if the zero is reached before the filter
@@ -704,7 +704,7 @@ string bskModValueText(float sum, boolean signed) {
 // kept as it is, and a second, different one of the same name goes to the tail
 // rather than overwriting the first -- a mood granting two different skills
 // should say both.
-string bskSumMods(string [int] evms) {
+string smsSumMods(string [int] evms) {
 	string [int] order;
 	int n = 0;
 
@@ -717,8 +717,8 @@ string bskSumMods(string [int] evms) {
 	int t = 0;
 
 	foreach i, evm in evms {
-		foreach j, piece in bskSplitMods(evm) {
-			bskMod m = bskReadMod(piece);
+		foreach j, piece in smsSplitMods(evm) {
+			smsMod m = smsReadMod(piece);
 			if (m.name == "") continue;
 
 			// A flag is either there or not; a second one says nothing more.
@@ -733,8 +733,8 @@ string bskSumMods(string [int] evms) {
 			if (!(total contains m.name) && !(raw contains m.name)) {
 				order[n] = m.name;
 				n = n + 1;
-				if (bskModValueAdds(m.value)) {
-					total[m.name] = bskCombineMod(m.name, 0.0, m.value.to_float());
+				if (smsModValueAdds(m.value)) {
+					total[m.name] = smsCombineMod(m.name, 0.0, m.value.to_float());
 					signed[m.name] = m.value.starts_with("+");
 				} else {
 					raw[m.name] = m.value;
@@ -742,8 +742,8 @@ string bskSumMods(string [int] evms) {
 				continue;
 			}
 
-			if (total contains m.name && bskModValueAdds(m.value)) {
-				total[m.name] = bskCombineMod(m.name, total[m.name], m.value.to_float());
+			if (total contains m.name && smsModValueAdds(m.value)) {
+				total[m.name] = smsCombineMod(m.name, total[m.name], m.value.to_float());
 				continue;
 			}
 			if (raw contains m.name && raw[m.name] == m.value) continue;
@@ -759,7 +759,7 @@ string bskSumMods(string [int] evms) {
 		if (!first) out.append(", ");
 		if (flag contains name) out.append(name);
 		else if (total contains name) {
-			out.append(name + ": " + bskModValueText(total[name], signed[name]));
+			out.append(name + ": " + smsModValueText(total[name], signed[name]));
 		} else out.append(name + ": " + raw[name]);
 		first = false;
 	}
@@ -784,7 +784,7 @@ string bskSumMods(string [int] evms) {
 // THE FIRST REPLACE IS NOT REDUNDANT: a tag sitting between two words with no
 // space, as KoLmafia's own enchantment text often has, becomes a space rather
 // than nothing, so "<b>Muscle</b>and" does not come out as "Muscleand".
-string bskNoteText(string note) {
+string smsNoteText(string note) {
 	if (note == "") return "";
 
 	matcher joins = create_matcher("(?<=\\S)<[^>]*>(?=\\w)", note);
@@ -803,11 +803,11 @@ string bskNoteText(string note) {
 
 // That prose as a box of its own, shaped like the modifier boxes beside it: a
 // flag box, since there is no number to put in a value slot.
-string bskProseBox(string text, string elem) {
+string smsProseBox(string text, string elem) {
 	if (text == "") return "";
-	string cls = "bsk-m bsk-m-flag bsk-m-prose";
-	if (elem != "") cls = cls + " bsk-m-" + elem;
-	return "<span class=\"" + cls + "\"><span class=\"bsk-m-l\">"
+	string cls = "sms-m sms-m-flag sms-m-prose";
+	if (elem != "") cls = cls + " sms-m-" + elem;
+	return "<span class=\"" + cls + "\"><span class=\"sms-m-l\">"
 		+ smsAttr(smsPlain(text)) + "</span></span>";
 }
 
@@ -816,7 +816,7 @@ string bskProseBox(string text, string elem) {
 //
 // Keyed on the note's TEXT and not on the effect, because two effects
 // commonly carry the same sentence and a mood holding both should say it once.
-string bskEffectsBoxes(int [effect] effects) {
+string smsEffectsBoxes(int [effect] effects) {
 	string [int] evms;
 	int n = 0;
 	buffer notes;
@@ -827,7 +827,7 @@ string bskEffectsBoxes(int [effect] effects) {
 		evms[n] = string_modifier("Effect:" + e, "Evaluated Modifiers");
 		n = n + 1;
 
-		string note = bskNoteText(e.enchantment_text);
+		string note = smsNoteText(e.enchantment_text);
 		if (note == "" || said contains note) continue;
 		said[note] = true;
 
@@ -835,12 +835,12 @@ string bskEffectsBoxes(int [effect] effects) {
 		foreach el in $strings[hot, cold, spooky, stench, sleaze] {
 			if (note.to_lower_case().contains_text(el + " damage")) { elem = el; break; }
 		}
-		notes.append(bskProseBox(note, elem));
+		notes.append(smsProseBox(note, elem));
 	}
 
-	string boxes = bskModBoxesBare(bskSumMods(evms));
+	string boxes = smsModBoxesBare(smsSumMods(evms));
 	if (boxes == "" && notes.to_string() == "") return "";
-	return "<span class=\"bsk-mods-run\">" + notes.to_string() + boxes + "</span>";
+	return "<span class=\"sms-mods-run\">" + notes.to_string() + boxes + "</span>";
 }
 
 // The same boxes, running on from what precedes them instead of taking a line.
@@ -854,8 +854,161 @@ string bskEffectsBoxes(int [effect] effects) {
 // A SWAP OF THE WRAPPER'S CLASS, not a second renderer: what differs is three
 // rules in the stylesheet, and anything more would be two ways of drawing the
 // same boxes that have to be kept agreeing.
-string bskInline(string boxes) {
+string smsInline(string boxes) {
 	if (boxes == "") return "";
-	return boxes.replace_string("class=\"bsk-mods-run\"",
-		"class=\"bsk-mods-run bsk-mods-inline\"");
+	return boxes.replace_string("class=\"sms-mods-run\"",
+		"class=\"sms-mods-run sms-mods-inline\"");
+}
+
+// --- One ITEM's row, rather than one effect's --------------------------------
+//
+// Everything above answers for an effect: a run of boxes built from one
+// Evaluated Modifiers string. An item's row wants three things at once, and a
+// line built only from modifiers drops the most useful of them.
+
+// What an item costs and gives as a consumable.
+//
+// NONE OF THIS IS A MODIFIER. Fullness, inebriety, spleen, the level it asks
+// for and the adventures it yields are fields on the item, so "Evaluated
+// Modifiers" says nothing whatsoever about any of them -- which is why a food's
+// boxes have to be built here rather than parsed like the rest.
+//
+// NO WINE OR MARTINI ARITHMETIC, and that is a decision rather than an omission.
+// The place this came from tints a drink's boxes and carries a second reading
+// for the Ode to Booze, because a pinky ring is worth 12.5% more adventures on
+// a wine and a tuxedo shirt 1-3 more on a martini. Every one of those is a
+// BOOZE rule, and the page that wanted this draws candy: measured against
+// KoLmafia's items.txt, of the 261 items carrying a candy flag, 27 are food and
+// NOT ONE is booze. Carrying the arithmetic would be carrying a branch nothing
+// here can reach, and a reader would have to work that out for themselves.
+string smsConsBoxes(item it) {
+	boolean food = it.fullness > 0;
+	boolean booze = it.inebriety > 0;
+	boolean spleen = it.spleen > 0;
+	boolean adv = it.adventures != "" && it.adventures != "0";
+	if (!(food || booze || spleen || adv)) return "";
+
+	buffer b;
+	if (it.levelreq > 1) b.append(smsModBox("Lvl", it.levelreq.to_string(), "", false));
+	if (food) b.append(smsModBox("Food", it.fullness.to_string(), "", false));
+	if (booze) b.append(smsModBox("Drink", it.inebriety.to_string(), "", false));
+	if (spleen) b.append(smsModBox("Spleen", it.spleen.to_string(), "", false));
+	if (adv) b.append(smsModBox("Adv", it.adventures, "", false));
+	return b.to_string();
+}
+
+// Everything one item's row should say, in one run of boxes: what it costs and
+// gives, then its own enchantments, then what the effect it grants does, then
+// whatever its enchantment text says that no modifier carries.
+//
+// THE EFFECT IS THE POINT on a page about spending consumables. Of the 88 kinds
+// of candy on the account this was measured against, 74 are potions with an
+// effect of their own, so
+// synthesising one destroys that potion -- and a row that showed only the
+// candy's own modifiers would say nothing at all about 74 of them, because a
+// potion's modifiers live on the effect it grants rather than on the item.
+//
+// BARE PIECES, WRAPPED ONCE. smsModBoxesBare() is the reason this is eleven
+// lines: the version this was taken from built three wrapped runs and then
+// spliced the wrappers back out of each other with replace_string, because the
+// only entry point it had returned wrapped markup. Composing bare and wrapping
+// at the end cannot produce a stray wrapper at all.
+//
+// NO CACHE, DELIBERATELY, and the numbers are the argument rather than the
+// feeling. The library this came from memoises the answer against a character
+// stamp, because the clan stash asks it for 2,934 items at once. Measured here
+// instead, over 88 candies, three passes in one session: 111 ms, then 46, then
+// 28. KoLmafia does its own caching underneath -- the cost falls by a factor of
+// four on its own -- so a page load pays something between 30 ms and, once
+// after a restart, 110. A 249-candy pass -- which is what candy_for_tier(2)
+// answers with no flags, and so 12 short of every spaded candy -- is 97 ms warm.
+//
+// A stamped static would take the warm case to nothing and buy back about
+// 30 ms, and it would bring with it the bug the stamp exists to prevent.
+// Evaluated Modifiers is evaluated against the CHARACTER, not the item: the
+// same item is worth +208 Moxie at level 52 and +4 at level 1. A cache that
+// holds yesterday's numbers until the character happens to level up looks
+// exactly like the change not working, and that is a poor trade for 30 ms.
+string smsBoxesFor(item it) {
+	if (it == $item[none]) return "";
+
+	buffer b;
+	b.append(smsConsBoxes(it));
+	b.append(smsModBoxesBare(string_modifier("Item:" + it, "Evaluated Modifiers")));
+
+	string gives = string_modifier(it, "Effect");
+	if (gives != "") {
+		b.append(smsModBoxesBare(string_modifier("Effect:" + gives, "Evaluated Modifiers")));
+	}
+
+	// Last, and prose: it is what the item says about itself in words, which is
+	// where the things no modifier carries end up.
+	b.append(smsProseBox(smsNoteText(it.enchantment_text), ""));
+
+	if (b.length() == 0) return "";
+	return "<span class=\"sms-mods-run\">" + b.to_string() + "</span>";
+}
+
+// --- A consumable's quality --------------------------------------------------
+//
+// The class that colours a name, and the number that orders a column by it.
+//
+// WORTH KNOWING BEFORE YOU LOOK FOR IT: most candy has no quality at all.
+// Quality belongs to food, booze and spleen items, and most candy is a potion.
+// Counted through KoLmafia itself over every spaded candy -- candy_for_tier(2,
+// 6), which is 261 of them: 235 carry no quality, 16 are good, 6 EPIC, 2
+// awesome, 1 crappy and 1 decent. So this answers "" for nine rows in ten,
+// correctly. That is not a reason to leave it out -- the 26 that do carry one
+// are exactly the candies where spending it costs you a meal as well as a
+// spleen.
+//
+// THE FLAGS ARGUMENT IS NOT OPTIONAL IN PRACTICE. candy_for_tier(2) with no
+// flags answers 249 rather than 261, because its default quietly drops the 12
+// chocolates -- and an earlier draft of this comment counted that subset and
+// called it every candy. If a count here ever has to be taken again, pass the 6.
+//
+// THREE TIERS NO CANDY HAS, checked rather than assumed, so the next reader
+// knows they were seen: KoLmafia also reports "???" (9 items), "drippy" (5) and
+// "quest" (2), and not one of them is a candy. They fall through to "", which
+// is right for the two that are not a quality judgement at all and is at worst
+// a missing colour for drippy.
+string smsQualityClass(item it) {
+	switch (it.quality) {
+	case "EPIC":    return "sms-q-epic";
+	case "awesome": return "sms-q-awesome";
+	case "good":    return "sms-q-good";
+	case "crappy":  return "sms-q-crappy";
+	}
+
+	// DECENT GETS NO COLOUR, because KoL gives it none: it is the unremarkable
+	// middle, and painting it would say something the game does not.
+
+	// Above EPIC, KoL keeps piling the word on -- super EPIC (26 items), super
+	// ultra EPIC (20), super ultra mega EPIC (14) and super ultra mega turbo
+	// EPIC (17). One more purple for all of them would say exactly what EPIC
+	// already says, so they get the prismatic treatment the modifier boxes
+	// already use. Matched on the ending rather than listed, so a fifth helping
+	// of the adjective arrives looking right without this being edited.
+	//
+	// NO CANDY IS ANY OF THEM, so the page this was written for cannot reach
+	// this line. It stays because this is a shared library and the next page to
+	// use it may draw food, where 77 items are.
+	if (it.quality.ends_with("EPIC")) return "sms-q-superepic";
+	return "";
+}
+
+// Worst to best, as a number a column can sort on. 0 for anything with no
+// quality, which puts the 234 candies that are not consumables together at one
+// end rather than scattered through the order.
+int smsQualityRank(item it) {
+	switch (it.quality) {
+	case "crappy": return 1;
+	case "decent": return 2;
+	case "good": return 3;
+	case "awesome": return 4;
+	}
+	if (!it.quality.ends_with("EPIC")) return 0;
+	// "EPIC" is 5; each extra word above it is one more, so the ranks beyond
+	// EPIC order themselves without this needing to know their names.
+	return 5 + count(it.quality.split_string(" ")) - 1;
 }

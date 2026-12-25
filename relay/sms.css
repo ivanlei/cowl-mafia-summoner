@@ -694,18 +694,32 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
  * have an invisible label in dark mode and a label the same colour as nothing else in
  * light. These are the pair that reads on both grounds. */
 :root {
-	--bsk-el-hot:    light-dark(red, #f0756d);
-	--bsk-el-cold:   light-dark(blue, #6f9bff);
-	--bsk-el-spooky: light-dark(gray, #9aa0a8);
-	--bsk-el-stench: light-dark(green, #5fab5f);
-	--bsk-el-sleaze: light-dark(blueviolet, #b08aff);
-	--bsk-st-item:   light-dark(fuchsia, #ef7fef);
-	--bsk-st-meat:   light-dark(#0b6fa4, #52c4f0);
-	--bsk-st-ml:     light-dark(#1f7a1f, #57d47f);
-	--bsk-st-stat:   light-dark(#a35c00, #e0a458);
-	--bsk-st-hpmp:   light-dark(#8338a6, #c06ae0);
-	--bsk-st-init:   light-dark(#8a6d00, #e8c547);
-	--bsk-st-dadr:   light-dark(#a81212, #e85450);
+	--sms-el-hot:    light-dark(red, #f0756d);
+	--sms-el-cold:   light-dark(blue, #6f9bff);
+	--sms-el-spooky: light-dark(gray, #9aa0a8);
+	--sms-el-stench: light-dark(green, #5fab5f);
+	--sms-el-sleaze: light-dark(blueviolet, #b08aff);
+	--sms-st-item:   light-dark(fuchsia, #ef7fef);
+	--sms-st-meat:   light-dark(#0b6fa4, #52c4f0);
+	--sms-st-ml:     light-dark(#1f7a1f, #57d47f);
+	--sms-st-stat:   light-dark(#a35c00, #e0a458);
+	--sms-st-hpmp:   light-dark(#8338a6, #c06ae0);
+	--sms-st-init:   light-dark(#8a6d00, #e8c547);
+	--sms-st-dadr:   light-dark(#a81212, #e85450);
+	/* A CONSUMABLE'S QUALITY, which is a fact about the item rather than about your
+	 * situation. good, awesome and epic are deliberately the same three values as
+	 * --sms-el-stench, -cold and -sleaze: two unrelated meanings that happen to agree on
+	 * a colour, written out rather than aliased, because a quality is not an element and
+	 * a rule saying so would read as a mistake.
+	 *
+	 * CRAPPY IS NOT KoL'S GREY. #999999 is 2.85:1 on a white page, which fails. It passes
+	 * where it came from only because it sits on a coloured band there, and this page has
+	 * no bands. So crappy is the page's own dim tone, which is 5.74:1 measured -- still
+	 * plainly dimmer than the ink beside it, which is the whole job. */
+	--sms-q-crappy:  light-dark(#666, #a3a9b1);
+	--sms-q-good:    light-dark(green, #5fab5f);
+	--sms-q-awesome: light-dark(blue, #6f9bff);
+	--sms-q-epic:    light-dark(blueviolet, #b08aff);
 	/* A notable effect's ground, and the edge that carries it where the fill is nearly
 	 * the page: a #fff3cd ground on white is a tint you can miss at a glance. */
 	--bsk-star:      light-dark(#fff3cd, #3a3113);
@@ -925,75 +939,95 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 	box-shadow: inset 3px 0 0 var(--bsk-star-edge);
 }
 
-.bsk-mods { font-size: 12px; line-height: 1.35; }
+.sms-mods { font-size: 12px; line-height: 1.35; }
 
 /* --- A modifier as a box ----------------------------------------------------------- */
 
-.bsk-m { display: inline-block; white-space: nowrap; }
+.sms-m { display: inline-block; white-space: nowrap; }
 /* The comma belongs to the modifier before it, which is what keeps it off the front of a
  * wrapped line. No colour of its own: it inherits, so the comma can never be a different
  * shade from the text it is punctuating. */
-.bsk-m:not(:last-child)::after { content: ","; }
-.bsk-m + .bsk-m { margin-left: 4px; }
-.bsk-m-v { margin-left: 3px; }
+.sms-m:not(:last-child)::after { content: ","; }
+.sms-m + .sms-m { margin-left: 4px; }
+.sms-m-v { margin-left: 3px; }
 /* A flag has no number -- "Free Pull", "Single" -- so the name is the fact. */
-.bsk-m-flag .bsk-m-l { font-style: italic; }
+.sms-m-flag .sms-m-l { font-style: italic; }
 /* WHAT IS BOLD IS WHAT THE EYE HUNTS FOR: the numbers, which is what a reader comparing
  * two busks is scanning. A value that is prose -- the name of a skill an effect grants --
- * would read as shouting, so bskModIsNumber decides this and not the markup. */
-.bsk-m-num { font-weight: bold; }
+ * would read as shouting, so smsModIsNumber decides this and not the markup. */
+.sms-m-num { font-weight: bold; }
 
 /* AN EFFECT'S PROSE, where a modifier cannot say what it does -- "Regenerate 10-20 HP per
- * Adventure", a familiar that occasionally pays attention. Written by bskProseBox as a flag
- * box, so it arrives wearing .bsk-m and has to undo all three things that makes it: it takes
+ * Adventure", a familiar that occasionally pays attention. Written by smsProseBox as a flag
+ * box, so it arrives wearing .sms-m and has to undo all three things that makes it: it takes
  * the line rather than sitting in the run, it wraps rather than running off the edge, and it
  * drops the comma, which would read as separating it from a list it is not part of. The box
  * after it loses its own left margin for the same reason -- it is starting a line, not
  * continuing one. */
-.bsk-m-prose {
+.sms-m-prose {
 	display: block;
 	white-space: normal;
 }
 
-.bsk-m-prose:not(:last-child)::after { content: ""; }
+.sms-m-prose:not(:last-child)::after { content: ""; }
 
-.bsk-m-prose + .bsk-m { margin-left: 0; }
+.sms-m-prose + .sms-m { margin-left: 0; }
 
 /* THE SAME PROSE, RUNNING ON. In a row's lead the boxes are one line of text, so a prose box
  * taking the line breaks the lead in half. Inline it reads as one more item in the list, and
  * takes the comma and the gap every other pair of modifiers has — the block rule above zeroes
  * the margin on whatever follows a prose box, because there the box ended the line, and left
- * inline that would put the comma and the next label touching. Written by bskInline, which
+ * inline that would put the comma and the next label touching. Written by smsInline, which
  * swaps the wrapper's class rather than drawing the boxes a second way. */
-.bsk-mods-inline .bsk-m-prose {
+.sms-mods-inline .sms-m-prose {
 	display: inline;
 	margin-left: 3px;
 	white-space: normal;
 }
 
-.bsk-mods-inline .bsk-m-prose:not(:last-child)::after { content: ","; }
+.sms-mods-inline .sms-m-prose:not(:last-child)::after { content: ","; }
 
-.bsk-mods-inline .bsk-m-prose + .bsk-m { margin-left: 4px; }
+.sms-mods-inline .sms-m-prose + .sms-m { margin-left: 4px; }
 
 
-.bsk-m-hot .bsk-m-l    { color: var(--bsk-el-hot); }
-.bsk-m-cold .bsk-m-l   { color: var(--bsk-el-cold); }
-.bsk-m-spooky .bsk-m-l { color: var(--bsk-el-spooky); }
-.bsk-m-stench .bsk-m-l { color: var(--bsk-el-stench); }
-.bsk-m-sleaze .bsk-m-l { color: var(--bsk-el-sleaze); }
-.bsk-m-item .bsk-m-l   { color: var(--bsk-st-item); }
-.bsk-m-meat .bsk-m-l   { color: var(--bsk-st-meat); }
-.bsk-m-ml .bsk-m-l     { color: var(--bsk-st-ml); }
-.bsk-m-stat .bsk-m-l   { color: var(--bsk-st-stat); }
-.bsk-m-hpmp .bsk-m-l   { color: var(--bsk-st-hpmp); }
-.bsk-m-init .bsk-m-l   { color: var(--bsk-st-init); }
-.bsk-m-dadr .bsk-m-l   { color: var(--bsk-st-dadr); }
+.sms-m-hot .sms-m-l    { color: var(--sms-el-hot); }
+.sms-m-cold .sms-m-l   { color: var(--sms-el-cold); }
+.sms-m-spooky .sms-m-l { color: var(--sms-el-spooky); }
+.sms-m-stench .sms-m-l { color: var(--sms-el-stench); }
+.sms-m-sleaze .sms-m-l { color: var(--sms-el-sleaze); }
+.sms-m-item .sms-m-l   { color: var(--sms-st-item); }
+.sms-m-meat .sms-m-l   { color: var(--sms-st-meat); }
+.sms-m-ml .sms-m-l     { color: var(--sms-st-ml); }
+.sms-m-stat .sms-m-l   { color: var(--sms-st-stat); }
+.sms-m-hpmp .sms-m-l   { color: var(--sms-st-hpmp); }
+.sms-m-init .sms-m-l   { color: var(--sms-st-init); }
+.sms-m-dadr .sms-m-l   { color: var(--sms-st-dadr); }
 /* All five at once, which is the one label that cannot be a single colour. A gradient
  * across the text rather than a chosen element: naming one of the five would be saying the
  * wrong thing about the other four. */
-.bsk-m-prismatic .bsk-m-l {
-	background: linear-gradient(90deg, var(--bsk-el-hot), var(--bsk-el-cold),
-		var(--bsk-el-stench), var(--bsk-el-sleaze), var(--bsk-el-spooky));
+.sms-m-prismatic .sms-m-l {
+	background: linear-gradient(90deg, var(--sms-el-hot), var(--sms-el-cold),
+		var(--sms-el-stench), var(--sms-el-sleaze), var(--sms-el-spooky));
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+	-webkit-text-fill-color: transparent;
+}
+
+/* --- A consumable's quality, on its name ------------------------------------------- */
+
+.sms-q-crappy  { color: var(--sms-q-crappy); }
+.sms-q-good    { color: var(--sms-q-good); }
+.sms-q-awesome { color: var(--sms-q-awesome); }
+.sms-q-epic    { color: var(--sms-q-epic); }
+
+/* Everything above EPIC. The same gradient the prismatic modifier box uses, for the same
+ * reason: there are four ranks up there and one more flat colour would not tell them from
+ * EPIC itself. Written out rather than sharing a class, since one is a name and the other
+ * is a box, and a selector that served both would tie the two together for no gain. */
+.sms-q-superepic {
+	background: linear-gradient(90deg, var(--sms-el-hot), var(--sms-el-cold),
+		var(--sms-el-stench), var(--sms-el-sleaze), var(--sms-el-spooky));
 	-webkit-background-clip: text;
 	background-clip: text;
 	color: transparent;

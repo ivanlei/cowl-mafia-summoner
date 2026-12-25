@@ -9,12 +9,12 @@
 // effect is looked up, so none of this depends on what the account knows or is wearing. Run
 // it from KoLmafia's CLI:
 //
-//     call scripts/bsk_mods.test.ash
+//     call scripts/sms_mods.test.ash
 //
 // It reads nothing and writes nothing, so it is safe to run inside the KoLmafia that is
 // playing the day.
 
-import "relay/bsk_mods.ash";
+import "relay/sms_mods.ash";
 
 int mods_failures = 0;
 
@@ -32,7 +32,7 @@ string sum(string a, string b) {
 	string [int] evms;
 	evms[0] = a;
 	evms[1] = b;
-	return bskSumMods(evms);
+	return smsSumMods(evms);
 }
 
 string sum3(string a, string b, string c) {
@@ -40,11 +40,11 @@ string sum3(string a, string b, string c) {
 	evms[0] = a;
 	evms[1] = b;
 	evms[2] = c;
-	return bskSumMods(evms);
+	return smsSumMods(evms);
 }
 
 void main() {
-	print("bsk mods:");
+	print("sms mods:");
 
 	// --- the ordinary case ----------------------------------------------------------------
 
@@ -86,7 +86,7 @@ void main() {
 
 	// THE SOURCES IN THE GAME ARE NEGATIVE, which is the whole shape of mafia's rule: the
 	// three -wt% sources do not stack, and the most negative applies. Tested with negative
-	// values because positive ones are not a case mafia handles -- see bskCombineMod.
+	// values because positive ones are not a case mafia handles -- see smsCombineMod.
 	check(sum("Familiar Weight Percent: -50", "Familiar Weight Percent: -25")
 		== "Familiar Weight Percent: -50",
 		"two familiar-weight penalties do not stack: the most negative applies");
@@ -129,32 +129,114 @@ void main() {
 		"but two different ones are both said, rather than one overwriting the other");
 
 	// The splitter has to respect quotes or a value holding a comma would come apart.
-	check(count(bskSplitMods("Effect: \"Thing, with a comma\", Item Drop: +20")) == 2,
+	check(count(smsSplitMods("Effect: \"Thing, with a comma\", Item Drop: +20")) == 2,
 		"a comma inside a quoted value does not split the string");
 
 	// --- empty input ---------------------------------------------------------------------------
 
 	string [int] none;
-	check(bskSumMods(none) == "", "nothing to sum comes to nothing");
+	check(smsSumMods(none) == "", "nothing to sum comes to nothing");
 	check(sum("", "Item Drop: +20") == "Item Drop: +20", "and an empty string contributes nothing");
 
 	// --- the prose an effect carries that no modifier states --------------------------------
 
-	check(bskNoteText("<b>Regenerate</b> 10-20 HP per Adventure")
+	check(smsNoteText("<b>Regenerate</b> 10-20 HP per Adventure")
 		== "Regenerate 10-20 HP per Adventure", "markup comes out of an effect's own words");
 
 	// THE CASE THAT IS EASY TO GET WRONG: a tag between two words with no space becomes a
 	// space, not nothing, or two words run together into one that is not a word.
-	check(bskNoteText("<b>Muscle</b>and Moxie") == "Muscle and Moxie",
+	check(smsNoteText("<b>Muscle</b>and Moxie") == "Muscle and Moxie",
 		"a tag between two words becomes the space it was standing in for");
-	check(bskNoteText("") == "", "and nothing stays nothing");
-	check(!bskProseBox("Regenerate 10-20 HP per Adventure", "").contains_text("bsk-m-v"),
+	check(smsNoteText("") == "", "and nothing stays nothing");
+	check(!smsProseBox("Regenerate 10-20 HP per Adventure", "").contains_text("sms-m-v"),
 		"a prose box has no value slot, having no number to put in one");
-	check(bskProseBox("", "") == "", "and empty prose is no box at all");
+	check(smsProseBox("", "") == "", "and empty prose is no box at all");
+
+	// --- an item's own row ----------------------------------------------------------------
+	//
+	// Everything above is a hand-written modifier string, which is why the suite reads nothing.
+	// These five read KoLmafia's ITEM DATA -- fullness, the adventure range, the level a food
+	// asks for, the quality -- which is static game data and the same on every account, so the
+	// exact assertions below are safe. The fixtures are real candies, named rather than looked
+	// up by property, so a check that breaks says which item moved.
+
+	check(smsConsBoxes($item[candy cane]).contains_text(">Food</span><span class=\"sms-m-v sms-m-num\">1<"),
+		"a candy that is food says so, with its fullness");
+	check(smsConsBoxes($item[candy cane]).contains_text(">Adv</span><span class=\"sms-m-v sms-m-num\">1-5<"),
+		"and the adventures it yields, as the range KoLmafia states");
+	check(smsConsBoxes($item[candy cane]).contains_text(">Lvl<"),
+		"and the level it asks for, which the candy cane has at 4");
+	check(!smsConsBoxes($item[white chocolate chips]).contains_text(">Lvl<"),
+		"but not when that level is 1, which is every character and therefore nothing to say");
+	// THE POINT OF THIS ONE: these fields are not modifiers, so an item row built only from
+	// Evaluated Modifiers drops all of it -- which is the whole reason smsConsBoxes exists.
+	check(smsConsBoxes($item[tiny plastic sword]) == "",
+		"a thing that is not a consumable and has no power gets no cost boxes at all");
+
+	// --- the whole item row ---------------------------------------------------------------
+	//
+	// STRUCTURE ONLY, DELIBERATELY. smsBoxesFor() reads Evaluated Modifiers, which KoLmafia
+	// evaluates AGAINST THE CHARACTER -- the same item is worth +208 Moxie at level 52 and +4
+	// at level 1 -- so an exact assertion on its contents would pass on the account it was
+	// written on and fail on every other. What is true on every account is the shape.
+
+	check(smsBoxesFor($item[none]) == "", "nothing at all has no boxes");
+	// THE FIXTURE IS THE CHECK HERE. A candy cane's run is built from its consumable cost
+	// ALONE -- it carries no modifiers of its own, grants no effect and says nothing in prose
+	// -- so wrapping each piece separately instead of composing bare would produce exactly one
+	// wrapper on it either way, and this check passed against that bug when it was injected.
+	// The candy kneecapping stick is the candy that has all four: a cost, its own modifiers,
+	// an effect's modifiers and an enchantment note.
+	string stick = smsBoxesFor($item[candy kneecapping stick]);
+	check(count(stick.split_string("sms-mods-run")) - 1 == 1,
+		"an item's boxes are ONE run, however many of the four pieces went into them");
+	check(stick.starts_with("<span class=\"sms-mods-run\">") && stick.ends_with("</span>"),
+		"and that run opens and closes around the lot");
+	check(stick.contains_text(">Food<"),
+		"with the consumable cost inside it rather than beside it");
+	check(count(smsBoxesFor($item[candy cane]).split_string("sms-mods-run")) - 1 == 1,
+		"and an item with only one piece to show is still one run");
+
+	// --- a consumable's quality -----------------------------------------------------------
+	//
+	// One real candy per tier, found by asking KoLmafia which candies carry a quality at all: of
+	// the 261 spaded candies, exactly 26 do -- 16 good, 6 EPIC, 2 awesome, 1 crappy, 1 decent.
+
+	check(smsQualityClass($item[white chocolate chips]) == "sms-q-crappy", "crappy is crappy");
+	check(smsQualityClass($item[candy cane]) == "sms-q-good", "good is good");
+	check(smsQualityClass($item[brown sugar cane]) == "sms-q-awesome", "awesome is awesome");
+	check(smsQualityClass($item[radio button candy]) == "sms-q-epic", "and EPIC is EPIC");
+	// DECENT IS THE ONE THAT GETS NOTHING, because KoL gives it no colour either. A class here
+	// would paint the unremarkable middle and say something the game does not.
+	check(smsQualityClass($item[crazy little Turkish delight]) == "",
+		"decent wears no colour, the way KoL draws it");
+	check(smsQualityClass($item[tiny plastic sword]) == "",
+		"and a thing with no quality at all wears none");
+	// Above EPIC: no candy is, so this is the library's case rather than the page's.
+	check(smsQualityClass($item[leftover pasty]) == "sms-q-superepic",
+		"super EPIC is not merely EPIC, and gets the prismatic treatment instead");
+	check(smsQualityClass($item[bloodstick]) == "sms-q-superepic",
+		"and so does super ultra mega turbo EPIC, matched on the ending rather than listed");
+
+	check(smsQualityRank($item[white chocolate chips]) == 1
+			&& smsQualityRank($item[crazy little Turkish delight]) == 2
+			&& smsQualityRank($item[candy cane]) == 3
+			&& smsQualityRank($item[brown sugar cane]) == 4
+			&& smsQualityRank($item[radio button candy]) == 5,
+		"the ranks run worst to best, so a column sorting on them reads that way");
+	check(smsQualityRank($item[tiny plastic sword]) == 0,
+		"and no quality is 0, which keeps the 235 candies that have none together at one end");
+	// The ranks above EPIC order themselves off the count of words, which is what lets a fifth
+	// helping of the adjective arrive without this being edited.
+	check(smsQualityRank($item[leftover pasty]) == 6
+			&& smsQualityRank($item[tin cup of mulligan stew]) == 7
+			&& smsQualityRank($item[Pizza of Legend]) == 8
+			&& smsQualityRank($item[bloodstick]) == 9,
+		"and the four ranks above EPIC order themselves without being named");
 
 	if (mods_failures == 0) {
-		print("bsk mods: all checks passed", "green");
+		print("sms mods: all checks passed", "green");
 	} else {
-		print("bsk mods: " + mods_failures + " FAILED", "red");
+		print("sms mods: " + mods_failures + " FAILED", "red");
 	}
 }
