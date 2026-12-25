@@ -652,7 +652,19 @@ void bskHead(buffer out, string title) {
 // sms.js first -- bsk.js hands it the document to watch as it loads, and a
 // deferred file would be read after this one has already looked for it.
 void bskFoot(buffer out) {
+	// BEFORE bsk.js, AND IN THIS ORDER. sms_combo.js turns a select into a box
+	// you can type at, and wants sms_match.js's flattening before it. This page
+	// holds the longest lists in the project -- 113 hats, 92 modifiers, 91 pairs
+	// of pants -- which is exactly what that file exists for. The short ones say
+	// data-sms-combo='off' and stay the dropdowns they should be.
+	//
+	// THIS IS ENHANCEMENT, which is the only kind of script this page takes; see
+	// the head of relay_Beret_Busking.ash. A picker's box deliberately carries no
+	// name and the select keeps its own, so with scripting off every form here
+	// submits precisely what it always did.
 	out.append(smsScriptTag("sms.js") + "\n");
+	out.append(smsScriptTag("sms_match.js") + "\n");
+	out.append(smsScriptTag("sms_combo.js") + "\n");
 	out.append(smsScriptTag("bsk.js") + "\n");
 	out.append("</div>\n</body>\n</html>\n");
 }

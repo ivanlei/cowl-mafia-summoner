@@ -214,5 +214,43 @@ check(/-webkit-appearance: none/.test(css), 'the stylesheet turns the platform b
 check(/border: 2px solid var\(--sms-btn-edge\)/.test(css), 'and gives it KoL\u2019s 2px edge');
 check(!/\.sms-btn[^{]*\{[^}]*border-radius: [1-9]/.test(css), 'with no radius on it');
 
+// --- the long lists are boxes you can type at --------------------------------------------------
+
+// sms_combo.js converts every select on a page that loads it. This page has both kinds in one
+// form -- gear scope out of three, a modifier out of 92 -- and three options is a dropdown, not
+// a list you type at. So the short ones opt OUT by name, and the long ones say what they hold.
+(function () {
+	const head = read('relay/bsk_relay.ash');
+	const order = [...head.matchAll(/smsScriptTag\("([a-z_]+\.js)"\)/g)].map((m) => m[1]);
+	check(
+		order.indexOf('sms_match.js') >= 0 && order.indexOf('sms_combo.js') > order.indexOf('sms_match.js'),
+		'the head loads sms_match.js before sms_combo.js (loads: ' + order.join(', ') + ')'
+	);
+
+	const src = read('relay/relay_Beret_Busking.ash');
+	// Found by walking back from the field name to the <select that opens the tag, rather than
+	// by a regex built from the name: the field written as `" + field + "` is not a literal, and
+	// escaping it for a pattern is how an earlier version of this check matched \s inside the
+	// word "scope" and reported a tag it had never found.
+	function tagFor(field) {
+		const at = src.indexOf("name='" + field + "'");
+		if (at < 0) return '';
+		const open = src.lastIndexOf('<select', at);
+		return open < 0 ? '' : src.slice(open, at + field.length + 8);
+	}
+	[['scope', 'off'], ['priceLevel', 'off'], ['mod', 'ask'], ['" + field + "', 'ask']].forEach(function (pair) {
+		const want = pair[1] === 'off' ? "data-sms-combo='off'" : 'data-sms-ask';
+		const tag = tagFor(pair[0]);
+		check(tag !== '', 'the ' + pair[0] + ' select is found at all');
+		check(tag.indexOf(want) >= 0, 'the ' + pair[0] + ' select carries ' + want);
+	});
+
+	// The wording is the caller's, because "type to find a pants" is not a sentence.
+	check(
+		/"type to find a hat"/.test(src) && /"type to find pants"/.test(src),
+		'and each outfit slot says its own, rather than one built from the label'
+	);
+})();
+
 console.log(failed === 0 ? 'all checks passed' : failed + ' check(s) FAILED');
 process.exit(failed === 0 ? 0 : 1);
