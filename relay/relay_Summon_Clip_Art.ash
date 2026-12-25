@@ -70,7 +70,11 @@ string clpFacets(clpRow row) {
 // perfectly good way to look for the clock summons, and it is the word a reader
 // already has in front of them rather than one they have to translate first.
 string clpSearchable(clpRow row) {
-	return to_lower_case(row.it + " " + clpKind(row.it)
+	// smsPlain on the name, because this is what a reader's typing is matched
+	// against and they will type the character, not the entity. None of these
+	// sixty carries one; the haystack is built the right way regardless, since
+	// the day one does is not the day to discover the Find box never matched it.
+	return to_lower_case(smsPlain(row.it.to_string()) + " " + clpKind(row.it)
 		+ " " + row.a + " " + row.b + " " + row.c);
 }
 

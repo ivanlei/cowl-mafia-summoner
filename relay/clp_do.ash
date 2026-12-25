@@ -74,7 +74,13 @@ void main() {
 	// Checked by name as well, the same way the Sweet Synthesis endpoint checks
 	// its effect: if what the row said and what the id means have come apart, a
 	// Tome summon is a poor way to find out.
-	if (want != "" && want != it.to_string()) {
+	// COMPARED DECODED ON BOTH SIDES. The row carries the name a reader can see --
+	// smsPlain'd, because that is what goes on the page -- while it.to_string() is
+	// KoLmafia's own spelling, entities and all. For these sixty the two are the
+	// same string, and for the 371 KoLmafia keeps encoded they are not, so a check
+	// written against one spelling would start refusing good requests the day a
+	// clip art item with an accent in it arrives.
+	if (want != "" && smsPlain(want) != smsPlain(it.to_string())) {
 		answer(false, "That row is for " + want + " and the request says " + it
 			+ ". Reload the page.", "");
 		return;

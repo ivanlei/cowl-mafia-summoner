@@ -248,8 +248,12 @@ string smsModText(string evm, int most) {
 			break;
 		}
 		if (shown > 0) out.append(", ");
-		out.append(smsModShort(m.name));
-		if (!m.flag && m.value != "") out.append(" " + m.value);
+		// DECODED BUT NOT ESCAPED: this is text, and its callers put it into a
+		// title or an option where they escape it themselves. The decode belongs
+		// here all the same -- the search matches against this string, and a
+		// reader typing the real character would never match the entity.
+		out.append(smsPlain(smsModShort(m.name)));
+		if (!m.flag && m.value != "") out.append(" " + smsPlain(m.value));
 		shown = shown + 1;
 	}
 	return out.to_string();
@@ -489,10 +493,15 @@ string smsModBox(string label, string value, string elem, boolean flag) {
 
 	buffer b;
 	b.append("<span class=\"" + cls + "\">");
-	b.append("<span class=\"sms-m-l\">" + smsAttr(label) + "</span>");
+	// smsName, NOT smsAttr. A modifier's value is often a NAME -- the effect an
+	// item grants, the skill it gives, a familiar's effect -- and KoLmafia stores
+	// a good few of those with their entities in. Escaped without decoding, the
+	// row said "L'instinct F&eacute;lin" in as many words. The label goes the same
+	// way for the same reason and because one rule here is easier to keep than two.
+	b.append("<span class=\"sms-m-l\">" + smsName(label) + "</span>");
 	if (!flag && value != "") {
 		string vcls = smsModIsNumber(value) ? "sms-m-v sms-m-num" : "sms-m-v";
-		b.append("<span class=\"" + vcls + "\">" + smsAttr(value) + "</span>");
+		b.append("<span class=\"" + vcls + "\">" + smsName(value) + "</span>");
 	}
 	b.append("</span>");
 	return b.to_string();

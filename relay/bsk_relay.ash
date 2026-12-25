@@ -451,7 +451,7 @@ boolean [string] bskNotable() {
 // quote the attribute used. It needs the page to declare a charset, which it
 // does.
 string bskName(string raw) {
-	return smsAttr(smsPlain(raw));
+	return smsName(raw);
 }
 
 string bskWiki(string name) {

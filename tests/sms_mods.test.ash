@@ -227,6 +227,41 @@ void main() {
 	check(!donut.contains_text("sms-m-eff"),
 		"and names no effect, because KoLmafia does not know which one it will be");
 
+	// --- a name KoLmafia stores HTML-encoded ------------------------------------------------
+	//
+	// 371 of KoLmafia's items, effects, monsters, skills, zones, familiars and outfits are
+	// written with their entities in, and a modifier's VALUE is often one of those names --
+	// the effect an item grants, the skill it gives. Escaped without being decoded first, the
+	// page said "L'instinct F&eacute;lin" in as many words, which is what this is about.
+	//
+	// DECODED THEN ESCAPED, AND THE ORDER IS THE WHOLE POINT. Escape-then-decode turns the
+	// ampersand into &amp; and then back into &, which is where it started; decode-then-escape
+	// gets the character and still protects the attribute it lands in. The apostrophe case
+	// proves both passes ran, in that order: it has to come out as the escape, not as a bare
+	// quote that would end the attribute, and not as the &apos; KoLmafia wrote.
+
+	check(smsName("Jalape&ntilde;o Saucesphere") == "Jalape\u00f1o Saucesphere",
+		"a name arrives decoded and leaves as the character");
+	check(smsName("Camel&apos;s Toe") == "Camel&#39;s Toe",
+		"and an apostrophe is decoded and then escaped, in that order");
+	check(smsName("Newbiesport&trade; tent") == "Newbiesport\u2122 tent",
+		"the trademark KoLmafia puts on 182 of its rows is a character too");
+	check(smsName("plain old name") == "plain old name", "a name with nothing in it is untouched");
+
+	// THE BOX PATH, which is the reader the bug was actually seen on.
+	string boxed = smsModBoxesBare("Skill: \"L&apos;instinct F&eacute;lin\"");
+	check(boxed.contains_text("F\u00e9lin"), "a modifier whose value is a name shows the name");
+	check(!boxed.contains_text("eacute"), "and not the entity KoLmafia stored it as");
+	check(boxed.contains_text("L&#39;instinct"), "with the apostrophe escaped, not left to end an attribute");
+
+	// AND THE TEXT PATH, which is what a title and the search are built from: a reader typing
+	// the real character would never match a haystack still holding the entity.
+	string texted = smsModText("Skill: \"L&apos;instinct F&eacute;lin\"", 0);
+	check(texted.contains_text("F\u00e9lin") && !texted.contains_text("eacute"),
+		"the plain-text form is decoded too, since the search matches against it");
+	check(texted.contains_text("L'instinct"),
+		"and is NOT escaped, because its callers escape it themselves");
+
 	// --- taking named modifiers back out of an evaluated string ----------------------------
 
 	string evm = "Muscle: +5, Effect: \"Sugar Rush\", Effect Duration: 100, Moxie: +3";

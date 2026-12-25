@@ -172,6 +172,16 @@ check(code('clp_do.ash').indexOf('clip1') < 0 && code('clp.js').indexOf('clip1')
 check(doAsh.indexOf('craft_type(it) != "Summon Clip Art"') >= 0,
 	'the endpoint refuses an item KoLmafia does not summon with clip art');
 
+// THE NAME CHECK COMPARES DECODED ON BOTH SIDES. The row carries the name a reader can see
+// and KoLmafia answers in its own spelling, and whether those two agree character for
+// character depends on whether the item happens to be one of the 371 KoLmafia keeps encoded.
+// Written against one spelling, this guard would start refusing good requests the day a clip
+// art item with an accent in it arrives -- and refusing them is how a reader finds out.
+check(/smsPlain\(want\) != smsPlain\(it\.to_string\(\)\)/.test(code('clp_do.ash')),
+	'the endpoint compares the name decoded on both sides');
+check(code('relay_Summon_Clip_Art.ash').indexOf('smsPlain(row.it.to_string())') >= 0,
+	'and the Find box is built from the decoded name, which is what a reader types');
+
 check(js.indexOf("a.className = 'sms-desc'") < 0 && page.indexOf("class='sms-desc'") >= 0,
 	"the icon's description anchor is written by the page, since the page writes every row");
 check(js.indexOf('smsDescribe.wire(root)') >= 0, 'and the script wires the description box over it');

@@ -217,7 +217,7 @@ check(!casts(page), 'nor does the page');
 check(doer.indexOf('my_spleen_use()') >= 0, 'the cast re-asks the spleen');
 check(doer.indexOf('synHeld(a)') >= 0 && doer.indexOf('synHeld(b)') >= 0,
 	'and both counts');
-check(doer.indexOf('want != got.to_string()') >= 0,
+check(/smsPlain\(want\) != smsPlain\(got\.to_string\(\)\)/.test(doer),
 	'and refuses a pair that no longer makes what the button said');
 check(doer.indexOf('(a == b) ? 2 : 1') >= 0,
 	'with the same candy twice needing two pieces');
