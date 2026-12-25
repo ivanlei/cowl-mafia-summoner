@@ -706,6 +706,20 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 	--sms-st-hpmp:   light-dark(#8338a6, #c06ae0);
 	--sms-st-init:   light-dark(#8a6d00, #e8c547);
 	--sms-st-dadr:   light-dark(#a81212, #e85450);
+	/* A CONSUMABLE'S QUALITY, which is a fact about the item rather than about your
+	 * situation. good, awesome and epic are deliberately the same three values as
+	 * --sms-el-stench, -cold and -sleaze: two unrelated meanings that happen to agree on
+	 * a colour, written out rather than aliased, because a quality is not an element and
+	 * a rule saying so would read as a mistake.
+	 *
+	 * CRAPPY IS NOT KoL'S GREY. #999999 is 2.85:1 on a white page, which fails. It passes
+	 * where it came from only because it sits on a coloured band there, and this page has
+	 * no bands. So crappy is the page's own dim tone, which is 5.74:1 measured -- still
+	 * plainly dimmer than the ink beside it, which is the whole job. */
+	--sms-q-crappy:  light-dark(#666, #a3a9b1);
+	--sms-q-good:    light-dark(green, #5fab5f);
+	--sms-q-awesome: light-dark(blue, #6f9bff);
+	--sms-q-epic:    light-dark(blueviolet, #b08aff);
 	/* A notable effect's ground, and the edge that carries it where the fill is nearly
 	 * the page: a #fff3cd ground on white is a tint you can miss at a glance. */
 	--bsk-star:      light-dark(#fff3cd, #3a3113);
@@ -992,6 +1006,26 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
  * across the text rather than a chosen element: naming one of the five would be saying the
  * wrong thing about the other four. */
 .sms-m-prismatic .sms-m-l {
+	background: linear-gradient(90deg, var(--sms-el-hot), var(--sms-el-cold),
+		var(--sms-el-stench), var(--sms-el-sleaze), var(--sms-el-spooky));
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+	-webkit-text-fill-color: transparent;
+}
+
+/* --- A consumable's quality, on its name ------------------------------------------- */
+
+.sms-q-crappy  { color: var(--sms-q-crappy); }
+.sms-q-good    { color: var(--sms-q-good); }
+.sms-q-awesome { color: var(--sms-q-awesome); }
+.sms-q-epic    { color: var(--sms-q-epic); }
+
+/* Everything above EPIC. The same gradient the prismatic modifier box uses, for the same
+ * reason: there are four ranks up there and one more flat colour would not tell them from
+ * EPIC itself. Written out rather than sharing a class, since one is a name and the other
+ * is a box, and a selector that served both would tie the two together for no gain. */
+.sms-q-superepic {
 	background: linear-gradient(90deg, var(--sms-el-hot), var(--sms-el-cold),
 		var(--sms-el-stench), var(--sms-el-sleaze), var(--sms-el-spooky));
 	-webkit-background-clip: text;

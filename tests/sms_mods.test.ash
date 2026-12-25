@@ -152,6 +152,88 @@ void main() {
 		"a prose box has no value slot, having no number to put in one");
 	check(smsProseBox("", "") == "", "and empty prose is no box at all");
 
+	// --- an item's own row ----------------------------------------------------------------
+	//
+	// Everything above is a hand-written modifier string, which is why the suite reads nothing.
+	// These five read KoLmafia's ITEM DATA -- fullness, the adventure range, the level a food
+	// asks for, the quality -- which is static game data and the same on every account, so the
+	// exact assertions below are safe. The fixtures are real candies, named rather than looked
+	// up by property, so a check that breaks says which item moved.
+
+	check(smsConsBoxes($item[candy cane]).contains_text(">Food</span><span class=\"sms-m-v sms-m-num\">1<"),
+		"a candy that is food says so, with its fullness");
+	check(smsConsBoxes($item[candy cane]).contains_text(">Adv</span><span class=\"sms-m-v sms-m-num\">1-5<"),
+		"and the adventures it yields, as the range KoLmafia states");
+	check(smsConsBoxes($item[candy cane]).contains_text(">Lvl<"),
+		"and the level it asks for, which the candy cane has at 4");
+	check(!smsConsBoxes($item[white chocolate chips]).contains_text(">Lvl<"),
+		"but not when that level is 1, which is every character and therefore nothing to say");
+	// THE POINT OF THIS ONE: these fields are not modifiers, so an item row built only from
+	// Evaluated Modifiers drops all of it -- which is the whole reason smsConsBoxes exists.
+	check(smsConsBoxes($item[tiny plastic sword]) == "",
+		"a thing that is not a consumable and has no power gets no cost boxes at all");
+
+	// --- the whole item row ---------------------------------------------------------------
+	//
+	// STRUCTURE ONLY, DELIBERATELY. smsBoxesFor() reads Evaluated Modifiers, which KoLmafia
+	// evaluates AGAINST THE CHARACTER -- the same item is worth +208 Moxie at level 52 and +4
+	// at level 1 -- so an exact assertion on its contents would pass on the account it was
+	// written on and fail on every other. What is true on every account is the shape.
+
+	check(smsBoxesFor($item[none]) == "", "nothing at all has no boxes");
+	// THE FIXTURE IS THE CHECK HERE. A candy cane's run is built from its consumable cost
+	// ALONE -- it carries no modifiers of its own, grants no effect and says nothing in prose
+	// -- so wrapping each piece separately instead of composing bare would produce exactly one
+	// wrapper on it either way, and this check passed against that bug when it was injected.
+	// The candy kneecapping stick is the candy that has all four: a cost, its own modifiers,
+	// an effect's modifiers and an enchantment note.
+	string stick = smsBoxesFor($item[candy kneecapping stick]);
+	check(count(stick.split_string("sms-mods-run")) - 1 == 1,
+		"an item's boxes are ONE run, however many of the four pieces went into them");
+	check(stick.starts_with("<span class=\"sms-mods-run\">") && stick.ends_with("</span>"),
+		"and that run opens and closes around the lot");
+	check(stick.contains_text(">Food<"),
+		"with the consumable cost inside it rather than beside it");
+	check(count(smsBoxesFor($item[candy cane]).split_string("sms-mods-run")) - 1 == 1,
+		"and an item with only one piece to show is still one run");
+
+	// --- a consumable's quality -----------------------------------------------------------
+	//
+	// One real candy per tier, found by asking KoLmafia which candies carry a quality at all:
+	// of 249, exactly 26 do -- 16 good, 6 EPIC, 2 awesome, 1 crappy, 1 decent.
+
+	check(smsQualityClass($item[white chocolate chips]) == "sms-q-crappy", "crappy is crappy");
+	check(smsQualityClass($item[candy cane]) == "sms-q-good", "good is good");
+	check(smsQualityClass($item[brown sugar cane]) == "sms-q-awesome", "awesome is awesome");
+	check(smsQualityClass($item[radio button candy]) == "sms-q-epic", "and EPIC is EPIC");
+	// DECENT IS THE ONE THAT GETS NOTHING, because KoL gives it no colour either. A class here
+	// would paint the unremarkable middle and say something the game does not.
+	check(smsQualityClass($item[crazy little Turkish delight]) == "",
+		"decent wears no colour, the way KoL draws it");
+	check(smsQualityClass($item[tiny plastic sword]) == "",
+		"and a thing with no quality at all wears none");
+	// Above EPIC: no candy is, so this is the library's case rather than the page's.
+	check(smsQualityClass($item[leftover pasty]) == "sms-q-superepic",
+		"super EPIC is not merely EPIC, and gets the prismatic treatment instead");
+	check(smsQualityClass($item[bloodstick]) == "sms-q-superepic",
+		"and so does super ultra mega turbo EPIC, matched on the ending rather than listed");
+
+	check(smsQualityRank($item[white chocolate chips]) == 1
+			&& smsQualityRank($item[crazy little Turkish delight]) == 2
+			&& smsQualityRank($item[candy cane]) == 3
+			&& smsQualityRank($item[brown sugar cane]) == 4
+			&& smsQualityRank($item[radio button candy]) == 5,
+		"the ranks run worst to best, so a column sorting on them reads that way");
+	check(smsQualityRank($item[tiny plastic sword]) == 0,
+		"and no quality is 0, which keeps the 223 candies that have none together at one end");
+	// The ranks above EPIC order themselves off the count of words, which is what lets a fifth
+	// helping of the adjective arrive without this being edited.
+	check(smsQualityRank($item[leftover pasty]) == 6
+			&& smsQualityRank($item[tin cup of mulligan stew]) == 7
+			&& smsQualityRank($item[Pizza of Legend]) == 8
+			&& smsQualityRank($item[bloodstick]) == 9,
+		"and the four ranks above EPIC order themselves without being named");
+
 	if (mods_failures == 0) {
 		print("sms mods: all checks passed", "green");
 	} else {

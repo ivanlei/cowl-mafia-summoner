@@ -859,3 +859,150 @@ string smsInline(string boxes) {
 	return boxes.replace_string("class=\"sms-mods-run\"",
 		"class=\"sms-mods-run sms-mods-inline\"");
 }
+
+// --- One ITEM's row, rather than one effect's --------------------------------
+//
+// Everything above answers for an effect: a run of boxes built from one
+// Evaluated Modifiers string. An item's row wants three things at once, and a
+// line built only from modifiers drops the most useful of them.
+
+// What an item costs and gives as a consumable.
+//
+// NONE OF THIS IS A MODIFIER. Fullness, inebriety, spleen, the level it asks
+// for and the adventures it yields are fields on the item, so "Evaluated
+// Modifiers" says nothing whatsoever about any of them -- which is why a food's
+// boxes have to be built here rather than parsed like the rest.
+//
+// NO WINE OR MARTINI ARITHMETIC, and that is a decision rather than an omission.
+// The place this came from tints a drink's boxes and carries a second reading
+// for the Ode to Booze, because a pinky ring is worth 12.5% more adventures on
+// a wine and a tuxedo shirt 1-3 more on a martini. Every one of those is a
+// BOOZE rule, and the page that wanted this draws candy: measured against
+// KoLmafia's items.txt, of the 261 items carrying a candy flag, 27 are food and
+// NOT ONE is booze. Carrying the arithmetic would be carrying a branch nothing
+// here can reach, and a reader would have to work that out for themselves.
+string smsConsBoxes(item it) {
+	boolean food = it.fullness > 0;
+	boolean booze = it.inebriety > 0;
+	boolean spleen = it.spleen > 0;
+	boolean adv = it.adventures != "" && it.adventures != "0";
+	if (!(food || booze || spleen || adv)) return "";
+
+	buffer b;
+	if (it.levelreq > 1) b.append(smsModBox("Lvl", it.levelreq.to_string(), "", false));
+	if (food) b.append(smsModBox("Food", it.fullness.to_string(), "", false));
+	if (booze) b.append(smsModBox("Drink", it.inebriety.to_string(), "", false));
+	if (spleen) b.append(smsModBox("Spleen", it.spleen.to_string(), "", false));
+	if (adv) b.append(smsModBox("Adv", it.adventures, "", false));
+	return b.to_string();
+}
+
+// Everything one item's row should say, in one run of boxes: what it costs and
+// gives, then its own enchantments, then what the effect it grants does, then
+// whatever its enchantment text says that no modifier carries.
+//
+// THE EFFECT IS THE POINT on a page about spending consumables. Of the 88 kinds
+// of candy on the account this was measured against, 74 are potions with an
+// effect of their own, so
+// synthesising one destroys that potion -- and a row that showed only the
+// candy's own modifiers would say nothing at all about 74 of them, because a
+// potion's modifiers live on the effect it grants rather than on the item.
+//
+// BARE PIECES, WRAPPED ONCE. smsModBoxesBare() is the reason this is eleven
+// lines: the version this was taken from built three wrapped runs and then
+// spliced the wrappers back out of each other with replace_string, because the
+// only entry point it had returned wrapped markup. Composing bare and wrapping
+// at the end cannot produce a stray wrapper at all.
+//
+// NO CACHE, DELIBERATELY, and the numbers are the argument rather than the
+// feeling. The library this came from memoises the answer against a character
+// stamp, because the clan stash asks it for 2,934 items at once. Measured here
+// instead, over 88 candies, three passes in one session: 111 ms, then 46, then
+// 28. KoLmafia does its own caching underneath -- the cost falls by a factor of
+// four on its own -- so a page load pays something between 30 ms and, once
+// after a restart, 110. The whole spaded candy catalogue, 249 items, is 97 ms
+// warm.
+//
+// A stamped static would take the warm case to nothing and buy back about
+// 30 ms, and it would bring with it the bug the stamp exists to prevent.
+// Evaluated Modifiers is evaluated against the CHARACTER, not the item: the
+// same item is worth +208 Moxie at level 52 and +4 at level 1. A cache that
+// holds yesterday's numbers until the character happens to level up looks
+// exactly like the change not working, and that is a poor trade for 30 ms.
+string smsBoxesFor(item it) {
+	if (it == $item[none]) return "";
+
+	buffer b;
+	b.append(smsConsBoxes(it));
+	b.append(smsModBoxesBare(string_modifier("Item:" + it, "Evaluated Modifiers")));
+
+	string gives = string_modifier(it, "Effect");
+	if (gives != "") {
+		b.append(smsModBoxesBare(string_modifier("Effect:" + gives, "Evaluated Modifiers")));
+	}
+
+	// Last, and prose: it is what the item says about itself in words, which is
+	// where the things no modifier carries end up.
+	b.append(smsProseBox(smsNoteText(it.enchantment_text), ""));
+
+	if (b.length() == 0) return "";
+	return "<span class=\"sms-mods-run\">" + b.to_string() + "</span>";
+}
+
+// --- A consumable's quality --------------------------------------------------
+//
+// The class that colours a name, and the number that orders a column by it.
+//
+// WORTH KNOWING BEFORE YOU LOOK FOR IT: most candy has no quality at all.
+// Quality belongs to food, booze and spleen items, and most candy is a potion.
+// Counted through KoLmafia itself over the 249 candies candy_for_tier() knows:
+// 223 carry no quality, 16 are good, 6 EPIC, 2 awesome, 1 crappy and 1 decent.
+// So this answers "" for nine rows in ten, correctly. That is not a reason to
+// leave it out -- the 26 that do carry one are exactly the candies where
+// spending it costs you a meal as well as a spleen.
+//
+// THREE TIERS NO CANDY HAS, checked rather than assumed, so the next reader
+// knows they were seen: KoLmafia also reports "???" (9 items), "drippy" (5) and
+// "quest" (2), and not one of them is a candy. They fall through to "", which
+// is right for the two that are not a quality judgement at all and is at worst
+// a missing colour for drippy.
+string smsQualityClass(item it) {
+	switch (it.quality) {
+	case "EPIC":    return "sms-q-epic";
+	case "awesome": return "sms-q-awesome";
+	case "good":    return "sms-q-good";
+	case "crappy":  return "sms-q-crappy";
+	}
+
+	// DECENT GETS NO COLOUR, because KoL gives it none: it is the unremarkable
+	// middle, and painting it would say something the game does not.
+
+	// Above EPIC, KoL keeps piling the word on -- super EPIC (26 items), super
+	// ultra EPIC (20), super ultra mega EPIC (14) and super ultra mega turbo
+	// EPIC (17). One more purple for all of them would say exactly what EPIC
+	// already says, so they get the prismatic treatment the modifier boxes
+	// already use. Matched on the ending rather than listed, so a fifth helping
+	// of the adjective arrives looking right without this being edited.
+	//
+	// NO CANDY IS ANY OF THEM, so the page this was written for cannot reach
+	// this line. It stays because this is a shared library and the next page to
+	// use it may draw food, where 77 items are.
+	if (it.quality.ends_with("EPIC")) return "sms-q-superepic";
+	return "";
+}
+
+// Worst to best, as a number a column can sort on. 0 for anything with no
+// quality, which puts the 234 candies that are not consumables together at one
+// end rather than scattered through the order.
+int smsQualityRank(item it) {
+	switch (it.quality) {
+	case "crappy": return 1;
+	case "decent": return 2;
+	case "good": return 3;
+	case "awesome": return 4;
+	}
+	if (!it.quality.ends_with("EPIC")) return 0;
+	// "EPIC" is 5; each extra word above it is one more, so the ranks beyond
+	// EPIC order themselves without this needing to know their names.
+	return 5 + count(it.quality.split_string(" ")) - 1;
+}
