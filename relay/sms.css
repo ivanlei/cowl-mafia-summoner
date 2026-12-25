@@ -1810,13 +1810,18 @@ select.smscombo-source {
 	cursor: pointer;
 	display: flex;
 	flex-direction: column;
-	align-items: flex-start;
+	/* CENTRED, both ways: the boxes are all one size now, so a label pinned to the left edge left
+	 * a ragged gap on the right of the short ones that read as an alignment mistake rather than
+	 * as spare room. justify-content centres the stack when a tier's tallest box has more lines
+	 * than this one. */
+	align-items: center;
+	justify-content: center;
 	gap: 1px;
 	/* The grid above decides the width; this is only so the text inside does not force a column
 	 * wider than its share. */
 	min-width: 0;
 	padding: 5px 8px;
-	text-align: left;
+	text-align: center;
 	line-height: 1.25;
 }
 .syn-eff-gives { font-weight: bold; }
