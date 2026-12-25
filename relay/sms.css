@@ -851,7 +851,10 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 /* Against the right edge, so they line up down the list whatever the lead did with the
  * space. Fixed widths because they are columns, not words. */
 .sms-fold-nums { flex: 0 0 auto; margin-left: auto; white-space: nowrap; }
-.bsk-pow  { color: var(--sms-note); display: inline-block; text-align: right; width: 64px; }
+/* A NUMBER GIVEN A COLUMN OF ITS OWN, so that a stack of rows lines its figures up rather than
+ * letting them drift with the words in front of them. Busking's power and a mood trigger's MP
+ * cost are the same shape and had the same four declarations under two names. */
+.sms-numcol { color: var(--sms-note); display: inline-block; text-align: right; width: 64px; }
 .bsk-meat { color: var(--sms-note); display: inline-block; text-align: right; width: 80px; }
 
 /* THE LEFT PADDING IS THE PAGE'S, NOT THIS FAMILY'S. It lines the body up under the lead,
@@ -960,6 +963,18 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
  * would read as shouting, so smsModIsNumber decides this and not the markup. */
 .sms-m-num { font-weight: bold; }
 
+/* A PROSE VALUE MAY WRAP; A NUMBER MAY NOT. The boxes are nowrap for a good reason -- it is what
+ * keeps "Mus" with its "+5%" -- but a value that is a sentence ("Weakens enemies a lot when used
+ * as a combat item") is the one thing in a run that cannot be broken, and left nowrap it sets a
+ * whole table's minimum width on its own. smsModBox already marks a numeric value .sms-m-num, so
+ * :not() picks out exactly the long ones.
+ *
+ * ONE RULE, where the boxes are defined. Sweet Synthesis found this first and measured it there
+ * -- 563px of minimum width down to 455px, which is what stopped its two tables overlapping --
+ * and the clip art page then wrote the same rule again under its own wrapper. Here it covers
+ * every run, which is what the two pages separately decided they wanted. */
+.sms-mods .sms-m-v:not(.sms-m-num) { white-space: normal; }
+
 /* THE EFFECT AN ITEM GRANTS, which is not a modifier even though KoLmafia hands it over as two
  * of them. It gets the name-then-turns shape instead of two grey boxes, so it reads as the one
  * thing on the row that HAS a wiki page and a length, and so the boxes after it are visibly its
@@ -1052,9 +1067,6 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 
 /* --- The cast page ----------------------------------------------------------------- */
 
-.bsk-menu { border-collapse: collapse; font-size: 13px; }
-.bsk-menu th { color: var(--sms-note); font-weight: normal; padding: 3px 10px 3px 0; text-align: left; vertical-align: top; }
-.bsk-menu td { padding: 3px 10px 3px 0; vertical-align: top; }
 .bsk-log { font-size: 13px; margin: 4px 0 10px 18px; padding: 0; }
 .bsk-log li { margin-bottom: 2px; }
 
@@ -1081,8 +1093,9 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
  * the two floating things on these pages are plainly the same kind of thing.
  *
  * SHARED, like the box it is drawn by: smsAsk in sms.js raises this for any page that has
- * something to ask before doing. Only the word that acts is a page's own — see .bsk-ask-go
- * below, which is the busking page painting its own. */
+ * something to ask before doing. Only the WORD that acts is a page's own -- Busk, Fax,
+ * Synthesize, Remove, Summon -- and whether that word is painted as a loss, which is
+ * .sms-ask-go below. */
 .sms-ask {
 	position: fixed;
 	z-index: 50;
@@ -1101,15 +1114,6 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 
 .sms-ask-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
 
-/* The word that spends, painted as the loss it is: five a day and no way back. Not colour
- * alone — it is the one button on the far side of the pair, and it is the one that says
- * what it does rather than "OK". */
-.bsk-ask-go {
-	color: var(--sms-bad);
-	-webkit-text-fill-color: var(--sms-bad);
-	/* border-COLOR, so the 2px KoL edge above is kept and only its colour changes. */
-	border-color: var(--sms-bad);
-}
 
 /* WHILE THE CAST IS OUT. One press is a chain of requests to KoL — take each piece out of
  * wherever it is, wear three, swap the familiar, put the beret on it, cast, put all five
@@ -1128,6 +1132,23 @@ input[type="password"]:focus { border-color: var(--sms-big); outline: none; }
 	align-items: center;
 	justify-content: center;
 	background: var(--sms-shade);
+}
+
+/* THE WORD THAT SPENDS SOMETHING, painted as the loss it is. Red text and a red edge on the
+ * KoL button, so the half of the question that acts does not look like the half that does not.
+ *
+ * ONE CLASS, NOT ONE PER PAGE. This began as .bsk-ask-go and was copied to four more pages
+ * unchanged, which is five rules saying the same thing and five places to miss when the thing
+ * changes. smsAsk still takes the class from its caller, because the caller is what knows
+ * whether its button costs anything -- the Maximizer's bank-reading button passes nothing at
+ * all, since it spends no turn and extracts nothing. That is the real distinction, and it has
+ * two states rather than five.
+ *
+ * border-COLOR, so the 2px KoL edge the button already has is kept and only its colour changes. */
+.sms-ask-go {
+	color: var(--sms-bad);
+	-webkit-text-fill-color: var(--sms-bad);
+	border-color: var(--sms-bad);
 }
 .bsk-working[hidden] { display: none; }
 
@@ -1502,14 +1523,6 @@ select.smscombo-source {
 	padding: 5px 8px;
 }
 .mds-nowlabel { color: var(--sms-note); flex: 0 0 auto; }
-.mds-nowamt {
-	flex: 0 0 auto;
-	font-size: 15px;
-	font-weight: bold;
-	min-width: 28px;
-	text-align: right;
-}
-.mds-nowunit { color: var(--sms-note); flex: 0 0 auto; }
 .mds-nowlead { flex: 1 1 auto; min-width: 0; }
 .mds-nowmp { flex: 0 0 auto; white-space: nowrap; }
 
@@ -1534,14 +1547,6 @@ select.smscombo-source {
 .mds-said.mds-err  { color: var(--sms-bad); font-weight: bold; }
 .mds-said.mds-done { color: var(--sms-ok); }
 
-/* The word that removes, painted as the loss it is — the same paint the busking page's own
- * word that spends takes, for the same reason. */
-.mds-ask-go {
-	color: var(--sms-bad);
-	-webkit-text-fill-color: var(--sms-bad);
-	/* border-COLOR, so the 2px KoL edge is kept and only its colour changes. */
-	border-color: var(--sms-bad);
-}
 
 /* --- A mood -------------------------------------------------------------------------- */
 
@@ -1553,12 +1558,6 @@ select.smscombo-source {
 }
 
 
-.mds-mp {
-	color: var(--sms-note);
-	display: inline-block;
-	text-align: right;
-	width: 64px;
-}
 
 /* Under the lead, which on this page starts after the marker, the button, the name and the
  * count — fewer things in front of it than the busking page has, hence its own number. */
@@ -1712,15 +1711,6 @@ select.smscombo-source {
 #fax .fax-asks button.sms-btn,
 #fax .fax-acts button.sms-btn { font-size: 11px; padding: 2px 8px; }
 
-/* The word that spends, painted as the loss it is -- one fax a day, and taking what is in
- * the machine empties it for the whole clan. Same treatment as the busking page's, because
- * it is the same kind of button and a reader should not have to learn it twice. */
-.fax-ask-go {
-	color: var(--sms-bad);
-	-webkit-text-fill-color: var(--sms-bad);
-	/* border-COLOR, so the KoL edge is kept and only its colour changes. */
-	border-color: var(--sms-bad);
-}
 
 /* The answer, beside the button that was pressed. */
 .fax-msg  { font-size: 11px; }
@@ -1904,7 +1894,6 @@ select.smscombo-source {
  * what keeps "Mus" and "+5%" on one line), so rather than undo that, only the prose VALUE is let
  * go: smsModBox already marks a numeric one .sms-m-num, so :not() picks out exactly the long ones.
  * Measured on this page: 563px down to 455px, and nothing numeric wraps. */
-.syn-name .sms-m-v:not(.sms-m-num) { white-space: normal; }
 .syn-nothing { color: var(--sms-note); }
 .syn-type { color: var(--sms-note); white-space: nowrap; }
 .syn-price { white-space: nowrap; }
@@ -1913,15 +1902,6 @@ select.smscombo-source {
 .syn-go { padding: 4px 10px; }
 .syn-empty { color: var(--sms-note); }
 
-/* The word that acts, in the box that asks before a cast -- the page's own, the way every page
- * here paints its own. A spleen and two candies do not come back, so it is the colour of a thing
- * you cannot undo. */
-.syn-ask-go {
-	color: var(--sms-bad);
-	-webkit-text-fill-color: var(--sms-bad);
-	/* border-COLOR, so the KoL edge is kept and only its colour changes. */
-	border-color: var(--sms-bad);
-}
 
 /* --- Summon Clip Art ---------------------------------------------------------------------------
  *
@@ -1963,7 +1943,6 @@ select.smscombo-source {
  * width on its own. Only the prose VALUE is let go -- smsModBox marks a numeric one .sms-m-num, so
  * :not() picks out exactly the long ones and "Mus" stays with its "+5%". */
 .clp-does { margin-top: 3px; }
-.clp-does .sms-m-v:not(.sms-m-num) { white-space: normal; }
 
 .clp-left { margin-top: 6px; }
 .clp-warn { margin-top: 6px; color: var(--sms-bad); }
@@ -1972,15 +1951,6 @@ select.smscombo-source {
 .clp-good { color: var(--sms-ok); }
 .clp-bad { color: var(--sms-bad); }
 
-/* The word that acts, in the box that asks before a summon -- the page's own, the way every page
- * here paints its own. One of the day's three, gone until rollover, so it is the colour of a thing
- * you cannot undo. */
-.clp-ask-go {
-	color: var(--sms-bad);
-	-webkit-text-fill-color: var(--sms-bad);
-	/* border-COLOR, so the KoL edge is kept and only its colour changes. */
-	border-color: var(--sms-bad);
-}
 
 /* The three rows KoLmafia has no enchantment for. Noted rather than left blank, in the colour of
  * an aside, because three empty cells among fifty-seven full ones read as a page that failed. */

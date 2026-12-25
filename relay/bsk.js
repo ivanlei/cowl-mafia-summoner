@@ -56,7 +56,7 @@
 
 	function ask(link, onYes) {
 		/* Painted as a loss, because it is one: five a day, and no way back. */
-		window.smsAsk.show(link, lines(link), 'Busk', 'bsk-ask-go', onYes);
+		window.smsAsk.show(link, lines(link), 'Busk', 'sms-ask-go', onYes);
 	}
 
 	/* --- The blind, while the cast is out ------------------------------------------------ */

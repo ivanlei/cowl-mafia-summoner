@@ -691,7 +691,7 @@ if (typeof document !== 'undefined' && document.getElementById('syn')) (function
 			'That spends one spleen and ' + (same ? 'both pieces' : 'both candies')
 				+ ', and cannot be taken back.',
 			'You get 30 turns of ' + picked.name + '.'
-		], 'Synthesize', 'syn-ask-go', function () { cast(a, b, button); });
+		], 'Synthesize', 'sms-ask-go', function () { cast(a, b, button); });
 	}
 
 	function cast(a, b, button) {

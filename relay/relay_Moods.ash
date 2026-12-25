@@ -226,7 +226,7 @@ string mdsRowHtml(mdsInfo m, mdsSpell [int] spells, boolean ticked) {
 		+ smsInline(smsEffectsBoxes(effects)) + "</span>");
 
 	r.append("<span class='sms-fold-nums'>");
-	r.append("<span class='mds-mp'>" + (mp > 0 ? mp + " MP" : "") + "</span>");
+	r.append("<span class='sms-numcol'>" + (mp > 0 ? mp + " MP" : "") + "</span>");
 	r.append("</span>");
 	r.append("</summary>");
 
@@ -338,8 +338,8 @@ void main() {
 		int nowMp = mdsMpOf(nowTriggers);
 		out.append("<div class='mds-nowline'>");
 		out.append("<span class='mds-nowlabel'>Between adventures</span>");
-		out.append("<span class='mds-nowamt'>" + count(nowTriggers) + "</span>");
-		out.append("<span class='mds-nowunit'>trigger"
+		out.append("<span class='sms-fold-amt'>" + count(nowTriggers) + "</span>");
+		out.append("<span class='sms-fold-unit'>trigger"
 			+ (count(nowTriggers) == 1 ? "" : "s") + "</span>");
 		out.append("<span class='mds-nowlead'>"
 			+ smsInline(smsEffectsBoxes(nowEffects)) + "</span>");

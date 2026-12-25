@@ -322,7 +322,7 @@ if (typeof document !== 'undefined' && document.getElementById('clp')) (function
 		window.smsAsk.show(button, [
 			'Summon ' + name + '?',
 			'That spends one of the day\u2019s three Tome summons, and cannot be taken back.'
-		], 'Summon', 'clp-ask-go', function () { summon(tr, button); });
+		], 'Summon', 'sms-ask-go', function () { summon(tr, button); });
 	});
 
 	/* The sort the page was left on, applied through the same function a click goes through, so
