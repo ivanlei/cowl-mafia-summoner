@@ -23,7 +23,7 @@ import "relay/syn_data.ash";
 void answer(boolean ok, string error, string body) {
 	buffer out;
 	out.append("{\"ok\":" + (ok ? "true" : "false"));
-	out.append(",\"error\":" + smsJson(error));
+	out.append(",\"error\":" + smsJsonText(error));
 	if (body != "") out.append("," + body);
 	out.append("}");
 	out.write();
@@ -33,9 +33,9 @@ void answer(boolean ok, string error, string body) {
 // numbers that changed.
 string synAfter(effect e, item a, item b) {
 	buffer out;
-	out.append("\"effect\":" + smsJson(e.to_string()));
+	out.append("\"effect\":" + smsJsonText(e.to_string()));
 	out.append(",\"turns\":" + have_effect(e));
-	out.append(",\"boxes\":" + smsJson(smsEffectBoxes(e)));
+	out.append(",\"boxes\":" + smsJsonText(smsEffectBoxes(e)));
 	out.append(",\"heldA\":" + synHeld(a));
 	out.append(",\"heldB\":" + synHeld(b));
 	out.append(",\"spleenUsed\":" + my_spleen_use());
