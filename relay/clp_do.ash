@@ -34,7 +34,7 @@ import "relay/clp_data.ash";
 void answer(boolean ok, string error, string body) {
 	buffer out;
 	out.append("{\"ok\":" + (ok ? "true" : "false"));
-	out.append(",\"error\":" + smsJson(error));
+	out.append(",\"error\":" + smsJsonText(error));
 	if (body != "") out.append("," + body);
 	out.append("}");
 	out.write();

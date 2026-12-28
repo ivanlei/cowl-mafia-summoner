@@ -325,6 +325,37 @@ def check_ash_buffer_trap(files, fail):
                      " put a string in between (.to_string(), or a variable)")
 
 
+# ---- the JSON quote trap ----
+
+# smsJson() escapes a string's contents and nothing else, so a field written as
+# `"effect":" + smsJson(x)` is JSON as far as the colon and then stops. What the
+# reader sees is the page saying KoLmafia did not answer while the gCLI says the
+# cast worked, which reads as a KoLmafia problem rather than as a missing quote.
+# That is how it shipped three times, twice in an endpoint that spends something
+# it cannot give back. smsJsonText() is the quoted form and the one a field wants.
+#
+# Read off the raw text rather than ash_strip's, which blanks every literal to ""
+# and takes the open quote with it -- the one character this has to see.
+BARE_JSON = re.compile(r"\+\s*smsJson\s*\(")
+
+
+def check_ash_json_quotes(files, fail):
+    for f in files:
+        # tests/ feeds smsJson directly to compare its escaping, after a sentence
+        # that happens to end in a quote; the rule is about what a page sends.
+        if not f.endswith(".ash") or f.startswith("tests/"):
+            continue
+        text = re.sub(r"//[^\n]*", "", read(f))
+        for m in BARE_JSON.finditer(text):
+            before = text[:m.start()].rstrip()
+            # The good form opens the string in the literal: `\"" + smsJson(x)`.
+            if before.endswith('\\""'):
+                continue
+            fail(f"{f}:{text.count(chr(10), 0, m.start()) + 1}",
+                 "smsJson() escapes the contents and writes no quotes, so this field ends the"
+                 " JSON at its colon; use smsJsonText()")
+
+
 # The agreement between the page and its script about what a filter token is
 # called is checked by tests/sms.test.js rather than here, because it needs to
 # group a token the same way the script does and that code is in the script.
@@ -483,6 +514,7 @@ def main():
     check_ash_symbols(files, fail, shipped)
     check_ash_reserved(files, fail)
     check_ash_buffer_trap(files, fail)
+    check_ash_json_quotes(files, fail)
     check_js_syntax(files, fail)
     check_dependencies(files, fail)
     check_hygiene_selftest(fail)
@@ -499,7 +531,8 @@ def main():
     ash = sum(1 for f in files if f.endswith(".ash"))
     tests = sum(1 for f in files if f.endswith(".test.js"))
     print(f"ok: imports, ash symbols and reserved words check out across {ash}"
-          f" ash files; no to_int reads a buffer; no tracked file or commit message names a"
+          f" ash files; no to_int reads a buffer and no JSON field is written without its"
+          f" quotes; no tracked file or commit message names a"
           f" player, a session, a home path, an address, a credential or another of our"
           f" repositories;"
           f" {tests} node test file(s) passed")
