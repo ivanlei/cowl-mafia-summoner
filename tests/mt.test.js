@@ -158,7 +158,7 @@ check(script.indexOf('window.open(') < 0, 'no description is handed to a browser
 const page = read('relay/relay_Meowster_Thief.ash');
 const data = read('relay/mt_data.ash');
 const prefs = read('relay/mt_prefs.ash');
-const DOUBTS = ['fixed', 'pp', 'quest', 'cond', 'nopp', 'ultrarare'];
+const DOUBTS = ['fixed', 'pp', 'quest', 'nopp', 'ultrarare'];
 DOUBTS.forEach(function (name) {
 	check(data.indexOf('"hr-' + name + '"') > 0 || data.indexOf(' hr-' + name) > 0,
 		'mtDoubts can write hr-' + name);
@@ -188,6 +188,16 @@ TICKS.forEach(function (tick) {
 	check(prefs.indexOf('"' + tick.field + '"') > 0,
 		'mt_prefs.ash reads the ' + tick.field + ' field');
 });
+
+// A conditional drop is not a doubt and not a tick: it is never a row at all (settled
+// 2026-12-30). The three files are checked for the token rather than just left without it,
+// because the tick that was here read "off" by default and a half-removed one would look
+// exactly like a tick nobody had ticked.
+[['mt_data.ash', data], ['relay_Meowster_Thief.ash', page], ['mt_prefs.ash', prefs]]
+	.forEach(function (pair) {
+		check(pair[1].indexOf('hr-cond') < 0 && pair[1].indexOf('MT_PREF_COND') < 0,
+			pair[0] + ' carries no conditional tick');
+	});
 
 // Every other field the script posts is a field the endpoint reads by name. A field read nowhere
 // is a control that silently forgets itself between visits.

@@ -83,8 +83,8 @@ string mtDropFacets(smsDrop d) {
 // and phylum.
 //
 // The monster's half is worked out once and handed in, because it is the same string for every
-// row of that monster and there are 4,659 rows. Its ZONES are deliberately not in it -- the
-// places above are the same information in fewer and better words, and 4,659 copies of a zone
+// row of that monster and there are 3,860 rows. Its ZONES are deliberately not in it -- the
+// places above are the same information in fewer and better words, and 3,860 copies of a zone
 // list is a quarter of a megabyte of attribute saying what the places already say.
 string mtMonSearch(smsMon mon) {
 	buffer s;
@@ -110,9 +110,6 @@ string mtDoubtWords(string token) {
 	case "hr-quest":
 		return "a quest item \u2014 \u201cmost quest items cannot be stolen\u201d, with"
 			+ " exceptions";
-	case "hr-cond":
-		return "conditional \u2014 stealable only while its condition holds, which this page"
-			+ " cannot see";
 	case "hr-nopp":
 		return "not pickpocketable \u2014 the wiki leaves out \u201cnearly everything\u201d"
 			+ " from the Sea, not everything";
@@ -133,7 +130,7 @@ string mtWhyTitle(string doubts) {
 	return t.to_string();
 }
 
-// One monster, for the panel. Parsed only when a row is opened, which is why 1,674 of them can
+// One monster, for the panel. Parsed only when a row is opened, which is why 1,530 of them can
 // sit in the page at once.
 //
 // It carries the monster's WHOLE drop list, verdicts and all, because that is what the panel is
@@ -328,7 +325,7 @@ void mtTakeTick(buffer out, string id, string field, string pref, boolean byDefa
 //
 // Each tick's own title still carries the rule it is unsure of and what the wiki does and does
 // not say about it, which is where that reasoning belongs -- next to the tick that acts on it,
-// rather than in a paragraph above six of them.
+// rather than in a paragraph above five of them.
 void mtTakes(buffer out, int [string] doubted) {
 	out.append("<div class='sms-group'><div class='sms-ticks'>\n");
 	mtTakeTick(out, "mt-take-fixed", "fixed", MT_PREF_FIXED, true,
@@ -350,12 +347,6 @@ void mtTakes(buffer out, int [string] doubted) {
 		+ " KoLmafia's own quest flag is the closest a script gets to that rule, and it is a"
 		+ " near fit rather than the rule itself.",
 		doubted["hr-quest"]);
-	mtTakeTick(out, "mt-take-cond", "cond", MT_PREF_COND, false,
-		"conditional drops",
-		"\"Conditional drops cannot be stolen\" -- except that some modern ones can be, while"
-		+ " their condition is met. This page cannot see whether yours is, and the usual case"
-		+ " is that the quest is shut and the drop is not there at all.",
-		doubted["hr-cond"]);
 	mtTakeTick(out, "mt-take-nopp", "nopp", MT_PREF_NOPP, false,
 		"not pickpocketable",
 		"KoLmafia's `n` flag, which is how the Sea's drops are written. The wiki's reason for"
@@ -538,12 +529,11 @@ void main() {
 	// so, behind a tick that starts off, do the 14 ultra-rares. See smsCatalogue.
 	mtTable t = mtBuild(smsCatalogue(true));
 
-	// How many rows lean on each doubt, for the counts beside the six ticks.
+	// How many rows lean on each doubt, for the counts beside the five ticks.
 	int [string] doubted;
 	doubted["hr-fixed"] = 0;
 	doubted["hr-pp"] = 0;
 	doubted["hr-quest"] = 0;
-	doubted["hr-cond"] = 0;
 	doubted["hr-nopp"] = 0;
 	doubted["hr-ultrarare"] = 0;
 	int plain = 0;

@@ -41,6 +41,16 @@ smsDrop fixtureDrop(item thing, string flag) {
 	return d;
 }
 
+// A real monster out of KoLmafia's own data, for the reachability rule -- which reads the
+// monster's attributes and its id, so a zeroed record cannot stand in for one.
+smsMon fixtureReal(monster m) {
+	smsMon row;
+	row.mon = m;
+	row.id = m.id;
+	row.name = m.name;
+	return row;
+}
+
 void main() {
 	item plain = $item[seal-clubbing club];
 	// KoLmafia says quest=true for this one, and the wiki names it as the one quest item a heist
@@ -58,18 +68,24 @@ void main() {
 
 	// --- what is on the page at all -----------------------------------------------------------
 
-	// Two exclusions, and the wiki states both outright, which is why neither gets a tick: a
-	// boss's drop cannot be heisted, and an accordion steal is not a drop a cat reaches.
+	// Three exclusions, none of which gets a tick: a boss's drop cannot be heisted, an
+	// accordion steal is not a drop a cat reaches, and a conditional drop cannot be stolen
+	// (settled 2026-12-30 -- the wiki's sentence taken at its word).
 	check(mtCanEverTake(ordinary, fixtureDrop(plain, "")),
 		"an ordinary drop of an ordinary monster can be taken");
 	check(!mtCanEverTake(boss, fixtureDrop(plain, "")),
 		"a boss's drop never can, whatever the ticks say");
 	check(!mtCanEverTake(ordinary, fixtureDrop(plain, "a")),
 		"nor can an accordion steal");
-	// The four the wiki leaves open are rows WITH A DOUBT, never rows left out: leaving one out
+	check(!mtCanEverTake(ordinary, fixtureDrop(plain, "c")),
+		"nor can a conditional drop");
+	// And a monster whose every takeable drop was conditional is no longer a monster at all:
+	// mtBuild drops one with nothing left, the same as it drops a boss.
+	check(!mtCanEverTake(boss, fixtureDrop(plain, "c")),
+		"a boss's conditional drop is excluded twice over");
+	// The three the wiki leaves open are rows WITH A DOUBT, never rows left out: leaving one out
 	// would be the page deciding a question it cannot answer.
-	check(mtCanEverTake(ordinary, fixtureDrop(plain, "c"))
-		&& mtCanEverTake(ordinary, fixtureDrop(plain, "n"))
+	check(mtCanEverTake(ordinary, fixtureDrop(plain, "n"))
 		&& mtCanEverTake(ordinary, fixtureDrop(plain, "f"))
 		&& mtCanEverTake(ordinary, fixtureDrop(plain, "p"))
 		&& mtCanEverTake(rare, fixtureDrop(plain, ""))
@@ -86,8 +102,6 @@ void main() {
 			+ mtDoubts(ordinary, fixtureDrop(plain, "f")));
 	check(mtDoubts(ordinary, fixtureDrop(plain, "p")) == "hr-pp",
 		"a pickpocket-only drop says hr-pp");
-	check(mtDoubts(ordinary, fixtureDrop(plain, "c")) == "hr-cond",
-		"a conditional drop says hr-cond");
 	check(mtDoubts(ordinary, fixtureDrop(plain, "n")) == "hr-nopp",
 		"a drop that cannot be pickpocketed says hr-nopp");
 	check(mtDoubts(ordinary, fixtureDrop(questy, "")) == "hr-quest",
@@ -138,6 +152,47 @@ void main() {
 	check(mtHeistsFromCharge(629) == 5, "and it takes 630 to reach six");
 	check(mtHeistsFromCharge(630) == 6, "which it does");
 
+	// --- a monster you can never meet ---------------------------------------------------------
+
+	// The three facts mtGone stands on, pinned against mafia's data rather than assumed: if KoL
+	// ever gives Crimbomega a Manuel entry, or mafia starts marking BRICKO monsters NOMANUEL,
+	// the rule changes meaning and these two fail rather than the page quietly going wrong.
+	check(contains_text($monster[Crimbomega].attributes, "NOMANUEL"),
+		"KoLmafia still marks Crimbomega NOMANUEL");
+	check(!contains_text($monster[BRICKO elephant].attributes, "NOMANUEL"),
+		"and does not mark a BRICKO monster, which an item summons");
+
+	smsMon gone = fixtureReal($monster[Crimbomega]);
+	check(mtGone(gone, false),
+		"Crimbomega, named by no location and reached by nothing, leaves the page");
+	check(!mtGone(gone, true),
+		"but one location naming it is enough to keep it");
+	smsMon goneButCopyable = fixtureReal($monster[Crimbomega]);
+	goneButCopyable.copyable = true;
+	check(!mtGone(goneButCopyable, false),
+		"and so is a summon route, which is the half Summon my Summoner answers");
+	smsMon goneButMimic = fixtureReal($monster[Crimbomega]);
+	goneButMimic.canMimic = true;
+	check(!mtGone(goneButMimic, false),
+		"a DNA bank sample included, which can only ever keep one");
+
+	// No location names a BRICKO monster either -- an item summons it -- so NOMANUEL is the
+	// only thing standing between it and the hidden pile.
+	check(!mtGone(fixtureReal($monster[BRICKO elephant]), false),
+		"a BRICKO monster stays, on NOMANUEL alone");
+
+	// The four the three facts get wrong. Three Halloween wanderers and one item summon, each
+	// kept by id -- names repeat in this data (there are seven Jerry Bradfords) and ids do not.
+	check(mtStillReached(1651) && mtStillReached(1652) && mtStillReached(1653),
+		"the three Halloween wanderers are named exceptions");
+	check(mtStillReached(2012), "and so is the eldritch horror");
+	check(!mtStillReached($monster[Crimbomega].id),
+		"Crimbomega is not");
+	check(!mtGone(fixtureReal($monster[giant pumpkin-head]), false),
+		"so a Halloween wanderer stays on the page");
+	check(!mtGone(fixtureReal($monster[Sssshhsssblllrrggghsssssggggrrgglsssshhssslblgl]), false),
+		"and so does the eldritch horror");
+
 	// --- the table's shape --------------------------------------------------------------------
 
 	// A monster with nothing takeable gets no entry at all, so a row's monAt can never point at
@@ -166,6 +221,23 @@ void main() {
 	check(pointed, "every row points at a monster the table holds");
 	check(t.rows[1].doubts == "hr-fixed hr-quest",
 		"and carries the doubts mtDoubts worked out, got " + t.rows[1].doubts);
+
+	// And a monster nothing reaches is dropped whole, drops and all -- the same silence a boss
+	// gets, for a different reason.
+	smsMon [int] withGone;
+	smsMon crimbo = fixtureReal($monster[Crimbomega]);
+	crimbo.drops[0] = fixtureDrop(plain, "");
+	withGone[0] = crimbo;
+	withGone[1] = two;
+	mtTable g = mtBuild(withGone);
+	boolean heldCrimbo = false;
+	foreach i, m in g.mons {
+		if (m.id == $monster[Crimbomega].id) heldCrimbo = true;
+	}
+	check(!heldCrimbo, "mtBuild writes out no Crimbomega");
+	check(count(g.mons) == 1 && count(g.rows) == 2,
+		"and the reachable monster beside it is untouched, got " + count(g.mons) + " monsters, "
+		+ count(g.rows) + " rows");
 
 	if (mt_failures == 0) {
 		print("mt_data: all checks passed", "green");
