@@ -8,7 +8,7 @@
 // THE PAGE IS READ-ONLY, like its sibling. Nothing here performs a heist, reads the heist list
 // off the game, or spends anything. KoLmafia has `heist_targets()` and a `heist` command, and
 // both are requests to KoL that only ever cover your last three monsters -- no use at all for a
-// table of 1,674 of them, and not something a page should be doing while you look at it.
+// table of 1,530 of them, and not something a page should be doing while you look at it.
 
 import "relay/sms_data.ash";
 
@@ -42,6 +42,75 @@ boolean mtTake(string pref, boolean byDefault) {
 	string was = get_property(pref);
 	if (was == "") return byDefault;
 	return was == "true";
+}
+
+// --- a monster you can never meet --------------------------------------------------------------
+//
+// Crimbomega is the case this exists for: a Crimbo 2014 boss KoL took out of the game. It has no
+// zone, no fax, no wish and no copy, so every row it draws is an item nobody can ever heist.
+//
+// KoLmafia's data does not say "removed", so this is three facts standing in for the one we
+// want, and a named list of exceptions where they are wrong. Measured 2026-12-30: nine monsters
+// leave the page, and the exceptions keep four that these three facts would wrongly take with
+// them.
+//
+//   * NAMED BY NO LOCATION. get_monsters, not appearance_rates -- which is what smsZoneMap uses
+//     for the zone column, and which answers 0 for anything your character cannot meet TODAY.
+//     Going by the zone column would hide 266 monsters including the Mine dwarves and the alien
+//     queen, i.e. most of the game you are not currently standing in.
+//   * NO SUMMON ROUTE. Summon my Summoner's own answer to "can this be reached anyway", which is
+//     the whole reason this page can afford the first fact: copy, wish, fax and sword between
+//     them rescue 51 of the 64 no-location monsters mafia marks NOMANUEL.
+//   * NOMANUEL. Mafia sets it for a monster with no Monster Manual entry, which is close to
+//     "KoL removed this" and is the only field in the data that leans that way. Without it the
+//     first two facts alone hide 99 monsters, among them every BRICKO monster (an item summons
+//     those), the eight seals (Summon Seals), the Genie (the bottle) and the five hat hackers
+//     (the holo-wrist-puter) -- all perfectly fightable, none named by a location.
+//
+// Being wrong here is asymmetric: a monster wrongly hidden is a heist a reader never learns
+// about, while one wrongly kept is a row they can see is silly. So the exceptions are a keep
+// list, there is no tick, and anything uncertain stays on the page.
+boolean mtStillReached(int id) {
+	// Three Halloween wandering monsters -- mafia files all three under
+	// SpecialMonster.HOLIDAY (FightRequest.java), so they turn up once a year rather than in
+	// any location's list.
+	if (id == 1651) return true;   // oddly-proportioned ghost
+	if (id == 1652) return true;   // large-headed werewolf
+	if (id == 1653) return true;   // giant pumpkin-head
+	// The eldritch horror, summoned by using an eldritch rub -- statuseffects.txt says so
+	// outright ("use 1 eldritch rub"), and FightRequest.java still has its fight handling.
+	if (id == 2012) return true;   // Sssshhsssblllrrggghsssssggggrrgglsssshhssslblgl
+	return false;
+}
+
+// Every monster KoLmafia names for a location, whatever your character can reach today.
+//
+// Swept once per build rather than per monster: get_monsters answers per location, so the sweep
+// is over the ~500 locations either way and asking it 1,674 times would be the same work over
+// again for each one.
+boolean [monster] mtListedAnywhere() {
+	boolean [monster] listed;
+	foreach place in $locations[] {
+		foreach i, m in get_monsters(place) {
+			if (m != $monster[none]) listed[m] = true;
+		}
+	}
+	return listed;
+}
+
+// True when nothing in the game reaches this monster, so it should not be on the page at all.
+//
+// `anywhere` is passed in rather than read here so that a test can state the case without
+// standing in a location: see tests/mt_data.test.ash.
+boolean mtGone(smsMon mon, boolean anywhere) {
+	if (anywhere) return false;
+	if (mon.copyable || mon.wishable || mon.canFax || mon.canSword) return false;
+	// canMimic is your own DNA bank rather than a fact about the monster, so it can only ever
+	// keep one here, never hide one -- which is the direction this page should err in.
+	if (mon.canMimic) return false;
+	if (!contains_text(mon.mon.attributes, "NOMANUEL")) return false;
+	if (mtStillReached(mon.id)) return false;
+	return true;
 }
 
 // --- what a cat can take -------------------------------------------------------------------------
@@ -125,8 +194,8 @@ record mtRow {
 // The monsters that have at least one takeable drop, and every such drop as a row.
 //
 // Two lists rather than one, and the rows carry an index rather than a copy: a monster's facts
-// are its picture, phylum, element, four numbers, zones, places and routes, and there are 4,659
-// rows across 1,674 monsters. Writing those facts into every row would be the same monster
+// are its picture, phylum, element, four numbers, zones, places and routes, and there are 3,860
+// rows across 1,530 monsters. Writing those facts into every row would be the same monster
 // spelt out two or three times over, which is the one payload mistake a page with this many rows
 // can actually make. The panel joins the two on click.
 record mtTable {
@@ -136,7 +205,12 @@ record mtTable {
 
 mtTable mtBuild(smsMon [int] all) {
 	mtTable t;
+	boolean [monster] listed = mtListedAnywhere();
 	foreach i, mon in all {
+		// A monster nothing in the game reaches is not a row of dashes but a whole monster of
+		// them -- see mtGone above for the three facts that decide it.
+		if (mtGone(mon, listed contains mon.mon)) continue;
+
 		// Not "has drops": a monster whose every drop is an accordion steal, or any boss at
 		// all, has nothing a cat could take and would be a row of dashes with no tick that
 		// brings it back.

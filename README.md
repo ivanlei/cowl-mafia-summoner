@@ -636,6 +636,46 @@ drop is not there at all, and a tick that is wrong whichever way it is set is
 worse than no row. That removes 804 rows, and 145 monsters whose only takeable
 drops were conditional leave the page with them.
 
+### Monsters nothing reaches
+
+Crimbomega is a Crimbo 2014 boss KoL took out of the game. It has no zone, no
+fax, no wish and no copy, so every row it drew was an item nobody can ever
+heist. KoLmafia's data has no "removed" flag, so three facts stand in for it,
+and a monster leaves the page only when **all three** hold:
+
+| fact | read from | on its own it would hide |
+|---|---|---|
+| named by no location | `get_monsters`, every location | 191 |
+| no summon route | Summon my Summoner's `copyable`, `wishable`, fax, sword | — |
+| no Monster Manual entry | the monster's `NOMANUEL` | 114 |
+
+The zone column is no use for the first one: it comes from `appearance_rates`,
+which answers 0 for anything **your character** cannot meet today, so going by
+it would hide 266 monsters including the Mine dwarves and the alien queen.
+Summonability is the half that makes the rest affordable — copy, wish, fax and
+sword between them rescue 51 of the 64 no-location `NOMANUEL` monsters. And
+`NOMANUEL` is what keeps everything an *item or a skill* summons: without it the
+first two facts alone hide 99 monsters, among them every BRICKO monster, the
+eight seals, the Genie and the five hat hackers, all perfectly fightable and
+none named by a location.
+
+Four monsters pass all three facts and are reachable anyway, so they are kept by
+id in `mtStillReached`: `oddly-proportioned ghost`, `large-headed werewolf` and
+`giant pumpkin-head`, which mafia files under `SpecialMonster.HOLIDAY` and which
+turn up at Halloween rather than in any location; and the eldritch horror
+`Sssshhsss…`, which an **eldritch rub** summons.
+
+Forty-eight monsters in the catalogue match all three facts, but the heist rules
+above had already dropped thirty-nine of them as bosses or as monsters with
+nothing takeable. So **nine monsters and fifteen rows** actually leave the page,
+led by Crimbomega: `The Unquiet Bones of Claus`, `The Thing in the Basement`,
+`Blofeld`, `Caveman Dan`, both 7-Foot Dwarves, `rock snake` and `snakefire in
+the grassfire`.
+
+Being wrong here is lopsided — a monster wrongly hidden is a heist you never
+learn about, one wrongly kept is a row you can see is silly — so this is a keep
+list with no tick, and anything uncertain stays on the page.
+
 The Sea stays a tick because its hedge is the other way round — *nearly*
 everything there is impervious, not everything — so the page shows you which
 answer it is assuming.

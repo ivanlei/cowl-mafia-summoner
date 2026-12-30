@@ -83,8 +83,8 @@ string mtDropFacets(smsDrop d) {
 // and phylum.
 //
 // The monster's half is worked out once and handed in, because it is the same string for every
-// row of that monster and there are 4,659 rows. Its ZONES are deliberately not in it -- the
-// places above are the same information in fewer and better words, and 4,659 copies of a zone
+// row of that monster and there are 3,860 rows. Its ZONES are deliberately not in it -- the
+// places above are the same information in fewer and better words, and 3,860 copies of a zone
 // list is a quarter of a megabyte of attribute saying what the places already say.
 string mtMonSearch(smsMon mon) {
 	buffer s;
@@ -130,7 +130,7 @@ string mtWhyTitle(string doubts) {
 	return t.to_string();
 }
 
-// One monster, for the panel. Parsed only when a row is opened, which is why 1,674 of them can
+// One monster, for the panel. Parsed only when a row is opened, which is why 1,530 of them can
 // sit in the page at once.
 //
 // It carries the monster's WHOLE drop list, verdicts and all, because that is what the panel is

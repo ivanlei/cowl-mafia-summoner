@@ -8,7 +8,7 @@
  * always move, a ranking that wants rare and expensive at once, and a tick rule that is the
  * opposite of the filter rule.
  *
- * The rule worth stating is the sibling's: with 4,659 rows, anything that touches every row on
+ * The rule worth stating is the sibling's: with 3,860 rows, anything that touches every row on
  * every keystroke has to be cheap. Filtering is two substring tests and a short loop per row; it
  * is not a re-render, and no row is ever rebuilt.
  */
@@ -170,7 +170,7 @@ if (typeof document !== 'undefined' && document.getElementById('mt-body')) (func
 	};
 
 	/* The monsters, parsed once and only when a row is opened. One block for the whole
-	 * catalogue rather than a copy per row: there are 4,659 rows across 1,674 monsters, and a
+	 * catalogue rather than a copy per row: there are 3,860 rows across 1,530 monsters, and a
 	 * monster's picture, numbers, zones and whole drop list written into every row of its own
 	 * is the same monster spelt out three times over. */
 	var mons = null;
@@ -697,7 +697,7 @@ if (typeof document !== 'undefined' && document.getElementById('mt-body')) (func
 
 	var typing = null;
 	find.addEventListener('input', function () {
-		/* Coalesced: a fast typist outruns 4,659 substring tests and the field goes sticky. */
+		/* Coalesced: a fast typist outruns 3,860 substring tests and the field goes sticky. */
 		if (typing) clearTimeout(typing);
 		typing = setTimeout(apply, 60);
 	});
