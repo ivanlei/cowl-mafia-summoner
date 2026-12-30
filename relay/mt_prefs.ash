@@ -59,7 +59,6 @@ void main() {
 	mtSaveTick(f, "fixed", MT_PREF_FIXED);
 	mtSaveTick(f, "pp", MT_PREF_PP);
 	mtSaveTick(f, "quest", MT_PREF_QUEST);
-	mtSaveTick(f, "cond", MT_PREF_COND);
 	mtSaveTick(f, "nopp", MT_PREF_NOPP);
 	mtSaveTick(f, "ultrarare", MT_PREF_UR);
 

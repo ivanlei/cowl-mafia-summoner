@@ -58,18 +58,24 @@ void main() {
 
 	// --- what is on the page at all -----------------------------------------------------------
 
-	// Two exclusions, and the wiki states both outright, which is why neither gets a tick: a
-	// boss's drop cannot be heisted, and an accordion steal is not a drop a cat reaches.
+	// Three exclusions, none of which gets a tick: a boss's drop cannot be heisted, an
+	// accordion steal is not a drop a cat reaches, and a conditional drop cannot be stolen
+	// (settled 2026-12-30 -- the wiki's sentence taken at its word).
 	check(mtCanEverTake(ordinary, fixtureDrop(plain, "")),
 		"an ordinary drop of an ordinary monster can be taken");
 	check(!mtCanEverTake(boss, fixtureDrop(plain, "")),
 		"a boss's drop never can, whatever the ticks say");
 	check(!mtCanEverTake(ordinary, fixtureDrop(plain, "a")),
 		"nor can an accordion steal");
-	// The four the wiki leaves open are rows WITH A DOUBT, never rows left out: leaving one out
+	check(!mtCanEverTake(ordinary, fixtureDrop(plain, "c")),
+		"nor can a conditional drop");
+	// And a monster whose every takeable drop was conditional is no longer a monster at all:
+	// mtBuild drops one with nothing left, the same as it drops a boss.
+	check(!mtCanEverTake(boss, fixtureDrop(plain, "c")),
+		"a boss's conditional drop is excluded twice over");
+	// The three the wiki leaves open are rows WITH A DOUBT, never rows left out: leaving one out
 	// would be the page deciding a question it cannot answer.
-	check(mtCanEverTake(ordinary, fixtureDrop(plain, "c"))
-		&& mtCanEverTake(ordinary, fixtureDrop(plain, "n"))
+	check(mtCanEverTake(ordinary, fixtureDrop(plain, "n"))
 		&& mtCanEverTake(ordinary, fixtureDrop(plain, "f"))
 		&& mtCanEverTake(ordinary, fixtureDrop(plain, "p"))
 		&& mtCanEverTake(rare, fixtureDrop(plain, ""))
@@ -86,8 +92,6 @@ void main() {
 			+ mtDoubts(ordinary, fixtureDrop(plain, "f")));
 	check(mtDoubts(ordinary, fixtureDrop(plain, "p")) == "hr-pp",
 		"a pickpocket-only drop says hr-pp");
-	check(mtDoubts(ordinary, fixtureDrop(plain, "c")) == "hr-cond",
-		"a conditional drop says hr-cond");
 	check(mtDoubts(ordinary, fixtureDrop(plain, "n")) == "hr-nopp",
 		"a drop that cannot be pickpocketed says hr-nopp");
 	check(mtDoubts(ordinary, fixtureDrop(questy, "")) == "hr-quest",

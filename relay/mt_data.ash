@@ -16,8 +16,8 @@ import "relay/sms_data.ash";
 //
 // Named preferences, one per control, for the reasons sms_data.ash gives at the same place: a
 // preference follows the character rather than the browser, and it is a thing a person can read
-// and change in KoLmafia itself. The six take- ticks get a preference EACH
-// rather than one string holding all six: a tick is then something you can read in a settings
+// and change in KoLmafia itself. The five take- ticks get a preference EACH
+// rather than one string holding all five: a tick is then something you can read in a settings
 // file, set from the CLI and script around, which a blob of tokens is not.
 string MT_PREF_HEAD = "mtHeaderOpen";
 string MT_PREF_FILTERS = "mtFiltersOpen";
@@ -29,13 +29,12 @@ string MT_PREF_SOURCE = "mtPriceSource";
 string MT_PREF_FIXED = "mtTakeFixed";
 string MT_PREF_PP = "mtTakePickpocket";
 string MT_PREF_QUEST = "mtTakeQuest";
-string MT_PREF_COND = "mtTakeConditional";
 string MT_PREF_NOPP = "mtTakeNoPickpocket";
 string MT_PREF_UR = "mtTakeUltraRare";
 
 // A tick whose default is not false.
 //
-// Three of the six start ticked and three start unticked, so "unset" cannot mean one thing for
+// Three of the five start ticked and two start unticked, so "unset" cannot mean one thing for
 // all of them -- and get_property answers "" for a preference nobody has ever set, which to the
 // == "true" test every other tick on this project uses reads as off. Three ticks that quietly
 // started off would make the page open on its dullest possible answer and say nothing about why.
@@ -49,10 +48,16 @@ boolean mtTake(string pref, boolean byDefault) {
 //
 // The rules are the wiki's (A Heist!), checked against KoLmafia's own drop flags. Two kinds:
 //
-//   SETTLED -- the wiki states it, so the drop is never a row and there is no tick:
+//   SETTLED -- the drop is never a row and there is no tick:
 //     * a boss's drops ("Drops from bosses cannot be stolen, such as the Chest of the
 //       Bonerdagon"). KoLmafia's BOSS attribute.
 //     * an Accordion Thief's steal (flag `a`), which is not a drop at all.
+//     * a conditional drop (flag `c`). "Conditional drops cannot be stolen", taking the
+//       wiki's sentence at its word (settled 2026-12-30). This was a tick for a
+//       while, on the strength of the wiki's own next clause about modern conditionals that
+//       can be stolen while their condition is met; the page cannot see whether yours is,
+//       the usual case is that the quest is shut and the drop is not there at all, and a
+//       tick that is wrong whichever way it is set is worse than no row.
 //
 //   IN DOUBT -- each gets a tick of its own, and a row that leans on one says which. The page
 //   is a guess about every one of these and should look like one.
@@ -67,6 +72,7 @@ boolean mtTake(string pref, boolean byDefault) {
 boolean mtCanEverTake(smsMon mon, smsDrop d) {
 	if (mon.boss) return false;
 	if (d.flag == "a") return false;
+	if (d.flag == "c") return false;
 	return true;
 }
 
@@ -90,10 +96,6 @@ string mtDoubts(smsMon mon, smsDrop d) {
 	// fit rather than the rule, which is exactly what a tick is for; mafia's own quest flag is
 	// the closest thing a script has to it.
 	if (d.thing.quest) t.append(" hr-quest");
-	// "Conditional drops cannot be stolen" -- but then "some modern conditional items can be
-	// stolen only if their conditions are met", and no script can see whether yours are. Starts
-	// off: the common case is that the quest is shut and the drop is not there at all.
-	if (d.flag == "c") t.append(" hr-cond");
 	// Mafia's `n`, which is how the Sea's monsters are written -- and the wiki's reason for
 	// leaving them out is that "nearly everything from the sea is impervious to pickpocketing".
 	// Nearly. Starts off.

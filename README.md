@@ -619,20 +619,26 @@ resource you waited two hundred fights for.
 
 ### What a heist cannot take
 
-Four rules, and the wiki states two of them outright:
+Four rules, three of them settled:
 
 | cannot be heisted | KoLmafia's flag | here |
 |---|---|---|
 | a boss's drop | the monster's `BOSS` | not on the page at all |
 | an accordion steal | drop flag `a` | not on the page at all |
-| a conditional drop | drop flag `c` | a tick, **off** |
+| a conditional drop | drop flag `c` | not on the page at all |
 | the Sea — "nearly everything there is impervious to pickpocketing" | drop flag `n` | a tick, **off** |
 
-The last two are ticks rather than exclusions because the wiki hedges both:
-*some* modern conditional drops can be stolen while their condition is met, and
-*nearly* everything in the Sea is impervious, not everything. Neither hedge is
-something a script can resolve, so the page shows you which answer it is
-assuming.
+The conditional row was a tick for a while, on the strength of the wiki's own
+hedge that *some* modern conditional drops can be stolen while their condition
+is met. It is an exclusion now (settled 2026-12-30): the page cannot see
+whether your condition holds, the usual case is that the quest is shut and the
+drop is not there at all, and a tick that is wrong whichever way it is set is
+worse than no row. That removes 804 rows, and 145 monsters whose only takeable
+drops were conditional leave the page with them.
+
+The Sea stays a tick because its hedge is the other way round — *nearly*
+everything there is impervious, not everything — so the page shows you which
+answer it is assuming.
 
 Four more the wiki does not settle at all, each with its own tick:
 
@@ -656,7 +662,7 @@ They sit in the top box with the `+item` and heists figures, and apart from
 say what the table is **claiming**. Each tick's own title names the rule it is
 unsure of and quotes what the wiki does and does not say about it, which is
 where that reasoning belongs — beside the tick that acts on it, rather than in
-a paragraph above six of them. A row resting on one carries a `?` with the same
+a paragraph above five of them. A row resting on one carries a `?` with the same
 words.
 
 **The two kinds of tick do not work the same way.** The filter box's rule is any
@@ -775,7 +781,7 @@ and mimic.
 | `mtItemBonus` | the *+item* figure |
 | `mtHeists` | the number of heists, once you have typed over the prefill |
 | `mtPriceSource` | `irrat` or `mafia` |
-| `mtTakeFixed`, `mtTakePickpocket`, `mtTakeQuest`, `mtTakeConditional`, `mtTakeNoPickpocket`, `mtTakeUltraRare` | each take- tick, one preference each |
+| `mtTakeFixed`, `mtTakePickpocket`, `mtTakeQuest`, `mtTakeNoPickpocket`, `mtTakeUltraRare` | each take- tick, one preference each |
 
 Each take- tick gets its own preference rather than a line of JSON for the same
 reason the sibling page's eight are named: a tick you can read in a settings file
@@ -1459,7 +1465,7 @@ rather than by setting `_catBurglarCharge`.
 The node half pins the take- tick rule (the AND, including both ways a row with
 two doubts can be half-ticked), the two flags that opt out of +item, and the
 ranking's claim that rare-and-expensive outranks both expensive-and-common and
-rare-and-worthless. It also reads the six ticks **out of the page** and checks
+rare-and-worthless. It also reads the five ticks **out of the page** and checks
 each one's `data-field` against the token `mtDoubts` writes, because `mt.js`
 joins `hr-` to that field: the ultra-rare tick was written `data-field="ur"`
 against rows carrying `hr-ultrarare`, which hid all fourteen of them with no
