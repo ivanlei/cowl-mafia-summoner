@@ -300,17 +300,10 @@ void main() {
 	out.append(smsStyleLink("sms.css") + "\n");
 	out.append("</head>\n<body>\n<div id='clp'>\n");
 
-	smsBoxStart(out, "clp-head", "Summon Clip Art", true, true);
-	out.append("<p class='sms-note'>Three of the ten pictures make one of sixty"
-		+ " items, and which three is the whole of the decision &mdash; the game"
-		+ " asks it without telling you any of the answers. <b>Have</b> is what is"
-		+ " already within reach, which is your inventory plus wherever KoLmafia"
-		+ " is allowed to fetch from. The worth is what the item is worth where"
-		+ " Irrat's file has a row for it, and otherwise what KoLmafia last"
-		+ " recorded somebody asking &mdash; which the row says, because the two"
-		+ " are not the same claim. Nothing here searches the mall, and nothing"
-		+ " here buys. A summon is made by KoLmafia itself, which already knows"
-		+ " which three pictures each item wants.</p>\n");
+	// NO BOX AND NO PARAGRAPH ABOVE THE PAGE, the same cut Sweet Synthesis
+	// took and for the same reason: the paragraph explained what the columns
+	// already show, and once it was gone the box was a bar over a single line
+	// and a title repeating the browser's tab. The line leads the page instead.
 
 	// Written here rather than by the script: it is KoLmafia's number and does not
 	// depend on a choice, so there is no reason for the reader to watch it appear.
@@ -334,7 +327,6 @@ void main() {
 			: "three a day shared with your other Tomes, in a run"));
 		out.append("</div>\n");
 	}
-	smsBoxEnd(out);
 
 	// Closed, so a reader who never opens the filters pays one bar's height for
 	// them instead of a screenful. What a folded box would have said is already on
