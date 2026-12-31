@@ -1767,7 +1767,10 @@ select.smscombo-source {
 
 #syn { max-width: 1400px; }
 
-.syn-spleen { margin: 0 0 4px; }
+/* The casts-left line, which now leads the page rather than sitting inside a box: it had no top
+ * margin because a box body already gave it one. 6px is .clp-left's, which leads its page the
+ * same way. */
+.syn-spleen { margin: 6px 0 4px; }
 .syn-warn { color: var(--sms-bad); font-weight: bold; }
 
 /* A status line, and the receipt a cast leaves. The min-height is what keeps the tables from

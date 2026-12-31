@@ -102,18 +102,19 @@ void main() {
 	out.append(smsStyleLink("sms.css") + "\n");
 	out.append("</head>\n<body>\n<div id='syn'>\n");
 
-	smsBoxStart(out, "syn-head", "Sweet Synthesis", true, true);
-	out.append("<p class='sms-note'>Two candies, one spleen, thirty turns. Which"
-		+ " of the fifteen you get is fixed by the two candies: the tier by"
-		+ " whether each is simple or complex, and which of the tier's five by"
-		+ " the sum of their item numbers. <b>Held</b> is what a cast can"
-		+ " actually reach, which is your inventory plus wherever KoLmafia is"
-		+ " allowed to fetch from. The price is what the item is worth where"
-		+ " Irrat's file has a row for it, and otherwise what KoLmafia last"
-		+ " recorded somebody asking -- which the row says, because the two are"
-		+ " not the same claim. Nothing here searches the mall, and nothing"
-		+ " here buys.</p>\n");
-
+	// NO BOX AND NO PARAGRAPH ABOVE THE PAGE.
+	//
+	// There was a box titled "Sweet Synthesis" holding a paragraph on how the
+	// skill works and the line below. The paragraph said what the page's own
+	// columns say -- which two candies make which of the fifteen, what Held
+	// counts as, where a price comes from -- to a reader who has the columns in
+	// front of them, and a page that opens by explaining itself is a page you
+	// scroll past. The box went with it: one line needs no bar of its own, and
+	// without the paragraph the title was repeating the browser's tab.
+	//
+	// What is left is the one thing worth reading before anything else, so it
+	// leads the page as a line rather than as a section.
+	//
 	// Written here rather than by the script: both numbers are KoLmafia's and
 	// neither depends on a choice, so there is no reason for the reader to watch
 	// the line appear. syn.js rewrites it after a cast, which is the one moment
@@ -130,7 +131,6 @@ void main() {
 		out.append("<div class='syn-warn'>You do not know Sweet Synthesis, so"
 			+ " nothing here can be cast.</div>\n");
 	}
-	smsBoxEnd(out);
 
 	smsBoxStart(out, "syn-effect-box", "The Effect", true, false);
 	out.append("<div id='syn-effects' class='syn-effects'></div>\n");
